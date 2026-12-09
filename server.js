@@ -133,6 +133,7 @@ const ACL = [
   ['PUT', /^\/api\/vip$/, 'perms', 'vip_settings'],
   ['PUT', /^\/api\/store$/, 'server.config', 'store_settings'],
   ['PUT', /^\/api\/update$/, 'server.config', 'update_check'],
+  ['PUT', /^\/api\/update\/usage$/, 'server.config', 'usage_ping'],
   ['POST', /^\/api\/import\/scan$/, 'install', null],
   ['POST', /^\/api\/import\/apply$/, 'install', 'server_import'],
   ['POST', /^\/api\/remote\/test$/, 'server.config', null],
@@ -352,6 +353,7 @@ app.get('/api/diag', h(() => {
 }));
 app.post('/api/update/check', h(() => update.check()));
 app.put('/api/update', h((req) => update.setEnabled(!!req.body?.enabled)));
+app.put('/api/update/usage', h((req) => update.setUsage(!!req.body?.enabled)));
 app.get('/api/store', h(() => store.view()));
 app.put('/api/store', h((req) => store.update(req.body || {})));
 app.post('/api/store/test', h((req) => store.test(req.body?.secret)));

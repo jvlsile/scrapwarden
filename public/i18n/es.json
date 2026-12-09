@@ -2184,7 +2184,10 @@
     "audit.a.banlist_unban": "Quitar de la lista compartida",
     "cfg.newEngineWarn": "<b>Motor nuevo de Rust (pruebas).</b> Oxide, Carbon y el complemento de Scrapwarden aún no funcionan en esta rama, y los jugadores no pueden entrar hasta que salga el cliente. Úsala solo en un servidor de pruebas. <a href=\"#\" data-open-wiki=\"newengine\">Qué se sabe</a>",
     "err.fw_new_engine": "Oxide y Carbon todavía no funcionan con el motor nuevo de Rust (rama new-engine). Vuelve a la rama public para instalarlos.",
-    "log.fw_skipped_new_engine": "Rama new-engine: no se reinstala {framework} porque aún no es compatible con el motor nuevo. El servidor queda en vanilla y tus plugins siguen guardados."
+    "log.fw_skipped_new_engine": "Rama new-engine: no se reinstala {framework} porque aún no es compatible con el motor nuevo. El servidor queda en vanilla y tus plugins siguen guardados.",
+    "upd.usage": "Contar este panel en las estadísticas del proyecto",
+    "upd.usageHint": "Una vez al día descarga de GitHub un archivo de pocos bytes de la versión que tienes. GitHub solo suma la descarga a un contador público: no se envía ningún dato tuyo ni de tu servidor. Ayuda a saber cuánta gente usa Scrapwarden.",
+    "audit.a.usage_ping": "Estadísticas de uso"
   },
   "wiki": [
     {

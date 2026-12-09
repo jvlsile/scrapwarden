@@ -1864,6 +1864,7 @@ function renderUpdate(u) {
   if (u.available) { $('#updPill').href = u.url; $('#updPillText').textContent = t('upd.pill', { v: u.latest }); $('#updPill').title = t('upd.pillTitle', { v: u.latest, c: u.current }); }
   if (!$('#updState')) return;
   $('#updOn').checked = !!u.enabled;
+  $('#usageOn').checked = !!u.usage;
   $('#updState').textContent = !u.enabled ? t('upd.off', { c: u.current })
     : u.available ? t('upd.availableLong', { v: u.latest, c: u.current })
     : u.error ? t('upd.error', { c: u.current })
@@ -1874,6 +1875,7 @@ function renderUpdate(u) {
 async function loadUpdate() { try { renderUpdate(await api('/update')); } catch {} }
 $('#updCheck').onclick = async () => { const r = await act(() => api('/update/check', { body: {} })); if (r && r !== true) { renderUpdate(r); if (!r.available && !r.error) toast(t('upd.upToDateToast')); } };
 $('#updOn').onchange = async (e) => { const r = await act(() => api('/update', { method: 'PUT', body: { enabled: e.target.checked } })); if (r && r !== true) renderUpdate(r); };
+$('#usageOn').onchange = async (e) => { const r = await act(() => api('/update/usage', { method: 'PUT', body: { enabled: e.target.checked } })); if (r && r !== true) renderUpdate(r); };
 
 // ======================================================================
 // Reportar un fallo (abre GitHub con los datos técnicos rellenados)

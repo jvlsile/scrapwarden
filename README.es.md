@@ -107,6 +107,8 @@ En **Instalación → Sistema operativo del servidor** eliges para qué sistema 
 
 El panel mira cada 6 horas si hay una versión nueva publicada en GitHub y, si la hay, muestra **Nueva versión** en el menú lateral. Solo avisa: no descarga ni instala nada por su cuenta. Se desactiva en **Cuenta → Actualizaciones del panel** o con la variable `SCRAPWARDEN_NO_UPDATE_CHECK=1`.
 
+**Recuento de uso.** Una vez al día el panel descarga de GitHub `ping.txt`, un archivo de pocos bytes de la release de su versión. GitHub solo suma esa descarga a un contador público, así se sabe cuántos paneles hay activos de cada versión. No se envía ningún dato tuyo ni de tu servidor. Se desactiva en **Cuenta → Actualizaciones del panel** o con `SCRAPWARDEN_NO_USAGE_PING=1`.
+
 Para actualizar: detén el panel, sustituye los archivos por los de la versión nueva (conserva las carpetas `data/`, `server/`, `steamcmd/` y `backups/`), ejecuta `npm install --omit=dev` y vuelve a arrancarlo.
 
 ## Puertos

@@ -2184,7 +2184,10 @@
     "audit.a.banlist_unban": "Remove from the shared list",
     "cfg.newEngineWarn": "<b>New Rust engine (testing).</b> Oxide, Carbon and the Scrapwarden plugin don't work on this branch yet, and players can't join until the client is released. Only use it on a test server. <a href=\"#\" data-open-wiki=\"newengine\">What we know</a>",
     "err.fw_new_engine": "Oxide and Carbon don't work with the new Rust engine (new-engine branch) yet. Switch back to the public branch to install them.",
-    "log.fw_skipped_new_engine": "new-engine branch: {framework} isn't reinstalled because it doesn't support the new engine yet. The server stays vanilla and your plugins stay saved."
+    "log.fw_skipped_new_engine": "new-engine branch: {framework} isn't reinstalled because it doesn't support the new engine yet. The server stays vanilla and your plugins stay saved.",
+    "upd.usage": "Count this panel in the project statistics",
+    "upd.usageHint": "Once a day it downloads a file of a few bytes for your version from GitHub. GitHub only adds the download to a public counter: no data about you or your server is sent. It helps show how many people use Scrapwarden.",
+    "audit.a.usage_ping": "Usage statistics"
   },
   "wiki": [
     {

@@ -131,6 +131,8 @@ The built-in **Wiki** walks you through everything else.
 
 The panel checks this repository's releases every 6 hours and shows **New version** in the sidebar when one is out. It only notifies: nothing is downloaded or installed automatically. Turn it off in **Account → Panel updates** or with `SCRAPWARDEN_NO_UPDATE_CHECK=1`.
 
+**Usage count.** Once a day the panel downloads `ping.txt`, a file of a few bytes, from the GitHub release of its version. GitHub only adds that download to a public counter, which shows how many panels of each version are active. No data about you or your server is sent. Turn it off in **Account → Panel updates** or with `SCRAPWARDEN_NO_USAGE_PING=1`.
+
 To update, stop the panel, replace the files with the new release (keep your `data/`, `server/`, `steamcmd/` and `backups/` folders), run `npm install --omit=dev` and start it again.
 
 ## Ports

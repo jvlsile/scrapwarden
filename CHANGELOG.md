@@ -4,6 +4,8 @@
 
 - New Rust engine: you can pick the `new-engine` Steam branch in Server settings to try Facepunch's new engine on a test server. The panel warns that Oxide, Carbon and the Scrapwarden plugin don't work there yet, won't install Oxide or Carbon on that branch, and leaves the server vanilla (plugins kept) if you update with one installed.
 - New wiki section explaining what's known about the new engine so far and how to try it and switch back.
+- Usage count: once a day the panel downloads a tiny `ping.txt` from its version's GitHub release, so the public download counter shows how many panels are active. Nothing about you or your server is sent. Turn it off in Account → Panel updates or with `SCRAPWARDEN_NO_USAGE_PING=1`.
+- Releases now include a `scrapwarden-<version>.zip` download (GitHub doesn't count source-code downloads).
 
 ## 1.0.0-beta.2
 
