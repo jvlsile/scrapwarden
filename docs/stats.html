@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Scrapwarden · uso</title>
+<link rel="icon" href="brand/logo-mark.svg">
+<style>
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(assets/fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(assets/fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(assets/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+:root{--bg:#0E1316;--s900:#171D22;--s800:#20282F;--line:#2C3640;--text:#E6EBEE;--t2:#B4BFC6;--muted:#8E9AA3;--pat:#5BB5A2;--amb:#E0A93B;--oxi:#D0682F;--fc:"Barlow Condensed","Barlow",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 Barlow,system-ui,sans-serif}
+a{color:var(--pat)}
+main{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,16px)}
+h1{font:700 clamp(34px,5vw,52px)/1.05 var(--fc);margin:0 0 6px;text-wrap:balance}
+h2{font:700 26px/1.1 var(--fc);margin:40px 0 14px}
+.sub{color:var(--t2);margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 28px;color:var(--muted);font-size:14px}
+button{font:600 15px Barlow,sans-serif;color:#0D2621;background:var(--pat);border:0;border-radius:9px;padding:0 18px;min-height:44px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.kpi{background:var(--s900);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.kpi b{display:block;font:700 clamp(36px,5vw,48px)/1 var(--fc);font-variant-numeric:tabular-nums}
+.kpi span{color:var(--t2);font-size:14px}
+.kpi small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.kpi.main{border-color:var(--pat)}.kpi.main b{color:var(--pat)}
+.up{color:var(--pat)}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:12px;align-items:center;font-size:14px}
+.track{background:var(--s800);border-radius:6px;height:22px;overflow:hidden}
+.fill{height:100%;background:var(--pat);border-radius:6px}
+.row .n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--t2);font-size:14px;background:var(--s900);border-left:3px solid var(--amb);padding:14px 16px;border-radius:0 9px 9px 0;margin-top:28px}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}
+.err{color:var(--oxi)}
+@media (max-width:600px){.row{grid-template-columns:96px minmax(0,1fr) 52px}}
+@media (prefers-reduced-motion:no-preference){.fill{transition:width .6s ease}}
+</style>
+</head>
+<body>
+<main>
+  <h1>¿Quién usa Scrapwarden?</h1>
+  <p class="sub">Datos públicos de GitHub sobre el repositorio <a href="https://github.com/jvlsile/scrapwarden">jvlsile/scrapwarden</a>.</p>
+  <div class="bar"><button id="reload" type="button">Actualizar</button><span id="status">Cargando…</span></div>
+
+  <section class="kpis" id="kpis" aria-live="polite"></section>
+
+  <h2>Paneles activos por versión</h2>
+  <p class="sub">Media diaria de avisos desde que se publicó cada versión. Cada panel activo avisa una vez al día.</p>
+  <div class="rows" id="bars" style="margin-top:16px"></div>
+
+  <h2>Releases</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Versión</th><th>Publicada</th><th class="num">Descargas del zip</th><th class="num">Avisos totales</th><th class="num">Activos/día</th></tr></thead>
+    <tbody id="rels"></tbody>
+  </table></div>
+
+  <div class="note">
+    <p><b>Cómo se cuenta.</b> Desde la 1.0.0-beta.3, cada panel descarga una vez al día <code>ping.txt</code> de la release de su versión, salvo que el admin lo desactive. Las versiones anteriores no avisan, así que no aparecen como activas.</p>
+    <p>Las descargas del zip solo cuentan el archivo <code>scrapwarden-…zip</code> que se adjunta a cada release. GitHub no cuenta las del botón «Source code» ni los <code>git clone</code>.</p>
+    <p>Visitas y clones de los últimos 14 días: <a href="https://github.com/jvlsile/scrapwarden/graphs/traffic">Insights → Traffic</a> (solo los ve el dueño del repositorio).</p>
+  </div>
+</main>
+<script>
+{
+const REPO = 'jvlsile/scrapwarden', API = 'https://api.github.com/repos/' + REPO;
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const df = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+const DAY = 864e5;
+
+function loadSnap() { try { return JSON.parse(localStorage.getItem('sw-stats-snap') || 'null'); } catch { return null; } }
+function saveSnap(s) { try { localStorage.setItem('sw-stats-snap', JSON.stringify(s)); } catch {} }
+
+async function get(url) {
+  const r = await fetch(url, { headers: { Accept: 'application/vnd.github+json' } });
+  if (r.status === 403 || r.status === 429) throw new Error('GitHub limita a 60 consultas por hora desde tu conexión. Prueba dentro de un rato.');
+  if (!r.ok) throw new Error('GitHub respondió ' + r.status);
+  return r.json();
+}
+
+function kpi(label, value, extra, main) {
+  return `<div class="kpi${main ? ' main' : ''}"><b>${esc(value)}</b><span>${esc(label)}</span>${extra ? `<small>${extra}</small>` : ''}</div>`;
+}
+function delta(now, before) {
+  if (before == null || now - before <= 0) return '';
+  return `<span class="up">+${esc(nf.format(now - before))}</span> desde tu última visita`;
+}
+
+async function load() {
+  $('#status').textContent = 'Cargando…';
+  $('#status').classList.remove('err');
+  try {
+    const [repo, releases] = await Promise.all([get(API), get(API + '/releases?per_page=100')]);
+    const now = Date.now();
+    const rows = releases.filter(r => !r.draft).map(r => {
+      const zip = (r.assets || []).filter(a => /\.zip$/i.test(a.name)).reduce((n, a) => n + a.download_count, 0);
+      const ping = (r.assets || []).find(a => a.name === 'ping.txt');
+      const days = ping ? Math.max(1, (now - Date.parse(ping.created_at)) / DAY) : 0;
+      return { tag: r.tag_name, date: Date.parse(r.published_at || r.created_at), zip, pings: ping ? ping.download_count : null, perDay: ping ? ping.download_count / days : null };
+    });
+    const totals = {
+      zip: rows.reduce((n, r) => n + r.zip, 0),
+      pings: rows.reduce((n, r) => n + (r.pings || 0), 0),
+      active: rows.reduce((n, r) => n + (r.perDay || 0), 0),
+      stars: repo.stargazers_count, forks: repo.forks_count, watch: repo.subscribers_count ?? repo.watchers_count,
+    };
+    const prev = loadSnap();
+    const p = prev ? prev.totals : {};
+    $('#kpis').innerHTML =
+      kpi('paneles activos al día (media)', nf.format(totals.active), delta(totals.pings, p.pings) || 'avisos de paneles con beta.3 o posterior', true) +
+      kpi('descargas del zip', nf.format(totals.zip), delta(totals.zip, p.zip)) +
+      kpi('estrellas', nf.format(totals.stars), delta(totals.stars, p.stars)) +
+      kpi('forks', nf.format(totals.forks), delta(totals.forks, p.forks)) +
+      kpi('siguiendo el repositorio', nf.format(totals.watch), delta(totals.watch, p.watch));
+
+    const withPing = rows.filter(r => r.pings != null);
+    const max = Math.max(1, ...withPing.map(r => r.perDay));
+    $('#bars').innerHTML = withPing.length
+      ? withPing.map(r => `<div class="row"><span>${esc(r.tag)}</span><div class="track"><div class="fill" style="width:${(r.perDay / max * 100).toFixed(1)}%"></div></div><span class="n">${esc(nf.format(r.perDay))}</span></div>`).join('')
+      : '<p class="sub">Todavía ninguna release tiene <code>ping.txt</code>. Aparecerán aquí en cuanto se publique la 1.0.0-beta.3 con ese archivo.</p>';
+
+    $('#rels').innerHTML = rows.map(r => `<tr><td>${esc(r.tag)}</td><td>${esc(df.format(r.date))}</td><td class="num">${esc(nf.format(r.zip))}</td><td class="num">${r.pings == null ? '—' : esc(nf.format(r.pings))}</td><td class="num">${r.perDay == null ? '—' : esc(nf.format(r.perDay))}</td></tr>`).join('')
+      || '<tr><td colspan="5">No hay releases publicadas.</td></tr>';
+
+    const when = prev ? ` · última visita: ${df.format(prev.t)}` : '';
+    $('#status').textContent = 'Actualizado a las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + when;
+    if (!prev || now - prev.t > 3600e3) saveSnap({ t: now, totals });
+  } catch (e) {
+    $('#status').textContent = e.message || 'No se pudo consultar GitHub.';
+    $('#status').classList.add('err');
+  }
+}
+$('#reload').addEventListener('click', load);
+load();
+}
+</script>
+</body>
+</html>
