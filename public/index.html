@@ -1468,7 +1468,8 @@
                 <p class="icon-hint beta-note" id="updBeta" hidden data-i18n-html="upd.betaNote"></p>
                 <label class="switch" data-perm="server.config"><input type="checkbox" id="usageOn"><span class="switch-ui"></span><span data-i18n="upd.usage"></span></label>
                 <p class="icon-hint" data-i18n-html="upd.usageHint"></p>
-                <div class="icon-btns"><button class="btn" type="button" id="updCheck" data-i18n="upd.checkNow"></button><a class="btn btn-primary" id="updGet" target="_blank" rel="noopener" hidden data-i18n="upd.download"></a></div>
+                <div class="icon-btns"><button class="btn" type="button" id="updCheck" data-i18n="upd.checkNow"></button><a class="btn" id="updGet" target="_blank" rel="noopener" hidden data-i18n="upd.download"></a><button class="btn btn-primary" type="button" id="updApply" hidden data-perm="install" data-i18n="upd.apply"></button></div>
+                <p class="icon-hint" id="updSelf" hidden></p>
               </div>
             </fieldset>
             <div class="setting-group" id="tfaGroup">

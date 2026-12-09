@@ -8,5 +8,9 @@ if not exist node_modules (
 )
 echo Abriendo http://localhost:8080
 start "" http://localhost:8080
+REM Si el panel sale con el codigo 75 (se ha actualizado) se vuelve a lanzar
+set SCRAPWARDEN_SUPERVISOR=bat
+:run
 node server.js
+if %errorlevel%==75 goto run
 pause

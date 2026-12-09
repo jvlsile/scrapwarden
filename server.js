@@ -36,6 +36,7 @@ const files = require('./lib/files');
 const banlist = require('./lib/banlist');
 const staff = require('./lib/staff');
 const { can } = require('./lib/roles');
+const selfupdate = require('./lib/selfupdate');
 const { bus, consoleBuffer, log } = require('./lib/bus');
 const i18n = require('./lib/i18n');
 const { E, L, errParam } = i18n;
@@ -134,6 +135,7 @@ const ACL = [
   ['PUT', /^\/api\/store$/, 'server.config', 'store_settings'],
   ['PUT', /^\/api\/update$/, 'server.config', 'update_check'],
   ['PUT', /^\/api\/update\/usage$/, 'server.config', 'usage_ping'],
+  ['POST', /^\/api\/update\/apply$/, 'install', 'panel_update'],
   ['POST', /^\/api\/import\/scan$/, 'install', null],
   ['POST', /^\/api\/import\/apply$/, 'install', 'server_import'],
   ['POST', /^\/api\/remote\/test$/, 'server.config', null],
@@ -354,6 +356,8 @@ app.get('/api/diag', h(() => {
 app.post('/api/update/check', h(() => update.check()));
 app.put('/api/update', h((req) => update.setEnabled(!!req.body?.enabled)));
 app.put('/api/update/usage', h((req) => update.setUsage(!!req.body?.enabled)));
+app.get('/api/update/self', h(() => selfupdate.view()));
+app.post('/api/update/apply', h(() => selfupdate.apply()));
 app.get('/api/store', h(() => store.view()));
 app.put('/api/store', h((req) => store.update(req.body || {})));
 app.post('/api/store/test', h((req) => store.test(req.body?.secret)));
@@ -703,12 +707,19 @@ bus.on('tickets', (e) => broadcast('tickets', e));
 bus.on('vip', (e) => broadcast('vip', e));
 bus.on('store', (e) => broadcast('store', e));
 bus.on('update', (e) => broadcast('update', e));
+bus.on('selfupdate', (e) => broadcast('selfupdate', e));
 bus.on('banlist', (e) => broadcast('banlist', e));
 bus.on('alert', (a) => broadcast('alert', a));
 bus.on('progress', (p) => broadcast('progress', p));
 bus.on('chatmsg', (m) => broadcast('chatmsg', m));
 
 const port = process.env.PORT || config.get().panel.port;
+// Tras actualizar sin supervisor, el panel anterior puede tardar un momento en soltar el puerto
+let listenTries = 0;
+httpServer.on('error', (e) => {
+  if (e.code === 'EADDRINUSE' && process.env.SCRAPWARDEN_RESTARTED && ++listenTries < 40) return setTimeout(() => httpServer.listen(port), 500);
+  throw e;
+});
 httpServer.listen(port, () => {
   console.log(`\n  Scrapwarden v${update.CURRENT} escuchando en http://localhost:${port}`);
   if (!auth.isSetup()) console.log('  Primer arranque: abre el panel en el navegador para crear el usuario propietario.\n');
@@ -728,7 +739,8 @@ httpServer.listen(port, () => {
   staff.start();
   banlist.start();
   discordBot.start();
-  if (!config.isRemote() && config.get().server.autostart && fs.existsSync(config.serverPaths().exe)) {
+  const resume = selfupdate.resumeServerIfNeeded(); // se apagó para actualizar el panel
+  if (!config.isRemote() && (config.get().server.autostart || resume) && fs.existsSync(config.serverPaths().exe)) {
     // Si el servidor ya está encendido (arrancado fuera del panel) no se lanza otro: se adopta
     rcon.probe({ ...config.rconTarget() }, 3000).then((r) => {
       if (r.ok) return;

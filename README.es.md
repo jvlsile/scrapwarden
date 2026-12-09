@@ -105,6 +105,10 @@ En **Instalación → Sistema operativo del servidor** eliges para qué sistema 
 
 ## Actualizar
 
+Desde la 1.0.0-beta.4, pulsa **Actualizar ahora** en **Cuenta → Actualizaciones del panel**. El panel descarga el zip de la release, lo comprueba con el checksum de GitHub, guarda una copia de la versión actual en `backups/panel/`, instala los archivos nuevos y las dependencias, y se reinicia solo. Nunca toca `data/`, `server/`, `steamcmd/` ni `backups/`. Si el servidor de Rust lo arrancó el panel, lo guarda y lo detiene antes de reiniciar y lo vuelve a arrancar después. Si algo falla, se restaura la versión anterior.
+
+Para actualizar a mano (o desde la 1.0.0-beta.3 o anteriores): detén el panel, sustituye los archivos por los de la release nueva (conserva `data/`, `server/`, `steamcmd/` y `backups/`), ejecuta `npm install --omit=dev` y vuelve a arrancarlo. Si lo instalaste con `git clone`, actualiza con `git pull`.
+
 El panel mira cada 6 horas si hay una versión nueva publicada en GitHub y, si la hay, muestra **Nueva versión** en el menú lateral. Solo avisa: no descarga ni instala nada por su cuenta. Se desactiva en **Cuenta → Actualizaciones del panel** o con la variable `SCRAPWARDEN_NO_UPDATE_CHECK=1`.
 
 **Recuento de uso.** Una vez al día el panel descarga de GitHub `ping.txt`, un archivo de pocos bytes de la release de su versión. GitHub solo suma esa descarga a un contador público, así se sabe cuántos paneles hay activos de cada versión. No se envía ningún dato tuyo ni de tu servidor. Se desactiva en **Cuenta → Actualizaciones del panel** o con `SCRAPWARDEN_NO_USAGE_PING=1`.

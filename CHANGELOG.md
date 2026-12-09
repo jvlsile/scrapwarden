@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-beta.4
+
+- **Update with one button.** Account → Panel updates now has **Update now**. The panel downloads the release zip, checks it against GitHub's sha256, keeps a copy of the current version in `backups/panel/` (last 3), replaces its files and runs `npm install --omit=dev`. Your `data/`, `server/`, `steamcmd/` and `backups/` folders are never touched, and if anything fails the previous version is restored. If the panel started the Rust server, it is saved and stopped before the restart and started again afterwards.
+- `start-windows.bat` restarts the panel after an update; with systemd the service does it. Without either, the panel launches a new copy of itself.
+- Copies installed with `git clone` keep updating with `git pull`; the button explains this instead.
+
 ## 1.0.0-beta.3
 
 - New Rust engine: you can pick the `new-engine` Steam branch in Server settings to try Facepunch's new engine on a test server. The panel warns that Oxide, Carbon and the Scrapwarden plugin don't work there yet, won't install Oxide or Carbon on that branch, and leaves the server vanilla (plugins kept) if you update with one installed.

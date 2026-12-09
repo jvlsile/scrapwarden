@@ -133,7 +133,9 @@ The panel checks this repository's releases every 6 hours and shows **New versio
 
 **Usage count.** Once a day the panel downloads `ping.txt`, a file of a few bytes, from the GitHub release of its version. GitHub only adds that download to a public counter, which shows how many panels of each version are active. No data about you or your server is sent. Turn it off in **Account → Panel updates** or with `SCRAPWARDEN_NO_USAGE_PING=1`.
 
-To update, stop the panel, replace the files with the new release (keep your `data/`, `server/`, `steamcmd/` and `backups/` folders), run `npm install --omit=dev` and start it again.
+From 1.0.0-beta.4, press **Update now** in **Account → Panel updates**. The panel downloads the release zip, checks it against GitHub's checksum, keeps a copy of the current version in `backups/panel/`, installs the new files and dependencies, and restarts itself. Your `data/`, `server/`, `steamcmd/` and `backups/` folders are never touched. If the panel started the Rust server, it saves and stops it before restarting and starts it again afterwards. If anything fails, the previous version is restored.
+
+To update by hand (or from 1.0.0-beta.3 and earlier), stop the panel, replace the files with the new release (keep your `data/`, `server/`, `steamcmd/` and `backups/` folders), run `npm install --omit=dev` and start it again. A copy installed with `git clone` updates with `git pull`.
 
 ## Ports
 

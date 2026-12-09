@@ -1871,8 +1871,46 @@ function renderUpdate(u) {
     : t('upd.upToDate', { c: u.current });
   $('#updGet').hidden = !u.available;
   if (u.available) $('#updGet').href = u.url;
+  renderSelfUpdate();
 }
 async function loadUpdate() { try { renderUpdate(await api('/update')); } catch {} }
+// ---------- Actualizar con un botón ----------
+let selfUpd = null;
+async function loadSelfUpdate() { try { selfUpd = await api('/update/self'); renderSelfUpdate(); } catch {} }
+function renderSelfUpdate() {
+  const u = state.update, s = selfUpd;
+  if (!u || !$('#updApply')) return;
+  const note = $('#updSelf');
+  $('#updApply').hidden = !u.available || !s || !!s.blocked || s.running;
+  note.hidden = true;
+  if (!s) return;
+  if (s.running) { note.hidden = false; note.textContent = t('upd.self.' + (s.step || 'download'), { v: s.target }); }
+  else if (s.error) { note.hidden = false; note.textContent = t('upd.self.failed'); }
+  else if (u.available && s.blocked) { note.hidden = false; note.innerHTML = t('upd.self.blocked_' + s.blocked); }
+}
+$('#updApply').onclick = async () => {
+  const u = state.update;
+  const ok = await confirmDialog({ title: t('upd.self.title', { v: u.latest }), body: t('upd.self.body', { v: u.latest }), confirm: t('upd.apply') });
+  if (!ok) return;
+  selfUpd = { ...(selfUpd || {}), running: true, step: 'download', target: u.latest, error: null };
+  renderSelfUpdate();
+  const r = await act(() => api('/update/apply', { body: {} }));
+  if (r && r !== true) { selfUpd = r; renderSelfUpdate(); waitForRestart(u.current); }
+  else loadSelfUpdate();
+};
+// El panel se reinicia: se espera a que vuelva con la versión nueva y se recarga la página
+function waitForRestart(from) {
+  const started = Date.now();
+  const tick = async () => {
+    try {
+      const u = await api('/update');
+      if (u.current !== from) return location.reload();
+    } catch {}
+    if (Date.now() - started < 5 * 60 * 1000) setTimeout(tick, 2000);
+    else { $('#updSelf').hidden = false; $('#updSelf').textContent = t('upd.self.slow'); }
+  };
+  setTimeout(tick, 4000);
+}
 $('#updCheck').onclick = async () => { const r = await act(() => api('/update/check', { body: {} })); if (r && r !== true) { renderUpdate(r); if (!r.available && !r.error) toast(t('upd.upToDateToast')); } };
 $('#updOn').onchange = async (e) => { const r = await act(() => api('/update', { method: 'PUT', body: { enabled: e.target.checked } })); if (r && r !== true) renderUpdate(r); };
 $('#usageOn').onchange = async (e) => { const r = await act(() => api('/update/usage', { method: 'PUT', body: { enabled: e.target.checked } })); if (r && r !== true) renderUpdate(r); };
@@ -3381,6 +3419,7 @@ function connectWs() {
     if (type === 'chatmsg') onChatMsg(data);
     if (type === 'perf') onPerf(data);
     if (type === 'update') { renderUpdate(data); toast(t('upd.toast', { v: data.latest })); }
+    if (type === 'selfupdate') { selfUpd = data; renderSelfUpdate(); }
     if (type === 'tickets') { setTicketBadge(data); if (state.view === 'tickets' && $('#dialog').hidden) loadTickets(); }
     if (type === 'vip') $('#navVip').textContent = data.active || '';
     if (type === 'banlist' && state.view === 'bans') loadBans();
@@ -3408,7 +3447,7 @@ async function boot() {
   $('#meRole').textContent = t('role.' + state.me.role);
   applyPerms();
   api('/panel').then(p => { state.itemIcons = p.itemIcons; }).catch(() => {});
-  loadUpdate();
+  loadUpdate(); loadSelfUpdate();
   await refreshStatus();
   api('/watch').then(w => { state.watch = w; setAlertBadge(w.unread); }).catch(() => {});
   if (!started) { started = true; connectWs(); setInterval(refreshStatus, 5000); }
