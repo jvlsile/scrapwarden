@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-beta.3
+
+- New Rust engine: you can pick the `new-engine` Steam branch in Server settings to try Facepunch's new engine on a test server. The panel warns that Oxide, Carbon and the Scrapwarden plugin don't work there yet, won't install Oxide or Carbon on that branch, and leaves the server vanilla (plugins kept) if you update with one installed.
+- New wiki section explaining what's known about the new engine so far and how to try it and switch back.
+
 ## 1.0.0-beta.2
 
 - Fixed "Map not available: unexpected server response" on real servers. Rust sends log lines printed while an RCON command runs with the same id as the reply, and Oxide's slow-call warning (`Calling 'CmdMap' ... took 2268ms`) arrived before the map data. The panel now skips those lines and waits for the real reply.

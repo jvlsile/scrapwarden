@@ -743,7 +743,11 @@ async function loadConfig() {
   }
   renderSchedule();
   renderStatus();
+  toggleNewEngine();
 }
+// Rama new-engine (motor nuevo de Rust): aviso de que Oxide, Carbon y el complemento aún no funcionan
+function toggleNewEngine() { $('#branchNewEngine').hidden = $('#cfgForm').elements.branch.value !== 'new-engine'; }
+$('#cfgForm').elements.branch.addEventListener('change', toggleNewEngine);
 $('#randSeed').onclick = () => { $('#cfgForm').elements.seed.value = Math.floor(Math.random() * 2147483647); };
 $('#cfgForm').onsubmit = async (e) => {
   e.preventDefault();
@@ -2484,6 +2488,13 @@ function renderWiki() {
   }
 }
 $('#wikiSearch').oninput = renderWiki;
+// Enlaces a una sección de la wiki desde cualquier parte del panel: <a data-open-wiki="id">
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-open-wiki]'); if (!a) return;
+  e.preventDefault();
+  go('wiki');
+  setTimeout(() => $('#wiki-' + a.dataset.openWiki)?.scrollIntoView({ block: 'start' }), 60);
+});
 $('#wikiToc').addEventListener('click', (e) => {
   const a = e.target.closest('[data-wiki]'); if (!a) return;
   e.preventDefault();
