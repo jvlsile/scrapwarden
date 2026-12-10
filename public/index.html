@@ -170,6 +170,20 @@
       </div>
     </aside>
 
+    <div class="tour" id="tour" hidden>
+      <div class="tour-spot" id="tourSpot"></div>
+      <div class="tour-card" id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+        <span class="tour-step" id="tourStep"></span>
+        <h2 id="tourTitle"></h2>
+        <div class="tour-body" id="tourBody"></div>
+        <div class="tour-foot">
+          <button type="button" class="btn btn-quiet btn-sm" id="tourSkip" data-i18n="tour.skip"></button>
+          <span class="tour-gap"></span>
+          <button type="button" class="btn btn-sm" id="tourBack" data-i18n="tour.back"></button>
+          <button type="button" class="btn btn-primary btn-sm" id="tourNext"></button>
+        </div>
+      </div>
+    </div>
     <div class="main">
       <header class="srv">
         <button class="btn btn-quiet btn-icon rail-toggle" id="railToggle" data-i18n-aria="nav.open"><svg class="i"><use href="#i-menu"/></svg></button>
@@ -1476,6 +1490,7 @@
           <div class="wiki">
             <aside class="wiki-toc">
               <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="wikiSearch" data-i18n-ph="wiki.searchPh"></div>
+              <button type="button" class="btn btn-sm wiki-tour" id="tourReplay"><svg class="i"><use href="#i-map"/></svg><span data-i18n="tour.replay"></span></button>
               <nav id="wikiToc" data-i18n-aria="wiki.toc"></nav>
             </aside>
             <article class="wiki-body" id="wikiBody"></article>

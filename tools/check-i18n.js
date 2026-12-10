@@ -28,6 +28,9 @@ for (const m of pubPage.matchAll(/t\([\w.]+ \? '([\w.]+)' : '([\w.]+)'/g)) { add
 
 // Claves dinámicas conocidas
 const dyn = {
+  'tour.v.': ['dashboard', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'watch', 'tickets', 'bans', 'plugins', 'perms', 'vip', 'store', 'staff', 'config', 'rates', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki'],
+  'tour.g.': ['server', 'modding', 'maintenance', 'help'],
+  'tour.': ['serverTitle', 'serverBody', 'footTitle', 'footBody'],
   'mf.sort.': ['createdDesc', 'createdAsc', 'monumentCountDesc', 'monumentCountAsc', 'mapSizeAsc', 'mapSizeDesc'],
   'mf.biome.': ['Snow', 'Desert', 'Forest', 'Tundra', 'Jungle'],
   'upd.self.': ['download', 'extract', 'install', 'restart', 'blocked_git', 'blocked_readonly'],

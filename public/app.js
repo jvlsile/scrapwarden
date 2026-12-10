@@ -396,7 +396,7 @@ async function openMap(size, seed) {
   try { d = await api('/rustmaps/map', { body: { size, seed } }); } catch (e) { return toast(e.message, true); }
   mf.details.set(`${size}_${seed}`, d);
   if (d.state === 'missing') {
-    const ok = await confirmDialog({ title: t('mf.missingTitle', { size: fmtNum(size), seed }), body: t('mf.missingBody'), confirm: t('mf.generate') });
+    const ok = await confirmDialog({ title: t('mf.missingTitle', { size: fmtNum(size), seed: String(seed) }), body: t('mf.missingBody'), confirm: t('mf.generate') });
     if (!ok) return;
     const r = await act(() => api('/rustmaps/generate', { body: { size, seed } }));
     if (!r || r === true) return;
@@ -416,7 +416,7 @@ async function openMap(size, seed) {
       <dl class="mf-facts">
         <dt>${esc(t('mf.size'))}</dt><dd>${esc(fmtNum(size))} m</dd>
         <dt>${esc(t('mf.seed'))}</dt><dd class="mono">${esc(seed)}</dd>
-        <dt>${esc(t('mf.monumentsShort'))}</dt><dd>${esc(d.total ?? '—')}</dd>
+        <dt>${esc(t('mf.monumentsCount'))}</dt><dd>${esc(d.total ?? '—')}</dd>
         ${d.islands != null ? `<dt>${esc(t('mf.islands'))}</dt><dd>${esc(d.islands)}</dd>` : ''}
         ${d.land != null ? `<dt>${esc(t('mf.land'))}</dt><dd>${esc(Math.round(d.land))} %</dd>` : ''}
       </dl>
@@ -426,7 +426,7 @@ async function openMap(size, seed) {
     </div>
   </div>`;
   const pick = { size, seed, thumb: d.thumb, total: d.total };
-  const r = await openDialog({ title: t('mf.mapTitle', { size: fmtNum(size), seed }), body, wide: true, actions: [
+  const r = await openDialog({ title: t('mf.mapTitle', { size: fmtNum(size), seed: String(seed) }), body, wide: true, actions: [
     { label: fav ? t('mf.unfav') : t('mf.fav'), value: 'fav' },
     { label: queued ? t('mf.unqueue') : t('mf.queue'), value: 'queue' },
     { label: t('mf.apply'), value: 'apply', cls: 'btn-primary' },
@@ -434,7 +434,7 @@ async function openMap(size, seed) {
   if (r === 'fav') { const x = await act(() => api('/rustmaps/favorite', { method: 'PUT', body: { ...pick, on: !fav } })); if (x && x !== true) { mf.s = x; renderMapsShell(); } }
   if (r === 'queue') { const x = await act(() => api('/rustmaps/queue', { method: 'PUT', body: { ...pick, on: !queued } }), queued ? null : t('mf.queued')); if (x && x !== true) { mf.s = x; renderMapsShell(); } }
   if (r === 'apply') {
-    if (!await confirmDialog({ title: t('mf.applyTitle'), body: t('mf.applyBody', { size: fmtNum(size), seed }), confirm: t('mf.apply') })) return;
+    if (!await confirmDialog({ title: t('mf.applyTitle'), body: t('mf.applyBody', { size: fmtNum(size), seed: String(seed) }), confirm: t('mf.apply') })) return;
     await act(() => api('/rustmaps/apply', { body: pick }), t('mf.applied'));
   }
 }
@@ -444,7 +444,7 @@ async function waitGenerated(size, seed) {
   while (Date.now() - started < 8 * 60 * 1000) {
     await new Promise(r => setTimeout(r, 8000));
     let d; try { d = await api('/rustmaps/map', { body: { size, seed } }); } catch { continue; }
-    if (d.state === 'ready') { toast(t('mf.generated', { seed })); return openMap(size, seed); }
+    if (d.state === 'ready') { toast(t('mf.generated', { seed: String(seed) })); return openMap(size, seed); }
   }
   toast(t('mf.generateSlow'), true);
 }
@@ -3637,7 +3637,101 @@ async function boot() {
   if (!started) { started = true; connectWs(); setInterval(refreshStatus, 5000); }
   const want = location.hash.slice(1);
   go(VIEWS.includes(want) ? want : (state.status.installed ? 'dashboard' : 'install'));
+  if (!store.get(tourKey())) setTimeout(startTour, 600); // primera vez de este usuario en este navegador
 }
+// ======================================================================
+// Tour de bienvenida: la primera vez que un usuario entra recorre el panel por bloques
+// ======================================================================
+const tour = { i: 0, steps: [], on: false };
+const tourKey = () => 'sw_tour_' + (state.me?.username || '');
+function tourGroups() {
+  const out = [];
+  let cur = null;
+  for (const el of $('#nav').children) {
+    if (el.classList.contains('nav-group')) { cur = { head: el, key: el.dataset.i18n, links: [] }; out.push(cur); }
+    else if (cur && el.matches('a[data-view]') && !el.hidden && el.offsetParent !== null) cur.links.push(el);
+  }
+  return out.filter(g => g.links.length);
+}
+function buildTour() {
+  const steps = [{ kind: 'welcome' }, { kind: 'el', sel: '.srv', key: 'server' }];
+  for (const g of tourGroups()) steps.push({ kind: 'group', g });
+  steps.push({ kind: 'el', sel: '.rail-foot', key: 'foot' }, { kind: 'end' });
+  return steps;
+}
+function startTour() {
+  if (tour.on) return;
+  if (window.innerWidth <= 900) $('#rail').classList.add('open'); // en móvil el menú está plegado
+  tour.steps = buildTour(); tour.i = 0; tour.on = true;
+  $('#tour').hidden = false;
+  showTourStep();
+}
+function endTour() {
+  tour.on = false;
+  $('#tour').hidden = true;
+  $('#rail').classList.remove('open');
+  store.set(tourKey(), '1');
+}
+function tourRect(step) {
+  if (step.kind === 'group') {
+    const els = [step.g.head, ...step.g.links];
+    const rs = els.map(e => e.getBoundingClientRect());
+    const nav = $('#nav').getBoundingClientRect(); // el menú tiene scroll: solo se resalta la parte visible
+    return { left: Math.min(...rs.map(r => r.left)), top: Math.max(nav.top, Math.min(...rs.map(r => r.top))), right: Math.max(...rs.map(r => r.right)), bottom: Math.min(nav.bottom, Math.max(...rs.map(r => r.bottom))) };
+  }
+  if (step.kind === 'el') { const el = $(step.sel); return el ? el.getBoundingClientRect() : null; }
+  return null;
+}
+function showTourStep() {
+  const step = tour.steps[tour.i], n = tour.steps.length;
+  $('#tourStep').textContent = t('tour.step', { n: tour.i + 1, total: n });
+  $('#tourBack').hidden = tour.i === 0;
+  $('#tourNext').textContent = tour.i === n - 1 ? t('tour.finish') : tour.i === 0 ? t('tour.start') : t('tour.next');
+  $('#tourSkip').hidden = tour.i === n - 1;
+  let title, body;
+  if (step.kind === 'welcome') { title = t('tour.welcomeTitle', { name: state.me?.username || '' }); body = `<p>${t('tour.welcomeBody')}</p>`; }
+  else if (step.kind === 'end') { title = t('tour.endTitle'); body = `<p>${t('tour.endBody')}</p>`; }
+  else if (step.kind === 'el') { title = t('tour.' + step.key + 'Title'); body = `<p>${t('tour.' + step.key + 'Body')}</p>`; }
+  else {
+    const g = step.g.key.replace('nav.g.', '');
+    title = t('nav.g.' + g);
+    body = `<p>${t('tour.g.' + g)}</p><ul class="tour-list">${step.g.links.map(a => `<li><b>${esc(t('nav.' + a.dataset.view))}</b> · ${esc(t('tour.v.' + a.dataset.view))}</li>`).join('')}</ul>`;
+    step.g.head.scrollIntoView({ block: 'start' });
+  }
+  $('#tourTitle').textContent = title;
+  $('#tourBody').innerHTML = body;
+  placeTour();
+  $('#tourNext').focus();
+}
+function placeTour() {
+  if (!tour.on) return;
+  const step = tour.steps[tour.i];
+  const r = tourRect(step), spot = $('#tourSpot'), card = $('#tourCard');
+  card.classList.toggle('tour-card--center', !r);
+  if (!r) { spot.hidden = true; card.style.left = card.style.top = ''; return; }
+  const pad = 6;
+  spot.hidden = false;
+  Object.assign(spot.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.right - r.left + pad * 2 + 'px', height: r.bottom - r.top + pad * 2 + 'px' });
+  const W = window.innerWidth, H = window.innerHeight, cw = Math.min(380, W - 24), ch = card.offsetHeight;
+  let left, top;
+  if (r.right + 16 + cw <= W) { left = r.right + 16; top = Math.min(Math.max(12, r.top), H - ch - 12); }      // a la derecha
+  else if (r.bottom + 16 + ch <= H) { left = Math.min(Math.max(12, r.left), W - cw - 12); top = r.bottom + 16; } // debajo
+  else { left = (W - cw) / 2; top = Math.max(12, H - ch - 12); }
+  Object.assign(card.style, { left: left + 'px', top: top + 'px' });
+}
+$('#tourNext').onclick = () => { if (tour.i >= tour.steps.length - 1) return endTour(); tour.i++; showTourStep(); };
+$('#tourBack').onclick = () => { if (tour.i > 0) { tour.i--; showTourStep(); } };
+$('#tourSkip').onclick = endTour;
+$('#tourReplay').onclick = () => startTour();
+window.addEventListener('resize', () => placeTour());
+$('#nav').addEventListener('scroll', () => placeTour());
+document.addEventListener('keydown', (e) => {
+  if (!tour.on) return;
+  if (e.key === 'Escape') endTour();
+  else if (e.key === 'ArrowRight') $('#tourNext').click();
+  else if (e.key === 'ArrowLeft') $('#tourBack').click();
+});
+
 // ======================================================================
 // Sonido de arranque: impacto cinematográfico sintetizado con Web Audio (sin archivos)
 // ======================================================================

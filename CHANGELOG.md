@@ -4,6 +4,7 @@
 
 - **Map finder** (new **Maps** section), using the RustMaps API with your own free key: search procedural maps by size, large monuments wanted or ruled out, monument count, islands and rivers; open any map to see the full image, monuments and biomes; view or generate a specific size and seed; keep favorites; and **Use now** to set size and seed for the next wipe.
 - **Next wipes queue:** wipes with "new seed" on use the first queued map instead of a random seed.
+- **Welcome tour:** the first time someone signs in, a short tour walks through the server bar, every section of the menu (with one line on what each does) and the account area. Skip it any time and take it again from the Wiki.
 
 ## 1.0.0-beta.4
 
