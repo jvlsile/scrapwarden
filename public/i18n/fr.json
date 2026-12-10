@@ -1560,7 +1560,6 @@
     "tk.k.open": "non assignés",
     "tk.k.progress": "en cours",
     "tk.k.multi": "signalés par plusieurs joueurs",
-    "tk.repCount": "{n} signalements · {r} joueurs",
     "tk.unassigned": "Personne",
     "tk.ago": "il y a {d}",
     "tk.st.open": "Non assigné",
@@ -2461,7 +2460,11 @@
     "audit.a.custommap_apply": "Utiliser une carte personnalisée",
     "audit.a.custommap_clear": "Revenir à la carte procédurale",
     "audit.a.custommap_public": "Adresse publique des cartes",
-    "audit.a.custommap_delete": "Supprimer une carte personnalisée"
+    "audit.a.custommap_delete": "Supprimer une carte personnalisée",
+    "tk.repN_one": "1 signalement",
+    "tk.repN_other": "{n} signalements",
+    "tk.repBy_one": "1 joueur",
+    "tk.repBy_other": "{n} joueurs"
   },
   "wiki": [
     {

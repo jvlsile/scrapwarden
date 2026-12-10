@@ -29,7 +29,8 @@
   "scripts": {
     "start": "node server.js",
     "check:i18n": "node tools/check-i18n.js",
-    "build:wiki": "node tools/build-web-wiki.js"
+    "build:wiki": "node tools/build-web-wiki.js",
+    "build:demo": "node tools/build-demo.js"
   },
   "dependencies": {
     "adm-zip": "^0.6.1",

@@ -1560,7 +1560,6 @@
     "tk.k.open": "unassigned",
     "tk.k.progress": "in progress",
     "tk.k.multi": "reported by several players",
-    "tk.repCount": "{n} reports · {r} players",
     "tk.unassigned": "Nobody",
     "tk.ago": "{d} ago",
     "tk.st.open": "Unassigned",
@@ -2461,7 +2460,11 @@
     "audit.a.custommap_apply": "Use custom map",
     "audit.a.custommap_clear": "Back to procedural map",
     "audit.a.custommap_public": "Custom map public address",
-    "audit.a.custommap_delete": "Delete custom map"
+    "audit.a.custommap_delete": "Delete custom map",
+    "tk.repN_one": "1 report",
+    "tk.repN_other": "{n} reports",
+    "tk.repBy_one": "1 player",
+    "tk.repBy_other": "{n} players"
   },
   "wiki": [
     {

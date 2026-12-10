@@ -1,0 +1,106 @@
+{
+ "width": 1350,
+ "height": 1350,
+ "worldSize": 3500,
+ "seed": 1832,
+ "scale": 0.3,
+ "oceanMargin": 150.0,
+ "monuments": [
+  {
+   "name": "Launch Site",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/launch_site.prefab",
+   "x": -520,
+   "z": 520
+  },
+  {
+   "name": "Airfield",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/airfield.prefab",
+   "x": 640,
+   "z": -480
+  },
+  {
+   "name": "Military Tunnel",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/military_tunnel.prefab",
+   "x": -40,
+   "z": 40
+  },
+  {
+   "name": "Outpost",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/compound.prefab",
+   "x": 900,
+   "z": 520
+  },
+  {
+   "name": "Bandit Camp",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/bandit_town.prefab",
+   "x": -980,
+   "z": -120
+  },
+  {
+   "name": "Power Plant",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/powerplant.prefab",
+   "x": 320,
+   "z": 700
+  },
+  {
+   "name": "Train Yard",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/trainyard.prefab",
+   "x": -700,
+   "z": -660
+  },
+  {
+   "name": "Water Treatment Plant",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/water_treatment_plant.prefab",
+   "x": 180,
+   "z": -720
+  },
+  {
+   "name": "Gas Station",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/gas_station.prefab",
+   "x": 520,
+   "z": 160
+  },
+  {
+   "name": "Supermarket",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/supermarket.prefab",
+   "x": -360,
+   "z": -260
+  },
+  {
+   "name": "Lighthouse",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/lighthouse.prefab",
+   "x": 1280,
+   "z": -60
+  },
+  {
+   "name": "Satellite Dish",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/radtown_small.prefab",
+   "x": -880,
+   "z": 600
+  },
+  {
+   "name": "Oil Rig",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/oilrig_2.prefab",
+   "x": 1580,
+   "z": 980
+  },
+  {
+   "name": "Large Oil Rig",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/oilrig_1.prefab",
+   "x": -1600,
+   "z": -1150
+  },
+  {
+   "name": "Harbor",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/harbor_1.prefab",
+   "x": -40,
+   "z": -1010
+  },
+  {
+   "name": "Excavator",
+   "prefab": "assets/bundled/prefabs/autospawn/monument/excavator.prefab",
+   "x": 880,
+   "z": -260
+  }
+ ]
+}

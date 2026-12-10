@@ -1560,7 +1560,6 @@
     "tk.k.open": "sem responsável",
     "tk.k.progress": "em andamento",
     "tk.k.multi": "denunciados por vários jogadores",
-    "tk.repCount": "{n} denúncias · {r} jogadores",
     "tk.unassigned": "Ninguém",
     "tk.ago": "há {d}",
     "tk.st.open": "Sem responsável",
@@ -2461,7 +2460,11 @@
     "audit.a.custommap_apply": "Usar mapa personalizado",
     "audit.a.custommap_clear": "Voltar ao mapa procedural",
     "audit.a.custommap_public": "Endereço público dos mapas",
-    "audit.a.custommap_delete": "Apagar mapa personalizado"
+    "audit.a.custommap_delete": "Apagar mapa personalizado",
+    "tk.repN_one": "1 reporte",
+    "tk.repN_other": "{n} reportes",
+    "tk.repBy_one": "1 jogador",
+    "tk.repBy_other": "{n} jogadores"
   },
   "wiki": [
     {

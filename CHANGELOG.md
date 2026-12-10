@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Live demo** on the website (`/demo/`): the real panel with sample data from a simulated Rust server, so anyone can try it without installing. Nothing is saved.
+- Ticket report counts use proper singular and plural ("1 report · 1 player").
+
 ## 1.0.0-beta.5
 
 - The boot animation still showed the old "Oxidian" name; it now says Scrapwarden.

@@ -50,6 +50,8 @@ Panel web para **instalar y administrar servidores dedicados de Rust**, con inst
 | **Backups y wipe** | Copias ZIP (mapa, datos de jugadores, plugins, configs), descarga, restauración, rotación automática. Wipe de mapa o completo (con planos) con nueva semilla. |
 
 
+**Pruébalo sin instalar nada:** [demo en vivo](https://jvlsile.github.io/scrapwarden/demo/) con datos de ejemplo.
+
 La guía completa está en la wiki del panel y en la web: **[jvlsile.github.io/scrapwarden/wiki.html](https://jvlsile.github.io/scrapwarden/wiki.html)**. Los admins nuevos ven un tour de bienvenida la primera vez que entran.
 
 ## Requisitos

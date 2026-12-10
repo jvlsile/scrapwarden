@@ -1808,7 +1808,7 @@ async function loadTickets() {
     <tr class="tk-row" data-ticket="${x.id}" tabindex="0">
       <td class="num"><b>${x.id}</b></td>
       <td class="who"><b>${esc(x.target.name)}</b><small><code>${esc(x.target.id)}</code></small></td>
-      <td><span class="tk-rep${x.reporters > 1 ? ' tk-rep--multi' : ''}">${esc(t('tk.repCount', { n: x.reports, r: x.reporters }))}</span></td>
+      <td><span class="tk-rep${x.reporters > 1 ? ' tk-rep--multi' : ''}">${esc(tn('tk.repN', x.reports) + ' · ' + tn('tk.repBy', x.reporters))}</span></td>
       <td class="tk-reason">${esc(x.lastSubject || '—')}${x.kinds.length ? `<small>${x.kinds.map(k => esc(tkKind(k))).join(' · ')}</small>` : ''}</td>
       <td>${x.assignee ? esc(x.assignee) : `<span class="muted">${esc(t('tk.unassigned'))}</span>`}</td>
       <td><span title="${esc(fmtDate(x.updated))}">${esc(t('tk.ago', { d: fmtDur((Date.now() - (x.closed?.t || x.updated)) / 1000) }))}</span></td>

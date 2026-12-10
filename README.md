@@ -73,6 +73,8 @@ Most Rust admins juggle several tools: one to install the server, a paid RCON da
 
 More screenshots in [`docs/screenshots`](docs/screenshots).
 
+**Try it without installing:** [live demo](https://jvlsile.github.io/scrapwarden/demo/) with sample data.
+
 The full guide is in the built-in wiki and online at **[jvlsile.github.io/scrapwarden/wiki.html](https://jvlsile.github.io/scrapwarden/wiki.html)**. New admins get a short welcome tour the first time they sign in.
 
 ## Requirements
@@ -182,6 +184,9 @@ node tools/check-i18n.js
 It appears in the language selector automatically. Pull requests with new languages are very welcome.
 
 ## Contributing
+
+The website wiki (`docs/wiki.html`) is generated from the panel's wiki with `npm run build:wiki`, and the live demo (`docs/demo/`) with `npm run build:demo`, which runs the real panel against a simulated Rust server (`tools/demo/`). Run both before a release.
+
 
 Bug reports, ideas and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
