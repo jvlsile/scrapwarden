@@ -248,7 +248,7 @@ $('#logoutBtn').onclick = async () => { await api('/logout', { body: {} }).catch
 // ======================================================================
 // Navegación
 // ======================================================================
-const VIEWS = ['dashboard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'schedule', 'wipes', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
+const VIEWS = ['dashboard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
 function go(view) {
   if (!VIEWS.includes(view) || (view === 'admins' && !can('users') && !can('audit'))) view = 'dashboard';
   if (state.view === 'map' && view !== 'map') mapStop();
@@ -258,12 +258,196 @@ function go(view) {
   document.title = `${t('nav.' + view)} | Scrapwarden`;
   history.replaceState(null, '', '#' + view);
   $('#rail').classList.remove('open');
-  const loaders = { dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, stats: loadStats, wipes: loadWipes, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
+  const loaders = { dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
   loaders[view]?.();
 }
 $$('.rail a[data-view]').forEach(a => { a.href = '#' + a.dataset.view; a.onclick = (e) => { e.preventDefault(); go(a.dataset.view); }; });
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-goto]'); if (g) { e.preventDefault(); if (!$('#dialog').hidden) closeDialog(); go(g.dataset.goto); } });
 $('#railToggle').onclick = () => $('#rail').classList.toggle('open');
+
+// ======================================================================
+// Buscador de mapas (RustMaps)
+// ======================================================================
+const mf = { s: null, tab: 'results', filters: null, page: 0, lastPage: 0, total: null, results: [], details: new Map(), monus: {}, loading: false };
+const mfKey = (m) => `${m.size}_${m.seed}`;
+async function loadMaps() {
+  try { mf.s = await api('/rustmaps'); } catch (e) { toast(e.message, true); return; }
+  renderMapsShell();
+}
+function renderMapsShell() {
+  const s = mf.s; if (!s) return;
+  $('#mfKeyForm').hidden = s.hasKey;
+  $('#mf').hidden = !s.hasKey;
+  $('#mfKeyState').textContent = s.hasKey ? t('mf.keySet', { hint: s.keyHint }) : '';
+  $('#mfFavCount').textContent = s.favorites.length || '';
+  $('#mfQueueCount').textContent = s.queue.length || '';
+  if (!$('#mfSort').options.length) $('#mfSort').innerHTML = s.sorts.map(o => `<option value="${esc(o)}">${esc(t('mf.sort.' + o))}</option>`).join('');
+  $('#mfMonus').innerHTML = s.large.map(m => {
+    const st = mf.monus[m] || '';
+    return `<button type="button" class="mf-monu${st ? ' is-' + st : ''}" data-monu="${esc(m)}" aria-pressed="${st ? 'true' : 'false'}">${st === 'want' ? '✓ ' : st === 'avoid' ? '✕ ' : ''}${esc(m)}</button>`;
+  }).join('');
+  renderMapsGrid();
+}
+$('#mfMonus').onclick = (e) => {
+  const b = e.target.closest('[data-monu]'); if (!b) return;
+  const m = b.dataset.monu, cur = mf.monus[m] || '';
+  mf.monus[m] = cur === '' ? 'want' : cur === 'want' ? 'avoid' : '';
+  renderMapsShell();
+};
+$('#mfKeyForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const k = e.target.apiKey.value.trim(); if (!k) return;
+  const r = await act(() => api('/rustmaps/key', { method: 'PUT', body: { apiKey: k } }), t('mf.keySaved'));
+  if (r && r !== true) { e.target.apiKey.value = ''; mf.s = r; renderMapsShell(); }
+};
+$('#mfChangeKey').onclick = () => { $('#mfKeyForm').hidden = false; $('#mfKeyForm').apiKey.focus(); };
+$$('[data-mftab]').forEach(b => b.onclick = () => {
+  mf.tab = b.dataset.mftab;
+  $$('[data-mftab]').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+  renderMapsGrid();
+});
+$('#mfForm').onsubmit = (e) => {
+  e.preventDefault();
+  const f = e.target;
+  mf.filters = {
+    sizeMin: f.sizeMin.value, sizeMax: f.sizeMax.value, sortBy: f.sortBy.value,
+    monumentsMin: f.monumentsMin.value, islandsMax: f.islandsMax.value, riversMin: f.riversMin.value,
+    wanted: Object.keys(mf.monus).filter(k => mf.monus[k] === 'want'), notWanted: Object.keys(mf.monus).filter(k => mf.monus[k] === 'avoid'),
+  };
+  mapsSearch(0);
+};
+async function mapsSearch(page) {
+  if (!mf.filters) return;
+  mf.loading = true; mf.tab = 'results';
+  $$('[data-mftab]').forEach(x => x.setAttribute('aria-selected', x.dataset.mftab === 'results' ? 'true' : 'false'));
+  renderMapsGrid();
+  try {
+    const r = await api('/rustmaps/search', { body: { ...mf.filters, page } });
+    Object.assign(mf, { page: r.page, lastPage: r.lastPage, total: r.total, results: r.items });
+  } catch (e) { toast(e.message, true); mf.results = []; }
+  mf.loading = false;
+  renderMapsGrid();
+  loadThumbs(mf.results);
+}
+$('#mfPrev').onclick = () => mf.page > 0 && mapsSearch(mf.page - 1);
+$('#mfNext').onclick = () => mf.page < mf.lastPage && mapsSearch(mf.page + 1);
+
+// Las búsquedas no traen imagen: se piden las fichas de dos en dos para no pasar el límite de la API
+let thumbRun = 0;
+async function loadThumbs(list) {
+  const run = ++thumbRun;
+  const todo = list.filter(m => !mf.details.has(mfKey(m)));
+  const worker = async () => {
+    while (todo.length && run === thumbRun) {
+      const m = todo.shift();
+      try { mf.details.set(mfKey(m), await api('/rustmaps/map', { body: { size: m.size, seed: m.seed } })); }
+      catch { mf.details.set(mfKey(m), { state: 'error' }); }
+      if (run === thumbRun) renderMapsGrid();
+    }
+  };
+  await Promise.all([worker(), worker()]);
+}
+function mapCard(m) {
+  const d = mf.details.get(mfKey(m)) || {};
+  const s = mf.s;
+  const fav = s.favorites.some(f => mfKey(f) === mfKey(m));
+  const queued = s.queue.findIndex(f => mfKey(f) === mfKey(m));
+  const img = d.thumb || m.thumb;
+  return `<button type="button" class="mf-card" data-size="${m.size}" data-seed="${m.seed}">
+    <span class="mf-thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="mf-ph">${esc(d.state === 'error' ? t('mf.noImage') : t('mf.loading'))}</span>`}</span>
+    <span class="mf-meta"><b>${esc(fmtNum(m.size))} m</b><span class="mono">${esc(m.seed)}</span></span>
+    <span class="mf-sub">${d.total ?? m.total ?? '…'} ${esc(t('mf.monumentsShort'))}${fav ? ' · ★' : ''}${queued >= 0 ? ' · ' + esc(t('mf.queuedN', { n: queued + 1 })) : ''}</span>
+  </button>`;
+}
+function renderMapsGrid() {
+  if (!mf.s) return;
+  const grid = $('#mfGrid'), info = $('#mfInfo');
+  let list = [];
+  $('#mfPager').hidden = true;
+  if (mf.tab === 'results') {
+    list = mf.results;
+    if (mf.loading) info.textContent = t('mf.searching');
+    else if (!mf.filters) info.textContent = t('mf.startHint');
+    else if (!list.length) info.textContent = t('mf.noResults');
+    else {
+      info.textContent = mf.total != null ? t('mf.found', { n: fmtNum(mf.total) }) : '';
+      $('#mfPager').hidden = mf.lastPage <= 0;
+      $('#mfPage').textContent = t('mf.page', { p: mf.page + 1, n: mf.lastPage + 1 });
+      $('#mfPrev').disabled = mf.page <= 0; $('#mfNext').disabled = mf.page >= mf.lastPage;
+    }
+  } else if (mf.tab === 'favorites') {
+    list = mf.s.favorites;
+    info.textContent = list.length ? '' : t('mf.noFavorites');
+  } else {
+    list = mf.s.queue;
+    info.innerHTML = list.length ? t('mf.queueHint') : t('mf.noQueue');
+  }
+  grid.innerHTML = mf.loading && mf.tab === 'results' ? '' : list.map(mapCard).join('');
+}
+$('#mfGrid').onclick = (e) => { const c = e.target.closest('.mf-card'); if (c) openMap(+c.dataset.size, +c.dataset.seed); };
+$('#mfTry').onclick = () => {
+  const size = +$('#mfTrySize').value, seed = +$('#mfTrySeed').value;
+  if (!(size >= 1000 && size <= 6000) || !(seed >= 1)) return toast(t('err.rustmaps_seed'), true);
+  openMap(size, seed);
+};
+
+async function openMap(size, seed) {
+  let d;
+  try { d = await api('/rustmaps/map', { body: { size, seed } }); } catch (e) { return toast(e.message, true); }
+  mf.details.set(`${size}_${seed}`, d);
+  if (d.state === 'missing') {
+    const ok = await confirmDialog({ title: t('mf.missingTitle', { size: fmtNum(size), seed }), body: t('mf.missingBody'), confirm: t('mf.generate') });
+    if (!ok) return;
+    const r = await act(() => api('/rustmaps/generate', { body: { size, seed } }));
+    if (!r || r === true) return;
+    if (r.state === 'ready') return openMap(size, seed);
+    return waitGenerated(size, seed);
+  }
+  if (d.state === 'generating') return waitGenerated(size, seed);
+  const s = mf.s;
+  const fav = s.favorites.some(f => f.size === size && f.seed === seed);
+  const queued = s.queue.some(f => f.size === size && f.seed === seed);
+  const b = d.biomes || {};
+  const biomes = [['s', 'Snow'], ['d', 'Desert'], ['f', 'Forest'], ['t', 'Tundra'], ['j', 'Jungle']].filter(([k]) => b[k] != null)
+    .map(([k, n]) => `<span class="mf-biome mf-b-${k}" style="flex:${Math.max(0.5, +b[k])}" title="${esc(t('mf.biome.' + n))} ${Math.round(b[k])} %"></span>`).join('');
+  const body = `<div class="mf-detail">
+    <a class="mf-big" href="${esc(d.url)}" target="_blank" rel="noopener">${d.image ? `<img src="${esc(d.image)}" alt="${esc(t('mf.mapAlt', { size, seed }))}" referrerpolicy="no-referrer">` : ''}</a>
+    <div class="mf-side">
+      <dl class="mf-facts">
+        <dt>${esc(t('mf.size'))}</dt><dd>${esc(fmtNum(size))} m</dd>
+        <dt>${esc(t('mf.seed'))}</dt><dd class="mono">${esc(seed)}</dd>
+        <dt>${esc(t('mf.monumentsShort'))}</dt><dd>${esc(d.total ?? '—')}</dd>
+        ${d.islands != null ? `<dt>${esc(t('mf.islands'))}</dt><dd>${esc(d.islands)}</dd>` : ''}
+        ${d.land != null ? `<dt>${esc(t('mf.land'))}</dt><dd>${esc(Math.round(d.land))} %</dd>` : ''}
+      </dl>
+      ${biomes ? `<div class="mf-biomes" aria-label="${esc(t('mf.biomes'))}">${biomes}</div>` : ''}
+      <ul class="mf-monulist">${(d.monuments || []).map(m => `<li><span>${esc(m.type)}</span>${m.n > 1 ? `<b>×${m.n}</b>` : ''}</li>`).join('')}</ul>
+      <a class="small" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t('mf.openRustmaps'))}</a>
+    </div>
+  </div>`;
+  const pick = { size, seed, thumb: d.thumb, total: d.total };
+  const r = await openDialog({ title: t('mf.mapTitle', { size: fmtNum(size), seed }), body, wide: true, actions: [
+    { label: fav ? t('mf.unfav') : t('mf.fav'), value: 'fav' },
+    { label: queued ? t('mf.unqueue') : t('mf.queue'), value: 'queue' },
+    { label: t('mf.apply'), value: 'apply', cls: 'btn-primary' },
+  ] });
+  if (r === 'fav') { const x = await act(() => api('/rustmaps/favorite', { method: 'PUT', body: { ...pick, on: !fav } })); if (x && x !== true) { mf.s = x; renderMapsShell(); } }
+  if (r === 'queue') { const x = await act(() => api('/rustmaps/queue', { method: 'PUT', body: { ...pick, on: !queued } }), queued ? null : t('mf.queued')); if (x && x !== true) { mf.s = x; renderMapsShell(); } }
+  if (r === 'apply') {
+    if (!await confirmDialog({ title: t('mf.applyTitle'), body: t('mf.applyBody', { size: fmtNum(size), seed }), confirm: t('mf.apply') })) return;
+    await act(() => api('/rustmaps/apply', { body: pick }), t('mf.applied'));
+  }
+}
+async function waitGenerated(size, seed) {
+  toast(t('mf.generating'));
+  const started = Date.now();
+  while (Date.now() - started < 8 * 60 * 1000) {
+    await new Promise(r => setTimeout(r, 8000));
+    let d; try { d = await api('/rustmaps/map', { body: { size, seed } }); } catch { continue; }
+    if (d.state === 'ready') { toast(t('mf.generated', { seed })); return openMap(size, seed); }
+  }
+  toast(t('mf.generateSlow'), true);
+}
 
 // ======================================================================
 // Control del servidor

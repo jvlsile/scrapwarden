@@ -153,6 +153,7 @@
         <a data-view="discord"><svg class="i"><use href="#i-bot"/></svg><span data-i18n="nav.discord"></span><span class="nav-count" id="navDiscord"></span></a>
         <a data-view="public"><svg class="i"><use href="#i-web"/></svg><span data-i18n="nav.public"></span></a>
         <a data-view="wipes"><svg class="i"><use href="#i-calendar"/></svg><span data-i18n="nav.wipes"></span><span class="nav-count" id="navWipe"></span></a>
+        <a data-view="maps" data-perm="wipe"><svg class="i"><use href="#i-map"/></svg><span data-i18n="nav.maps"></span></a>
         <a data-view="backups"><svg class="i"><use href="#i-archive"/></svg><span data-i18n="nav.backups"></span></a>
         <a data-view="install"><svg class="i"><use href="#i-download"/></svg><span data-i18n="nav.install"></span><span class="nav-count nav-count--busy" id="navInstall"></span></a>
         <a data-view="admins" data-perm-any="users,audit"><svg class="i"><use href="#i-admins"/></svg><span data-i18n="nav.admins"></span></a>
@@ -917,6 +918,56 @@
         </section>
 
         <!-- PLANIFICADOR DE WIPES -->
+        <section data-section="maps" hidden>
+          <form id="mfKeyForm" class="panel mf-key" hidden>
+            <div class="panel-head"><h3 data-i18n="mf.keyTitle"></h3></div>
+            <div class="panel-body form-stack">
+              <p class="small" data-i18n-html="mf.keyIntro"></p>
+              <div class="mf-keyrow">
+                <label class="field"><span data-i18n="mf.key"></span><input name="apiKey" autocomplete="off" spellcheck="false" class="mono" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
+                <button class="btn btn-primary" data-i18n="mf.keySave" data-perm="server.config"></button>
+              </div>
+            </div>
+          </form>
+          <div class="mf" id="mf" hidden>
+            <form id="mfForm" class="panel mf-filters">
+              <div class="panel-head"><h3 data-i18n="mf.filters"></h3></div>
+              <div class="panel-body form-stack">
+                <div class="grid-fields">
+                  <label class="field"><span data-i18n="mf.sizeMin"></span><input type="number" name="sizeMin" min="1000" max="6000" step="250" value="3000"></label>
+                  <label class="field"><span data-i18n="mf.sizeMax"></span><input type="number" name="sizeMax" min="1000" max="6000" step="250" value="4500"></label>
+                </div>
+                <div class="field"><span data-i18n="mf.monuments"></span><small class="field-hint" data-i18n="mf.monumentsHint"></small><div class="mf-monus" id="mfMonus"></div></div>
+                <div class="grid-fields">
+                  <label class="field"><span data-i18n="mf.monumentsMin"></span><input type="number" name="monumentsMin" min="0" max="300" placeholder="—"></label>
+                  <label class="field"><span data-i18n="mf.islandsMax"></span><input type="number" name="islandsMax" min="0" max="30" placeholder="—"></label>
+                  <label class="field"><span data-i18n="mf.riversMin"></span><input type="number" name="riversMin" min="0" max="20" placeholder="—"></label>
+                  <label class="field"><span data-i18n="mf.sort"></span><select name="sortBy" id="mfSort"></select></label>
+                </div>
+                <button class="btn btn-primary" data-i18n="mf.search"></button>
+                <div class="mf-seed">
+                  <span class="mf-seed-title" data-i18n="mf.trySeed"></span>
+                  <div class="mf-keyrow">
+                    <label class="field"><span data-i18n="mf.size"></span><input type="number" id="mfTrySize" min="1000" max="6000" step="250" value="3500"></label>
+                    <label class="field"><span data-i18n="mf.seed"></span><input type="number" id="mfTrySeed" min="1" max="2147483647"></label>
+                    <button type="button" class="btn" id="mfTry" data-i18n="mf.view"></button>
+                  </div>
+                </div>
+                <p class="field-hint mf-keystate"><span id="mfKeyState"></span> <button type="button" class="btn btn-sm btn-quiet" id="mfChangeKey" data-i18n="mf.keyChange" data-perm="server.config"></button></p>
+              </div>
+            </form>
+            <div class="mf-main">
+              <div class="tabs" role="tablist">
+                <button class="tab" data-mftab="results" aria-selected="true" data-i18n="mf.tabResults"></button>
+                <button class="tab" data-mftab="favorites" aria-selected="false"><span data-i18n="mf.tabFavorites"></span> <span class="count" id="mfFavCount"></span></button>
+                <button class="tab" data-mftab="queue" aria-selected="false"><span data-i18n="mf.tabQueue"></span> <span class="count" id="mfQueueCount"></span></button>
+              </div>
+              <p class="small mf-info" id="mfInfo"></p>
+              <div class="mf-grid" id="mfGrid"></div>
+              <div class="mf-pager" id="mfPager" hidden><button type="button" class="btn btn-sm" id="mfPrev" data-i18n="mf.prev"></button><span id="mfPage"></span><button type="button" class="btn btn-sm" id="mfNext" data-i18n="mf.next"></button></div>
+            </div>
+          </div>
+        </section>
         <section data-section="wipes" hidden>
           <div class="wp-hero" id="wpHero">
             <div class="wp-hero-text">

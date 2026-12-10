@@ -1223,3 +1223,44 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 @media (max-width: 900px) { .bl-src { grid-template-columns: 1fr 1fr; } .bl-src input[name=url] { grid-column: 1 / -1; } .bl-search { width: 140px; } }
 .bl-cmd { white-space: pre-wrap; word-break: break-all; background: var(--steel-900, #12171B); border: 1px solid var(--line-soft); border-radius: 8px; padding: 12px 14px; font: 13px var(--font-mono); margin: 12px 0; }
 [data-section="bans"] > * + * { margin-top: 20px; }
+
+/* ---------- Buscador de mapas ---------- */
+.mf { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.mf-filters { position: sticky; top: 16px; }
+.mf-keyrow { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.mf-keyrow .field { flex: 1 1 140px; }
+.mf-key { max-width: 720px; }
+.mf-monus { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.mf-monu { font: 600 13px var(--font); padding: 6px 10px; min-height: 32px; border-radius: 99px; border: 1px solid var(--line); background: var(--steel-850); color: var(--text-2); cursor: pointer; }
+.mf-monu:hover { border-color: var(--muted); color: var(--text); }
+.mf-monu.is-want { background: var(--patina-wash); border-color: var(--patina); color: var(--patina-hi); }
+.mf-monu.is-avoid { background: var(--oxide-wash); border-color: var(--oxide); color: var(--oxide-hi); text-decoration: line-through; }
+.mf-seed { border-top: 1px solid var(--line-soft); padding-top: 14px; }
+.mf-seed-title { display: block; font-weight: 600; margin-bottom: 8px; }
+.mf-keystate { margin: 0; }
+.mf-info { margin: 0 0 12px; color: var(--muted); }
+.mf-info code { font-size: 12.5px; }
+.mf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.mf-card { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; border: 1px solid var(--line-soft); background: var(--steel-900); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.mf-card:hover { border-color: var(--patina); }
+.mf-card:focus-visible { outline: 2px solid var(--patina); outline-offset: 2px; }
+.mf-thumb { aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--steel-800); display: grid; place-items: center; }
+.mf-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mf-ph { font-size: 13px; color: var(--muted); }
+.mf-meta { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 0 2px; }
+.mf-meta .mono { font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
+.mf-sub { font-size: 13px; color: var(--muted); padding: 0 2px; }
+.mf-pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 16px; color: var(--text-2); font-size: 14px; }
+.mf-detail { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr); gap: 18px; }
+.mf-big { display: block; border-radius: 10px; overflow: hidden; background: var(--steel-800); aspect-ratio: 1; }
+.mf-big img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.mf-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 12px; font-size: 14px; }
+.mf-facts dt { color: var(--muted); }
+.mf-facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.mf-biomes { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin-bottom: 12px; gap: 2px; }
+.mf-b-s { background: #dfe9ef; } .mf-b-d { background: #d9b26a; } .mf-b-f { background: #5f9a52; } .mf-b-t { background: #8f9a6b; } .mf-b-j { background: #2f7d4e; }
+.mf-monulist { list-style: none; margin: 0 0 12px; padding: 0; max-height: 300px; overflow: auto; font-size: 14px; }
+.mf-monulist li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line-soft); }
+.mf-monulist b { color: var(--text-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .mf { grid-template-columns: minmax(0, 1fr); } .mf-filters { position: static; } }
+@media (max-width: 620px) { .mf-detail { grid-template-columns: minmax(0, 1fr); } .mf-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }

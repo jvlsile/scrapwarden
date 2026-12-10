@@ -32,6 +32,7 @@ const store = require('./lib/store');
 const update = require('./lib/update');
 const importer = require('./lib/importer');
 const ipcheck = require('./lib/ipcheck');
+const rustmaps = require('./lib/rustmaps');
 const files = require('./lib/files');
 const banlist = require('./lib/banlist');
 const staff = require('./lib/staff');
@@ -95,6 +96,7 @@ const ACL = [
   ['GET', /^\/api\/watch\/player\//, 'watch.review'],
   ['GET', /^\/api\/steam\/settings$/, 'watch.settings'],
   ['GET', /^\/api\/ipcheck$/, 'watch.settings'],
+  ['GET', /^\/api\/rustmaps(\/limits)?$/, 'wipe'],
   ['GET', /^\/api\/mod\/(policy|filter)$/, 'view'],
   ['GET', /^\/api\/mod\/\d{17}$/, 'players.moderate'],
   ['GET', /^\/api\/discord$/, 'server.config'],
@@ -172,6 +174,10 @@ const ACL = [
   ['POST', /^\/api\/watch\/(bridge|test-discord)$/, 'watch.settings', 'watch_$1'],
   ['PUT', /^\/api\/(watch|steam)\/settings$/, 'watch.settings', '$1_settings'],
   ['PUT', /^\/api\/ipcheck$/, 'watch.settings', 'ipcheck_settings'],
+  ['PUT', /^\/api\/rustmaps\/key$/, 'server.config', 'rustmaps_key'],
+  ['POST', /^\/api\/rustmaps\/(search|map|generate)$/, 'wipe', null],
+  ['PUT', /^\/api\/rustmaps\/(favorite|queue)$/, 'wipe', null],
+  ['POST', /^\/api\/rustmaps\/apply$/, 'wipe', 'rustmaps_apply'],
   ['POST', /^\/api\/ipcheck\/test$/, 'watch.settings', null],
   ['POST', /^\/api\/teams\/refresh$/, 'view', null],
   ['POST', /^\/api\/map\/refresh$/, 'view', null],
@@ -614,6 +620,16 @@ app.post('/api/mod/:id/tempban', h((req) => moderation.tempban(steamId(req.param
 app.get('/api/steam/settings', h(() => steam.publicSettings()));
 app.put('/api/steam/settings', h((req) => steam.update(req.body || {})));
 app.get('/api/ipcheck', h(() => ipcheck.publicSettings()));
+// Buscador de mapas (RustMaps)
+app.get('/api/rustmaps', h(() => rustmaps.publicSettings()));
+app.get('/api/rustmaps/limits', h(() => rustmaps.limits()));
+app.put('/api/rustmaps/key', h((req) => rustmaps.setKey(req.body || {})));
+app.post('/api/rustmaps/search', h((req) => rustmaps.search(req.body || {})));
+app.post('/api/rustmaps/map', h((req) => rustmaps.map(req.body?.size, req.body?.seed)));
+app.post('/api/rustmaps/generate', h((req) => rustmaps.generate(req.body?.size, req.body?.seed)));
+app.put('/api/rustmaps/favorite', h((req) => rustmaps.favorite(req.body || {}, !!req.body?.on)));
+app.put('/api/rustmaps/queue', h((req) => req.body?.move ? rustmaps.moveQueue(+req.body.from, +req.body.to) : rustmaps.queue(req.body || {}, !!req.body?.on)));
+app.post('/api/rustmaps/apply', h((req) => rustmaps.apply(req.body || {})));
 app.put('/api/ipcheck', h((req) => ipcheck.update(req.body || {})));
 app.post('/api/ipcheck/test', h(async (req) => { const r = await ipcheck.lookup(String(req.body?.ip || ''), { force: true }); return { result: r, findings: ipcheck.evaluate(r) }; }));
 app.post('/api/steam/check/:id', h((req) => watch.checkSteamNow(steamId(req.params.id))));

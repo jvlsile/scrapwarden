@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Map finder** (new **Maps** section), using the RustMaps API with your own free key: search procedural maps by size, large monuments wanted or ruled out, monument count, islands and rivers; open any map to see the full image, monuments and biomes; view or generate a specific size and seed; keep favorites; and **Use now** to set size and seed for the next wipe.
+- **Next wipes queue:** wipes with "new seed" on use the first queued map instead of a random seed.
+
 ## 1.0.0-beta.4
 
 - **Update with one button.** Account → Panel updates now has **Update now**. The panel downloads the release zip, checks it against GitHub's sha256, keeps a copy of the current version in `backups/panel/` (last 3), replaces its files and runs `npm install --omit=dev`. Your `data/`, `server/`, `steamcmd/` and `backups/` folders are never touched, and if anything fails the previous version is restored. If the panel started the Rust server, it is saved and stopped before the restart and started again afterwards.
