@@ -16,7 +16,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.7.1")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.8.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -979,6 +979,127 @@ namespace Oxide.Plugins
         private static string Clip(string s, int n) { s = s ?? ""; return s.Length <= n ? s : s.Substring(0, n - 1) + "…"; }
 
         private void OnPlayerDisconnected(BasePlayer player, string reason) { if (player != null) _ui.Remove(player.userID); }
+
+        #endregion
+
+    
+        #region Estructuras (CopyPaste)
+        // El panel pega estructuras guardadas con CopyPaste en una posición del mapa, sin estar en el juego.
+        // Se apuntan las entidades de cada pegada (hook OnPasteFinished) para poder deshacerla.
+
+        [PluginReference] private Plugin CopyPaste;
+
+        private class PasteRecord
+        {
+            public int id;
+            public string file;
+            public float x, z, rot;
+            public long at;
+            public List<ulong> ents = new List<ulong>();
+        }
+        private class PasteData { public int next = 1; public List<PasteRecord> items = new List<PasteRecord>(); }
+        private const string PasteFile = "ScrapwardenBridge_pastes";
+        private static readonly Regex PasteName = new Regex(@"^[A-Za-z0-9_.\-]{1,64}$");
+        private PasteData _pastes;
+        private PasteRecord _pendingPaste;
+
+        private PasteData Pastes()
+        {
+            if (_pastes != null) return _pastes;
+            try { _pastes = Interface.Oxide.DataFileSystem.ReadObject<PasteData>(PasteFile); } catch { _pastes = null; }
+            if (_pastes == null) _pastes = new PasteData();
+            return _pastes;
+        }
+        private void SavePastes() { Interface.Oxide.DataFileSystem.WriteObject(PasteFile, Pastes()); }
+        private bool HasCopyPaste() { return CopyPaste != null && CopyPaste.IsLoaded; }
+
+        private int Alive(PasteRecord r)
+        {
+            var n = 0;
+            foreach (var nid in r.ents)
+            {
+                var e = BaseNetworkable.serverEntities.Find(new NetworkableId(nid));
+                if (e != null && !e.IsDestroyed) n++;
+            }
+            return n;
+        }
+
+        [ConsoleCommand("scrapwarden.paste")]
+        private void CmdPaste(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            if (!HasCopyPaste()) { arg.ReplyWith(Reply(new { error = "copypaste_missing" })); return; }
+            var file = arg.GetString(0);
+            if (!PasteName.IsMatch(file)) { arg.ReplyWith(Reply(new { error = "bad_name" })); return; }
+            float x = arg.GetFloat(1), z = arg.GetFloat(2), rot = arg.GetFloat(3), lift = arg.GetFloat(4);
+            var half = World.Size / 2f;
+            if (Mathf.Abs(x) > half || Mathf.Abs(z) > half) { arg.ReplyWith(Reply(new { error = "out_of_map" })); return; }
+            var flat = new Vector3(x, 0f, z);
+            var y = Mathf.Max(TerrainMeta.HeightMap.GetHeight(flat), TerrainMeta.WaterMap.GetHeight(flat)) + lift;
+            var extra = new List<string>();
+            if (arg.Args != null) for (var i = 5; i < arg.Args.Length; i++) extra.Add(arg.Args[i]);
+            var rec = new PasteRecord { id = Pastes().next, file = file, x = x, z = z, rot = rot, at = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
+            _pendingPaste = rec;
+            object res;
+            try { res = CopyPaste.Call("TryPasteFromVector3", new Vector3(x, y, z), rot * Mathf.Deg2Rad, file, extra.ToArray()); }
+            catch (Exception e) { res = e.Message; }
+            if (res is string)
+            {
+                _pendingPaste = null;
+                arg.ReplyWith(Reply(new { error = "copypaste", message = (string)res }));
+                return;
+            }
+            Pastes().next++;
+            Pastes().items.Add(rec);
+            while (Pastes().items.Count > 50) Pastes().items.RemoveAt(0);
+            SavePastes();
+            arg.ReplyWith(Reply(new { ok = true, id = rec.id, y }));
+        }
+
+        // CopyPaste avisa al terminar (pega por tandas, puede tardar unos segundos)
+        private void OnPasteFinished(List<BaseEntity> ents, string filename)
+        {
+            var rec = _pendingPaste;
+            if (rec == null || ents == null) return;
+            if (!string.IsNullOrEmpty(filename) && filename != rec.file && !filename.EndsWith("/" + rec.file)) return;
+            _pendingPaste = null;
+            foreach (var e in ents) if (e != null && e.net != null) rec.ents.Add(e.net.ID.Value);
+            SavePastes();
+            Debug.Log(Prefix + Reply(new { type = "paste", id = rec.id, file = rec.file, count = rec.ents.Count }));
+        }
+
+        [ConsoleCommand("scrapwarden.paste.undo")]
+        private void CmdPasteUndo(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            var id = arg.GetInt(0);
+            var rec = Pastes().items.FirstOrDefault(r => r.id == id);
+            if (rec == null) { arg.ReplyWith(Reply(new { error = "not_found" })); return; }
+            var killed = 0;
+            foreach (var nid in rec.ents)
+            {
+                var e = BaseNetworkable.serverEntities.Find(new NetworkableId(nid)) as BaseEntity;
+                if (e != null && !e.IsDestroyed) { e.Kill(); killed++; }
+            }
+            Pastes().items.Remove(rec);
+            SavePastes();
+            arg.ReplyWith(Reply(new { ok = true, killed }));
+        }
+
+        [ConsoleCommand("scrapwarden.paste.history")]
+        private void CmdPasteHistory(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            var items = Pastes().items.AsEnumerable().Reverse().Select(r => new { r.id, r.file, r.x, r.z, r.rot, r.at, count = r.ents.Count, alive = Alive(r) }).ToList();
+            arg.ReplyWith(Reply(new { copypaste = HasCopyPaste(), version = HasCopyPaste() ? CopyPaste.Version.ToString() : null, items }));
+        }
+
+        // Mapa nuevo (wipe): las entidades apuntadas ya no existen
+        private void OnNewSave(string filename)
+        {
+            Pastes().items.Clear();
+            SavePastes();
+        }
 
         #endregion
 

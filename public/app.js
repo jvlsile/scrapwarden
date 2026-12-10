@@ -3051,6 +3051,7 @@ function mapApply() {
   $('#mapLayer').style.width = mapS.meta.width + 'px';
   mapDrawGrid();
   mapDrawMarkers();
+  structDrawTarget();
 }
 
 function mapDrawGrid() {
@@ -3228,9 +3229,14 @@ function mapShowCard(id, open = true) {
     hv.hidden = !g;
     hv.textContent = g ? `${g}  ·  ${Math.round(wx)}, ${Math.round(wz)}` : '';
   });
-  stage.addEventListener('pointerup', () => { mapS.drag = null; });
+  stage.addEventListener('pointerup', () => { mapS.dragged = !!mapS.drag?.moved; mapS.drag = null; });
   stage.addEventListener('pointerleave', () => { $('#mapHover').hidden = true; });
   stage.addEventListener('click', (e) => {
+    if (stx.picking && !mapS.dragged && mapS.meta && !e.target.closest('.map-card')) {
+      const r = stage.getBoundingClientRect();
+      const [wx, wz] = imgToWorld((e.clientX - r.left - mapS.x) / mapS.zoom, (e.clientY - r.top - mapS.y) / mapS.zoom);
+      return structSetTarget(wx, wz);
+    }
     const b = e.target.closest('[data-mpl]'); if (!b) return;
     mapS.sel = b.dataset.mpl; mapDrawMarkers(); mapShowCard(mapS.sel);
   });
@@ -3604,6 +3610,7 @@ function connectWs() {
     if (type === 'perf') onPerf(data);
     if (type === 'update') { renderUpdate(data); toast(t('upd.toast', { v: data.latest })); }
     if (type === 'selfupdate') { selfUpd = data; renderSelfUpdate(); }
+    if (type === 'structures' && stx.open) structHistory();
     if (type === 'tickets') { setTicketBadge(data); if (state.view === 'tickets' && $('#dialog').hidden) loadTickets(); }
     if (type === 'vip') $('#navVip').textContent = data.active || '';
     if (type === 'banlist' && state.view === 'bans') loadBans();
@@ -3639,6 +3646,151 @@ async function boot() {
   go(VIEWS.includes(want) ? want : (state.status.installed ? 'dashboard' : 'install'));
   if (!store.get(tourKey())) setTimeout(startTour, 600); // primera vez de este usuario en este navegador
 }
+// ======================================================================
+// Estructuras (CopyPaste): pegar construcciones guardadas en un punto del mapa en vivo
+// ======================================================================
+const stx = { open: false, view: null, list: [], hist: null, file: null, target: null, picking: false };
+const stKey = (a) => `${a.file}@${Math.round(a.x)},${Math.round(a.z)}`;
+function structOpen(on) {
+  stx.open = on;
+  $('#mapStruct').hidden = !on;
+  $('#mapKey').hidden = on;
+  $('#mapStructBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (!on) { stx.picking = false; $('#mapStage').classList.remove('is-picking'); }
+  if (on) structLoad();
+  structDrawTarget();
+}
+$('#mapStructBtn').onclick = () => structOpen(!stx.open);
+$('#msClose').onclick = () => structOpen(false);
+async function structLoad() {
+  try { stx.view = await api('/structures'); } catch (e) { toast(e.message, true); return; }
+  stx.list = Array.isArray(stx.view.list) ? stx.view.list : [];
+  if (stx.file && !stx.list.some(f => f.name === stx.file)) stx.file = null;
+  if (!stx.file && stx.list.length) stx.file = stx.list[0].name;
+  if (!$('#msOpts').children.length) {
+    $('#msOpts').innerHTML = Object.entries(stx.view.options).map(([k, v]) => `<label class="check"><input type="checkbox" data-opt="${esc(k)}"${v ? ' checked' : ''}> <span>${esc(t('st.opt.' + k))}</span></label>`).join('');
+  }
+  structRender();
+  structHistory();
+}
+async function structHistory() {
+  try { stx.hist = await api('/structures/history'); } catch (e) { stx.hist = { error: e.message }; }
+  structRender();
+}
+function structNotice() {
+  const v = stx.view, h = stx.hist;
+  if (!v) return '';
+  if (v.framework !== 'oxide' && v.framework !== 'carbon') return `<p class="callout-mini">${esc(t('st.noFramework'))}</p>`;
+  if (h && h.error) return `<p class="callout-mini">${esc(h.error)}</p>`;
+  if (h && !h.copypaste) return `<div class="callout-mini"><p>${t('st.noCopypaste')}</p><button type="button" class="btn btn-sm btn-primary" id="msInstallCP" data-perm="plugins">${esc(t('st.installCP'))}</button></div>`;
+  if (v.list && v.list.error === 'structures_no_files') return `<p class="callout-mini">${esc(t('st.noFiles'))}</p>`;
+  return '';
+}
+function structRender() {
+  if (!stx.view) return;
+  $('#msNotice').innerHTML = structNotice();
+  const ib = $('#msInstallCP');
+  if (ib) ib.onclick = async () => { if (await act(() => api('/plugins/install', { body: { name: 'CopyPaste' } }), t('st.cpInstalled'))) setTimeout(structHistory, 4000); };
+  $('#msFiles').innerHTML = stx.list.length ? stx.list.map(f => `<div class="ms-file${f.name === stx.file ? ' is-sel' : ''}" data-file="${esc(f.name)}">
+      <label><input type="radio" name="msFile" value="${esc(f.name)}"${f.name === stx.file ? ' checked' : ''}> <span>${esc(f.name)}</span></label>
+      <small>${esc(fmtSize(f.size))}</small>
+      <button type="button" class="btn btn-sm btn-quiet btn-icon" data-dl="${esc(f.name)}" aria-label="${esc(t('st.download'))}" title="${esc(t('st.download'))}"><svg class="i"><use href="#i-download"/></svg></button>
+      <button type="button" class="btn btn-sm btn-quiet btn-icon" data-perm="plugins" data-del="${esc(f.name)}" aria-label="${esc(t('st.delete'))}" title="${esc(t('st.delete'))}"><svg class="i"><use href="#i-trash"/></svg></button>
+    </div>`).join('') : `<p class="small">${t('st.empty')}</p>`;
+  const tg = stx.target;
+  $('#msWhere').textContent = tg ? t('st.where', { grid: gridRef(tg.x, tg.z) || '—', x: Math.round(tg.x), z: Math.round(tg.z) }) : (stx.picking ? t('st.picking') : '');
+  $('#msPick').classList.toggle('btn-primary', stx.picking);
+  $('#msPaste').disabled = !stx.file || !tg || !(stx.hist && stx.hist.copypaste);
+  const h = stx.hist;
+  $('#msHistory').innerHTML = h && Array.isArray(h.items) && h.items.length ? h.items.map(i => `<li>
+      <div><b>${esc(i.file)}</b><small>${esc(gridRef(i.x, i.z) || `${Math.round(i.x)}, ${Math.round(i.z)}`)} · ${esc(fmtDate(i.at))} · ${esc(t('st.alive', { alive: i.alive, count: i.count }))}</small></div>
+      <button type="button" class="btn btn-sm" data-undo="${i.id}" data-perm="console">${esc(t('st.undo'))}</button></li>`).join('') : `<li class="small">${esc(t('st.noHistory'))}</li>`;
+  const auto = stx.view.auto || [];
+  $('#msAutoList').innerHTML = auto.length ? auto.map(a => `<li>
+      <div><b>${esc(a.file)}</b><small>${esc(gridRef(a.x, a.z) || `${Math.round(a.x)}, ${Math.round(a.z)}`)} · ${a.rot}°</small></div>
+      <button type="button" class="btn btn-sm btn-quiet" data-unauto="${esc(stKey(a))}" data-perm="console">${esc(t('st.remove'))}</button></li>`).join('') : `<li class="small">${t('st.noAuto')}</li>`;
+  applyPerms?.();
+}
+function structSetTarget(x, z) {
+  stx.target = { x, z }; stx.picking = false;
+  $('#mapStage').classList.remove('is-picking');
+  structRender(); structDrawTarget();
+}
+function structDrawTarget() {
+  const el = $('#mapTarget');
+  if (!el) return;
+  if (!stx.open || !stx.target || !mapS.meta) { el.hidden = true; return; }
+  const [px, py] = worldToImg(stx.target.x, stx.target.z);
+  el.hidden = false;
+  el.style.left = (mapS.x + px * mapS.zoom) + 'px';
+  el.style.top = (mapS.y + py * mapS.zoom) + 'px';
+  el.style.setProperty('--rot', ($('#msRot').value || 0) + 'deg');
+}
+$('#msFiles').onclick = async (e) => {
+  const dl = e.target.closest('[data-dl]'), del = e.target.closest('[data-del]'), row = e.target.closest('[data-file]');
+  if (dl) {
+    try {
+      const r = await api('/structures/file/' + encodeURIComponent(dl.dataset.dl));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.base64), c => c.charCodeAt(0))], { type: 'application/json' }));
+      a.download = r.name + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
+  if (del) {
+    if (!await confirmDialog({ title: t('st.deleteTitle', { name: del.dataset.del }), body: t('st.deleteBody'), confirm: t('st.delete'), danger: true })) return;
+    const r = await act(() => api('/structures/' + encodeURIComponent(del.dataset.del), { method: 'DELETE' }));
+    if (r && r !== true) structLoad();
+    return;
+  }
+  if (row) { stx.file = row.dataset.file; structRender(); }
+};
+$('#msUpload').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (f.size > 3.5 * 1048576) return toast(t('err.structures_too_big', { mb: 3.5 }), true);
+  const buf = new Uint8Array(await f.arrayBuffer());
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  const name = f.name.replace(/\.json$/i, '').replace(/[^A-Za-z0-9_.-]+/g, '_').slice(0, 64);
+  const r = await act(() => api('/structures/upload', { body: { name, data: btoa(bin) } }), t('st.uploaded', { name }));
+  if (r && r !== true) { stx.file = r.name; structLoad(); }
+};
+$('#msRot').oninput = () => { $('#msRotVal').textContent = $('#msRot').value + '°'; structDrawTarget(); };
+$('#msPick').onclick = () => {
+  if (!mapS.meta) return toast(t('st.noMap'), true);
+  stx.picking = !stx.picking;
+  $('#mapStage').classList.toggle('is-picking', stx.picking);
+  structRender();
+};
+function structPayload() {
+  const options = {};
+  $$('#msOpts [data-opt]').forEach(c => { options[c.dataset.opt] = c.checked; });
+  return { file: stx.file, x: stx.target.x, z: stx.target.z, rot: +$('#msRot').value, lift: +$('#msLift').value || 0, options };
+}
+$('#msPaste').onclick = async () => {
+  if (!stx.file || !stx.target) return;
+  const p = structPayload();
+  const ok = await confirmDialog({ title: t('st.pasteTitle', { name: p.file }), body: t('st.pasteBody', { grid: gridRef(p.x, p.z) || '—' }), confirm: t('st.paste') });
+  if (!ok) return;
+  const r = await act(() => api('/structures/paste', { body: p }), t('st.pasted'));
+  if (!r || r === true) return;
+  if ($('#msAuto').checked) { const a = await act(() => api('/structures/auto', { method: 'PUT', body: { ...p, on: true } })); if (a && a !== true) stx.view = { ...stx.view, auto: a.auto }; }
+  setTimeout(structHistory, 2500);
+};
+$('#msHistory').onclick = async (e) => {
+  const b = e.target.closest('[data-undo]'); if (!b) return;
+  if (!await confirmDialog({ title: t('st.undoTitle'), body: t('st.undoBody'), confirm: t('st.undo'), danger: true })) return;
+  const r = await act(() => api('/structures/undo', { body: { id: +b.dataset.undo } }));
+  if (r && r !== true) { toast(t('st.undone', { n: r.killed })); structHistory(); }
+};
+$('#msAutoList').onclick = async (e) => {
+  const b = e.target.closest('[data-unauto]'); if (!b) return;
+  const a = (stx.view.auto || []).find(x => stKey(x) === b.dataset.unauto); if (!a) return;
+  const r = await act(() => api('/structures/auto', { method: 'PUT', body: { ...a, on: false } }));
+  if (r && r !== true) { stx.view = { ...stx.view, auto: r.auto }; structRender(); }
+};
+$('#msRefresh').onclick = () => structLoad();
+
 // ======================================================================
 // Tour de bienvenida: la primera vez que un usuario entra recorre el panel por bloques
 // ======================================================================

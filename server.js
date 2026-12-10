@@ -33,6 +33,7 @@ const update = require('./lib/update');
 const importer = require('./lib/importer');
 const ipcheck = require('./lib/ipcheck');
 const rustmaps = require('./lib/rustmaps');
+const structures = require('./lib/structures');
 const files = require('./lib/files');
 const banlist = require('./lib/banlist');
 const staff = require('./lib/staff');
@@ -175,6 +176,10 @@ const ACL = [
   ['PUT', /^\/api\/(watch|steam)\/settings$/, 'watch.settings', '$1_settings'],
   ['PUT', /^\/api\/ipcheck$/, 'watch.settings', 'ipcheck_settings'],
   ['PUT', /^\/api\/rustmaps\/key$/, 'server.config', 'rustmaps_key'],
+  ['POST', /^\/api\/structures\/(paste|undo)$/, 'console', 'structure_paste'],
+  ['PUT', /^\/api\/structures\/auto$/, 'console', 'structure_auto'],
+  ['POST', /^\/api\/structures\/upload$/, 'plugins', 'structure_upload'],
+  ['DELETE', /^\/api\/structures\/[^/]+$/, 'plugins', 'structure_delete'],
   ['POST', /^\/api\/rustmaps\/(search|map|generate)$/, 'wipe', null],
   ['PUT', /^\/api\/rustmaps\/(favorite|queue)$/, 'wipe', null],
   ['POST', /^\/api\/rustmaps\/apply$/, 'wipe', 'rustmaps_apply'],
@@ -620,6 +625,16 @@ app.post('/api/mod/:id/tempban', h((req) => moderation.tempban(steamId(req.param
 app.get('/api/steam/settings', h(() => steam.publicSettings()));
 app.put('/api/steam/settings', h((req) => steam.update(req.body || {})));
 app.get('/api/ipcheck', h(() => ipcheck.publicSettings()));
+// Estructuras (CopyPaste)
+app.get('/api/structures', h(async () => ({ ...structures.view(), list: await structures.list().catch(e => ({ error: e.code })) })));
+app.get('/api/structures/history', h(() => structures.history()));
+app.get('/api/structures/file/:name', h((req) => structures.download(req.params.name)));
+app.post('/api/structures/upload', h((req) => structures.upload(req.body?.name, req.body?.data)));
+app.delete('/api/structures/:name', h((req) => structures.remove(req.params.name)));
+app.post('/api/structures/paste', h((req) => structures.paste(req.body || {})));
+app.post('/api/structures/undo', h((req) => structures.undo(req.body?.id)));
+app.put('/api/structures/auto', h((req) => structures.setAuto(req.body || {}, !!req.body?.on)));
+
 // Buscador de mapas (RustMaps)
 app.get('/api/rustmaps', h(() => rustmaps.publicSettings()));
 app.get('/api/rustmaps/limits', h(() => rustmaps.limits()));
@@ -724,6 +739,7 @@ bus.on('vip', (e) => broadcast('vip', e));
 bus.on('store', (e) => broadcast('store', e));
 bus.on('update', (e) => broadcast('update', e));
 bus.on('selfupdate', (e) => broadcast('selfupdate', e));
+bus.on('structures', (e) => broadcast('structures', e));
 bus.on('banlist', (e) => broadcast('banlist', e));
 bus.on('alert', (a) => broadcast('alert', a));
 bus.on('progress', (p) => broadcast('progress', p));

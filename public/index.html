@@ -51,7 +51,7 @@
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
       <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 21V9"/><path d="M7 14l5-5 5 5"/><path d="M5 3h14"/></symbol>
       <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
-      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
       <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 11v3a1 1 0 0 0 1 1h3l6 5V5L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8"/></symbol>
       <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14L21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
@@ -1395,6 +1395,7 @@
                 <span class="small" id="mapStatus"></span>
                 <button class="btn btn-sm btn-quiet btn-icon" id="mapFit" data-i18n-title="map.fit" data-i18n-aria="map.fit"><svg class="i"><use href="#i-locate"/></svg></button>
                 <button class="btn btn-sm btn-quiet" id="mapRender"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="map.render"></span></button>
+                <button class="btn btn-sm" id="mapStructBtn" data-perm="console" aria-pressed="false"><svg class="i"><use href="#i-box"/></svg><span data-i18n="st.button"></span></button>
               </div>
             </div>
             <div class="map-main">
@@ -1402,10 +1403,37 @@
               <div class="map-layer" id="mapLayer"><img id="mapImg" alt="" draggable="false"><svg class="map-paths" id="mapPaths" aria-hidden="true"></svg></div>
               <svg class="map-grid" id="mapGrid"></svg>
               <div class="map-markers" id="mapMarkers"></div>
+              <div class="map-target" id="mapTarget" hidden><span></span></div>
               <div class="map-hover" id="mapHover" hidden></div>
               <div class="map-empty" id="mapEmpty" hidden></div>
               <aside class="map-card" id="mapCard" hidden></aside>
             </div>
+            <aside class="map-struct" id="mapStruct" hidden data-i18n-aria="st.title">
+              <div class="ms-head"><h3 data-i18n="st.title"></h3><button type="button" class="btn btn-sm btn-quiet btn-icon" id="msClose" data-i18n-aria="st.close"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div id="msNotice"></div>
+              <div class="ms-sec">
+                <div class="ms-row"><h4 data-i18n="st.library"></h4><label class="btn btn-sm" data-perm="plugins"><input type="file" id="msUpload" accept=".json,application/json" hidden><span data-i18n="st.upload"></span></label></div>
+                <div class="ms-files" id="msFiles"></div>
+              </div>
+              <div class="ms-sec" id="msPlace">
+                <h4 data-i18n="st.place"></h4>
+                <label class="field"><span><span data-i18n="st.rotation"></span> <b id="msRotVal">0°</b></span><input type="range" id="msRot" min="0" max="359" value="0"></label>
+                <label class="field"><span data-i18n="st.lift"></span><input type="number" id="msLift" value="0" min="-50" max="200" step="0.5"><small class="field-hint" data-i18n="st.liftHint"></small></label>
+                <details class="ms-opts"><summary data-i18n="st.options"></summary><div id="msOpts"></div></details>
+                <button type="button" class="btn" id="msPick"><svg class="i"><use href="#i-locate"/></svg><span data-i18n="st.pick"></span></button>
+                <p class="small" id="msWhere"></p>
+                <label class="check"><input type="checkbox" id="msAuto"><span data-i18n="st.autoCheck"></span></label>
+                <button type="button" class="btn btn-primary" id="msPaste" disabled data-i18n="st.paste"></button>
+              </div>
+              <div class="ms-sec">
+                <div class="ms-row"><h4 data-i18n="st.history"></h4><button type="button" class="btn btn-sm btn-quiet btn-icon" id="msRefresh" data-i18n-aria="st.refresh"><svg class="i"><use href="#i-refresh"/></svg></button></div>
+                <ul class="ms-list" id="msHistory"></ul>
+              </div>
+              <div class="ms-sec">
+                <h4 data-i18n="st.auto"></h4>
+                <ul class="ms-list" id="msAutoList"></ul>
+              </div>
+            </aside>
             <aside class="map-key" id="mapKey" data-i18n-aria="map.key.title">
               <h3 data-i18n="map.key.title"></h3>
               <div class="mk-sec">
