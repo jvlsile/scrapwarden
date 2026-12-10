@@ -23,10 +23,11 @@ fs.mkdirSync(DATA, { recursive: true });
 fs.writeFileSync(path.join(DATA, 'config.json'), JSON.stringify({
   server: { mode: 'remote', framework: 'oxide', hostname: '[EU] Scrapwarden Demo | 2x | Weekly', description: 'Weekly wipes, 2x gather, active admins.', maxplayers: 100, worldsize: 3500, seed: 1832 },
   remote: { host: '127.0.0.1', rconPort: RCON, rconPassword: PASS },
-  public: { enabled: true, address: 'play.example.net:28015', tagline: 'Weekly wipes · 2x · Active admins', rules: ['No cheating', 'Max team of 4', 'Be respectful'] },
+  public: { enabled: true, address: 'play.example.net:28015', tagline: 'Weekly wipes · 2x gather · Active admins', description: 'A friendly 2x server with weekly map wipes on Thursdays, monthly blueprint wipes and admins online every day. Teams of up to 4. Report cheaters with F7 and we act fast.', rules: ['No cheating, scripting or exploiting', 'Max team size: 4', 'No racism or harassment in chat', 'No building in monuments or blocking roads', 'Admin decisions are final'], links: { website: 'https://jvlsile.github.io/scrapwarden/' }, showPlayers: true, showRankings: true, showChart: true, showMap: true },
   wipes: { enabled: true, schedule: 'weekly', weekday: 4, time: '19:00', newSeed: true },
   schedule: { restarts: ['06:00'], restartWarningMinutes: 10 },
   rustmaps: { apiKey: '' },
+  rates: { gather: 2, pickup: 2, quarry: 2 },
 }, null, 2));
 
 // Una semana de historial: [t, jugadores, cola, fps, entidades, cpu, ramMB] cada 5 minutos
@@ -44,6 +45,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const key = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const days = {}, playersDb = {};
 const pnames = ['Kraken', 'lunaSol', 'DoorCamper', 'Mr. Pickles', 'xX_Raider_Xx', 'Valkyria', 'tomás', 'Brutus', 'nightowl', 'SulfurQueen', 'el_pescador', 'Hazel', 'Gr1nd', 'Botas', 'Captain Scrap', 'ruth'];
+pnames.push('Ghost', 'Mia', 'old_salt', 'Nomad', 'Pixel', 'Rook', 'bearhunter', 'Zeta', 'Lobo', 'kiki', 'Tank', 'Orion', 'mr_bean', 'Skadi', 'Pepe', 'Juno', 'Rusty', 'Ivy', 'Frosty', 'Draco', 'sami', 'Odin', 'Nova', 'Bjorn', 'Cleo', 'Atlas', 'Hugo', 'Yuki', 'Dante', 'Lina', 'Moss', 'Kai', 'Vera', 'Felix', 'Nyx', 'Ragnar', 'Toto', 'Iris', 'Bram', 'Mika', 'Sol', 'Echo', 'Zane', 'Wren', 'Duke', 'Lola', 'Fen', 'Axel');
 ids.forEach((id, i) => { playersDb[id] = { n: pnames[i] || `player${i}`, f: now - (i % 9) * DAYMS - 3600e3, l: now - (i % 5) * 3600e3, s: 3 + (i * 7) % 20 }; });
 for (let d = 6; d >= 0; d--) {
   const k = key(now - d * DAYMS); const o = days[k] = { p: {}, k: {}, x: {}, h: {} };
@@ -105,6 +107,24 @@ function req(method, p, body, raw = false) {
   const tk = {};
   for (const t of (get['/api/tickets']?.items || [])) { const r = await req('GET', `/api/tickets/${t.id}`); if (r.status === 200) tk[t.id] = r.json; }
   get['tickets'] = tk;
+  // Tienda de ejemplo (Tebex): cuenta conectada y compras ya entregadas
+  const hAgo = (h) => Date.now() - h * 3600e3;
+  const sp = get['/api/players'] || [];
+  const buy = (h, k, pkg, cmds, ok = true) => ({ t: hAgo(h), payment: 'tbx-' + (8123401 + k), packages: [pkg], steamid: sp[k]?.SteamID || '', name: sp[k]?.DisplayName || '', kind: 'offline', ok,
+    commands: cmds.map(c => ({ line: c.replace('{id}', sp[k]?.SteamID || ''), ok })) });
+  const purchases = [
+    buy(0.4, 3, 'VIP · 30 days', ['oxide.usergroup add {id} vip', 'say Thanks for supporting the server!']),
+    buy(2.1, 9, 'Starter kit', ['inventory.giveto {id} rifle.ak 1', 'inventory.giveto {id} ammo.rifle 128']),
+    buy(5.6, 0, 'VIP+ · 30 days', ['oxide.usergroup add {id} vipplus', 'oxide.grant user {id} kits.vipplus']),
+    buy(19, 12, 'Skip queue · 7 days', ['oxide.usergroup add {id} priority']),
+    buy(30, 6, 'Starter kit', ['inventory.giveto {id} rifle.ak 1', 'inventory.giveto {id} ammo.rifle 128']),
+    buy(47, 14, 'VIP · 30 days', ['oxide.usergroup add {id} vip']),
+  ];
+  get['/api/store'] = {
+    settings: { ...(get['/api/store']?.settings || {}), enabled: true, announce: true, discord: true, hasSecret: true, secretHint: '••••7f3a' },
+    state: { status: 'ready', error: null, account: { name: 'Scrapwarden Demo Store', domain: 'demo-store.tebex.io' }, lastCheck: hAgo(0.02), nextCheck: Date.now() + 120e3, pending: 0, delayed: 0 },
+    purchases, totals: { payments: 37, commands: 81 },
+  };
   if (get['/api/watch']) Object.assign(get['/api/watch'], { installed: true, loaded: true }); // sin FTP no se puede mirar el archivo
   for (const k of Object.keys(get)) if (k.startsWith('/api/stats') && get[k]) get[k].online = (get['/api/players'] || []).length;
   // En modo remoto sin FTP no hay archivos: plugins y copias de ejemplo con la forma real de la API
@@ -122,6 +142,8 @@ function req(method, p, body, raw = false) {
   get['/api/plugins/updates'] = [{ name: 'Kits', installed: '4.4.3', latest: '4.4.5', onUmod: true, update: true }, { name: 'BetterChat', installed: '5.2.15', latest: '5.2.15', onUmod: true, update: false }];
   get['/api/backups'] = [1, 25, 49, 73].map((h, i) => ({ name: `rust_server_${['auto', 'auto', 'wipe', 'manual'][i]}_${i}.zip`, size: 412e6 - i * 31e6, created: ago(h) }));
   const img = await req('GET', '/api/map/image', null, true);
+  const pubData = await req('GET', '/public-api/data');
+  const pubMap = await req('GET', '/public-api/map.jpg', null, true);
 
   // ---------- Grabación de los mensajes en directo (WebSocket) ----------
   const { WebSocket } = require(path.join(APP, 'node_modules', 'ws'));
@@ -143,6 +165,18 @@ function req(method, p, body, raw = false) {
   const text = JSON.stringify(data).replace(/127\.0\.0\.1(:\d+)?/g, 'play.example.net$1').replace(new RegExp(String(RCON), 'g'), '28016');
   fs.writeFileSync(path.join(OUT, 'demo-data.js'), 'window.SW_DEMO = ' + text.replace(/</g, '\\u003c') + ';\n');
   fs.copyFileSync(path.join(__dirname, 'demo', 'runtime.js'), path.join(OUT, 'demo-runtime.js'));
+  // Web pública del servidor: la misma página, con sus datos grabados como archivos estáticos
+  fs.mkdirSync(path.join(OUT, 'public-api'), { recursive: true });
+  if (pubData.status === 200) fs.writeFileSync(path.join(OUT, 'public-api', 'data'), JSON.stringify(pubData.json).replace(/127\.0\.0\.1/g, 'play.example.net'));
+  if (pubMap.status === 200) fs.writeFileSync(path.join(OUT, 'public-api', 'map.jpg'), pubMap.buf);
+  let sh = fs.readFileSync(path.join(OUT, 'server.html'), 'utf8');
+  sh = sh.replace('<head>', '<head>\n<meta name="robots" content="noindex">');
+  sh = sh.replace('<base href="/">', ''); // en GitHub Pages la demo no está en la raíz del dominio
+  sh = sh.replace('</body>', '<div style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:50;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:8px 14px;border-radius:12px;background:#1b2329;border:1px solid #E0A93B;color:#E6EBEE;font:14px/1.35 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45)"><span>Public server page made by Scrapwarden · demo with sample data</span><a href="./" style="color:#0D2621;background:#5BB5A2;border-radius:8px;padding:5px 11px;font-weight:600;text-decoration:none">Back to the panel</a></div>\n</body>');
+  fs.writeFileSync(path.join(OUT, 'server.html'), sh);
+  // El panel abre la web pública en /server; en la demo es server.html junto al panel
+  const appjs = path.join(OUT, 'app.js');
+  fs.writeFileSync(appjs, fs.readFileSync(appjs, 'utf8').replace('const pubUrl = () => `${location.origin}/server`;', "const pubUrl = () => new URL('server.html', location.href).href;"));
   // Los scripts de la demo se cargan antes que app.js para sustituir fetch y WebSocket
   let html = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
   html = html.replace(/<script src="app\.js/, '<script src="demo-data.js"></script>\n<script src="demo-runtime.js"></script>\n<script src="app.js');

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Live demo** on the website (`/demo/`): the real panel with sample data from a simulated Rust server, so anyone can try it without installing. Nothing is saved.
+- The demo includes the **public server page** (Public page → open, or `demo/server.html`) and a connected **Tebex store** with sample purchases.
 - Ticket report counts use proper singular and plural ("1 report · 1 player").
 
 ## 1.0.0-beta.5

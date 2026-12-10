@@ -2531,7 +2531,7 @@ function bridgeManualDialog() {
 // Web pública (ajustes y vista previa)
 // ======================================================================
 const pb = { data: null };
-const pubUrl = () => `${location.origin}/server`;
+const pubUrl = () => new URL('server.html', location.href).href;
 async function loadPublic() {
   try { pb.data = await api('/public'); } catch (e) { toast(e.message, true); return; }
   renderPublic();

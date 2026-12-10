@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="es">
 <head>
+<meta name="robots" content="noindex">
 <meta charset="utf-8">
-<base href="/">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Servidor de Rust</title>
 <meta name="description" content="Estado del servidor, próximo wipe, rates y normas.">
@@ -336,5 +337,6 @@ setInterval(load, 30000);
 setInterval(renderCount, 1000);
 addEventListener('resize', () => { if (D && !$('#secActivity').hidden) renderChart(); });
 </script>
+<div style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:50;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:8px 14px;border-radius:12px;background:#1b2329;border:1px solid #E0A93B;color:#E6EBEE;font:14px/1.35 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45)"><span>Public server page made by Scrapwarden · demo with sample data</span><a href="./" style="color:#0D2621;background:#5BB5A2;border-radius:8px;padding:5px 11px;font-weight:600;text-decoration:none">Back to the panel</a></div>
 </body>
 </html>
