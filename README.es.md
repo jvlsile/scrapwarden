@@ -32,6 +32,9 @@ Panel web para **instalar y administrar servidores dedicados de Rust**, con inst
 | **Wiki** | Guía integrada de todas las funciones, con índice y buscador, en cada idioma. |
 | **Idiomas** | Selector en el menú lateral y en la pantalla de acceso. Idioma aparte para los avisos del chat del juego y de Discord. |
 | **Mapa en vivo** | Mapa del servidor con jugadores en tiempo real (colores por equipo), durmientes, eventos (Cargo, helicóptero, Bradley, Chinook), **carreteras, vías, ríos y tendido eléctrico**, monumentos con icono, leyenda y cuadrícula de Rust. Zoom, búsqueda y acciones al hacer clic. |
+| **Estructuras** | Pega construcciones guardadas con CopyPaste (arenas, bases, zonas de evento) en cualquier punto del mapa en vivo con el servidor en marcha, deshazlas y vuelve a pegarlas tras cada wipe. |
+| **Buscador de mapas** | Busca mapas procedurales en RustMaps por tamaño, monumentos, islas y ríos, míralos antes de elegir semilla y deja una cola para los próximos wipes. |
+| **Mapas personalizados** | Sube un `.map` de RustEdit y el panel aloja el enlace de descarga para los jugadores, o usa tu propia URL. |
 | **Equipos** | Equipos con sus miembros, alerta si superan el límite (p. ej. «Max 3») y detección de grupos que comparten armarios para saltárselo. |
 | **Perfiles de Steam** | Al conectarse, comprueba baneos VAC o de juego, antigüedad de la cuenta, perfil privado y horas en Rust. Por regla: no hacer nada, avisar o expulsar. Lista blanca. |
 | **Administradores** | Varios usuarios con roles (propietario, administrador, moderador, observador), **verificación en dos pasos (TOTP)** con códigos de recuperación y registro de actividad de quién hizo qué. |
@@ -45,6 +48,9 @@ Panel web para **instalar y administrar servidores dedicados de Rust**, con inst
 | **Programador** | Reinicios diarios a horas fijas con avisos en el chat (60/30/15/10/5/3/2/1 min), backup y actualización automáticos en cada reinicio, anuncios periódicos. |
 | **Planificador de wipes** | Calcula el **wipe forzado de Facepunch** (primer jueves de cada mes, 19:00 de Londres) y lo hace solo, más wipes semanales o quincenales. Cuenta atrás, avisos en el chat (24 h, 1 h y últimos minutos) y en Discord, copia previa, actualización del servidor y Oxide/Carbon, semilla nueva y planos según la regla que elijas. |
 | **Backups y wipe** | Copias ZIP (mapa, datos de jugadores, plugins, configs), descarga, restauración, rotación automática. Wipe de mapa o completo (con planos) con nueva semilla. |
+
+
+La guía completa está en la wiki del panel y en la web: **[jvlsile.github.io/scrapwarden/wiki.html](https://jvlsile.github.io/scrapwarden/wiki.html)**. Los admins nuevos ven un tour de bienvenida la primera vez que entran.
 
 ## Requisitos
 

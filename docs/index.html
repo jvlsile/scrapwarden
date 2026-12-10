@@ -379,6 +379,7 @@ footer small{display:block;margin-top:8px;max-width:620px}
       <a href="#all" data-t="nav.all">Everything</a>
       <a href="#install" data-t="nav.install">Install</a>
       <a href="#faq" data-t="nav.faq">FAQ</a>
+      <a href="wiki.html" data-t="nav.wiki">Wiki</a>
     </nav>
     <div class="right">
       <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></div>
@@ -612,7 +613,7 @@ footer small{display:block;margin-top:8px;max-width:620px}
       <p class="sub rv" data-t="all.sub">Free, with nothing locked behind a paywall.</p>
       <div class="allgrid">
         <div class="allgroup rv"><h3 data-t="ag0">Install & setup</h3><ul>
-          <li data-t="ag0.0">SteamCMD and Rust in one click (public, staging or aux branch)</li>
+          <li data-t="ag0.0">SteamCMD and Rust in one click (public, staging, aux or the new-engine test branch)</li>
           <li data-t="ag0.1">Oxide or Carbon, or back to vanilla without losing plugins</li>
           <li data-t="ag0.2">Windows and Linux, with progress, speed and time left</li>
           <li data-t="ag0.3">Import a server you already have (reads your .bat/.sh and server.cfg)</li>
@@ -653,6 +654,13 @@ footer small{display:block;margin-top:8px;max-width:620px}
           <li data-t="ag4.3">VIP that expires on its own, with queue priority</li>
           <li data-t="ag4.4">Rates, PvP/PvE, time of day, weather and events in one click</li>
         </ul></div>
+        <div class="allgroup rv"><h3 data-t="ag7">Maps & world</h3><ul>
+          <li data-t="ag7.0">Map finder: search procedural maps by size, monuments, islands and rivers, and see them before picking a seed (RustMaps, free key)</li>
+          <li data-t="ag7.1">Queue of maps for the next wipes, used instead of a random seed</li>
+          <li data-t="ag7.2">Custom RustEdit .map files: upload them and the panel hosts the download link for players</li>
+          <li data-t="ag7.3">Paste saved structures live on the map (arenas, bases, event areas) with CopyPaste, and undo them</li>
+          <li data-t="ag7.4">Paste structures again automatically after every wipe</li>
+        </ul></div>
         <div class="allgroup rv"><h3 data-t="ag5">Plugins & permissions</h3><ul>
           <li data-t="ag5.0">Search uMod and install in one click, or upload a .cs file</li>
           <li data-t="ag5.1">Enable, disable, reload, JSON config editor and update checks</li>
@@ -664,7 +672,10 @@ footer small{display:block;margin-top:8px;max-width:620px}
           <li data-t="ag6.2">Activity log of who did what</li>
           <li data-t="ag6.3">English, Spanish, Portuguese and French, with a built-in wiki</li>
           <li data-t="ag6.4">Update notifications and a Report a bug button</li>
-          <li data-t="ag6.5">Runs on your machine: no account, no ads, no tracking</li>
+          <li data-t="ag6.5">Runs on your machine: no account, no ads, no personal data collected</li>
+          <li data-t="ag6.6">Update with one button: checks the download, keeps a backup and rolls back if anything fails</li>
+          <li data-t="ag6.7">Welcome tour that walks new admins through every section</li>
+          <li data-t="ag6.8">Optional anonymous usage count (one tiny download a day, easy to turn off)</li>
         </ul></div>
       </div>
     </div>
@@ -758,7 +769,7 @@ footer small{display:block;margin-top:8px;max-width:620px}
   var T = {
     es: {
       'skip': 'Saltar al contenido',
-      'nav.features': 'Funciones', 'nav.tour': 'Recorrido', 'nav.install': 'Instalar', 'nav.faq': 'Preguntas',
+      'nav.features': 'Funciones', 'nav.tour': 'Recorrido', 'nav.install': 'Instalar', 'nav.faq': 'Preguntas', 'nav.wiki': 'Wiki',
       'cta.downloadShort': 'Descargar', 'cta.download': 'Descargar la beta', 'cta.github': 'Ver en GitHub',
       'hero.pill': 'Gratis y de código abierto · v1.0.0 beta 1',
       'all.eyebrow': 'La lista completa',
@@ -766,7 +777,7 @@ footer small{display:block;margin-top:8px;max-width:620px}
       'all.sub': 'Gratis y sin nada bloqueado detrás de un pago.',
       'nav.all': 'Todo',
       'ag0': 'Instalación',
-      'ag0.0': 'SteamCMD y Rust en un clic (rama public, staging o aux)',
+      'ag0.0': 'SteamCMD y Rust en un clic (rama public, staging, aux o la de pruebas del motor nuevo)',
       'ag0.1': 'Oxide o Carbon, o volver a vanilla sin perder plugins',
       'ag0.2': 'Windows y Linux, con progreso, velocidad y tiempo restante',
       'ag0.3': 'Importa un servidor que ya tengas (lee tu .bat/.sh y server.cfg)',
@@ -806,13 +817,22 @@ footer small{display:block;margin-top:8px;max-width:620px}
       'ag5.0': 'Busca en uMod e instala en un clic, o sube un .cs',
       'ag5.1': 'Activar, desactivar, recargar, editor de configuración y comprobar actualizaciones',
       'ag5.2': 'Dar permisos y gestionar grupos',
+      'ag7': 'Mapas y mundo',
+      'ag7.0': 'Buscador de mapas: busca mapas procedurales por tamaño, monumentos, islas y ríos, y míralos antes de elegir semilla (RustMaps, clave gratis)',
+      'ag7.1': 'Cola de mapas para los próximos wipes, en lugar de una semilla al azar',
+      'ag7.2': 'Mapas .map de RustEdit: súbelos y el panel aloja el enlace de descarga para los jugadores',
+      'ag7.3': 'Pega estructuras guardadas en el mapa en vivo (arenas, bases, zonas de evento) con CopyPaste, y deshazlas',
+      'ag7.4': 'Vuelve a pegar estructuras solas tras cada wipe',
       'ag6': 'Panel y equipo',
       'ag6.0': 'Roles de propietario, admin, moderador y observador',
       'ag6.1': 'Verificación en dos pasos con códigos de recuperación',
       'ag6.2': 'Registro de actividad de quién hizo qué',
       'ag6.3': 'Español, inglés, portugués y francés, con wiki integrada',
       'ag6.4': 'Avisos de nuevas versiones y botón Reportar un fallo',
-      'ag6.5': 'Funciona en tu equipo: sin cuenta, sin anuncios, sin rastreo',
+      'ag6.5': 'Funciona en tu equipo: sin cuenta, sin anuncios, sin recoger datos personales',
+      'ag6.6': 'Actualización con un botón: comprueba la descarga, guarda una copia y vuelve atrás si algo falla',
+      'ag6.7': 'Tour de bienvenida que recorre todas las secciones con los admins nuevos',
+      'ag6.8': 'Recuento anónimo de uso opcional (una descarga diminuta al día, fácil de desactivar)',
       'hero.h1': '<span>Tu servidor</span> <span>de</span> <span class="fill">Rust</span>,<br><span class="acc">bajo control</span>',
       'mk.dash': 'Resumen', 'mk.console': 'Consola', 'mk.map': 'Mapa en vivo', 'mk.players': 'Jugadores', 'mk.watch': 'Vigilancia', 'mk.tickets': 'Reportes', 'mk.bans': 'Baneos compartidos', 'mk.plugins': 'Plugins', 'mk.wipes': 'Wipes',
       'mk.live': 'En marcha · activo 2 h 14 min', 'mk.restart': 'Reiniciar', 'mk.stop': 'Detener', 'mk.kplayers': 'Jugadores',

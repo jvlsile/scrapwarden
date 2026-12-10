@@ -34,6 +34,9 @@ Most Rust admins juggle several tools: one to install the server, a paid RCON da
 | **Installer** | SteamCMD, Rust (`public` / `staging` / `aux`), Oxide or Carbon in one click, or back to vanilla. Progress, speed and ETA. |
 | **Dashboard** | Players and queue, FPS, entities, CPU, RAM. Global message, save, restart with countdown warnings. |
 | **Live map** | Players by team, sleepers, cargo / heli / Bradley / Chinook, roads, rails, rivers, power lines, monuments, grid and a legend. |
+| **Structures** | Paste saved CopyPaste builds (arenas, bases, event areas) anywhere on the live map with the server running, undo them, and paste them again after every wipe. |
+| **Map finder** | Search procedural maps on RustMaps by size, monuments, islands and rivers, see them before picking a seed, and queue maps for the next wipes. |
+| **Custom maps** | Upload a RustEdit `.map` and the panel hosts the download link for players, or use your own URL. |
 | **Console & chat** | Live server log with filters and RCON history. Global, team and private chat history with search; message players from the panel. |
 | **Players & teams** | Kick, ban, owner/moderator, give items, inventory viewer with item icons. Team-size limit alerts. |
 | **F7 report tickets** | Every in-game F7 opens a ticket, grouped by reported player. Assign, add staff notes, close with a sanction and thank the reporters. |
@@ -69,6 +72,8 @@ Most Rust admins juggle several tools: one to install the server, a paid RCON da
 </table>
 
 More screenshots in [`docs/screenshots`](docs/screenshots).
+
+The full guide is in the built-in wiki and online at **[jvlsile.github.io/scrapwarden/wiki.html](https://jvlsile.github.io/scrapwarden/wiki.html)**. New admins get a short welcome tour the first time they sign in.
 
 ## Requirements
 

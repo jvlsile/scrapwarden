@@ -1,6 +1,6 @@
 {
   "name": "scrapwarden",
-  "version": "1.0.0-beta.4",
+  "version": "1.0.0-beta.5",
   "description": "Free self-hosted web panel to install, run, moderate and grow Rust dedicated servers (Oxide/Carbon, live map, F7 tickets, Discord, Tebex).",
   "keywords": [
     "rust",
@@ -28,7 +28,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check:i18n": "node tools/check-i18n.js"
+    "check:i18n": "node tools/check-i18n.js",
+    "build:wiki": "node tools/build-web-wiki.js"
   },
   "dependencies": {
     "adm-zip": "^0.6.1",

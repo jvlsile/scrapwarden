@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-beta.5
 
 - The boot animation still showed the old "Oxidian" name; it now says Scrapwarden.
 - **Map finder** (new **Maps** section), using the RustMaps API with your own free key: search procedural maps by size, large monuments wanted or ruled out, monument count, islands and rivers; open any map to see the full image, monuments and biomes; view or generate a specific size and seed; keep favorites; and **Use now** to set size and seed for the next wipe.
