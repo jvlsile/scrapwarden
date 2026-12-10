@@ -273,7 +273,78 @@ const mfKey = (m) => `${m.size}_${m.seed}`;
 async function loadMaps() {
   try { mf.s = await api('/rustmaps'); } catch (e) { toast(e.message, true); return; }
   renderMapsShell();
+  loadCustomMaps();
 }
+// ---------- Mapas personalizados (.map) ----------
+let cm = null;
+async function loadCustomMaps() { try { cm = await api('/custommaps'); renderCustomMaps(); } catch (e) { toast(e.message, true); } }
+function renderCustomMaps() {
+  if (!cm) return;
+  const f = $('#cmPublicForm');
+  if (document.activeElement !== f.publicUrl) f.publicUrl.value = cm.publicUrl || '';
+  $('#cmNow').innerHTML = cm.levelurl
+    ? `<p>${t('cm.nowCustom', { name: esc(cm.current?.name || cm.levelurl) })}</p><button type="button" class="btn btn-sm" id="cmClear" data-perm="wipe">${esc(t('cm.backProcedural'))}</button>`
+    : `<p>${t('cm.nowProcedural', { level: esc(cm.level), size: esc(fmtNum(cm.worldsize)), seed: esc(String(cm.seed)) })}</p>`;
+  const cb = $('#cmClear');
+  if (cb) cb.onclick = async () => { const r = await act(() => api('/custommaps/clear', { body: {} }), t('cm.cleared')); if (r && r !== true) { cm = r; renderCustomMaps(); } };
+  $('#cmList').innerHTML = cm.list.length ? cm.list.map(m => {
+    const using = cm.levelurl && m.url === cm.levelurl;
+    return `<li class="${using ? 'is-using' : ''}">
+      <div><b>${esc(m.name)}</b><small>${m.external ? esc(t('cm.external')) : esc(fmtSize(m.size))} · ${esc(fmtDate(m.at))}${using ? ' · <span class="tag tag--ok">' + esc(t('cm.inUse')) + '</span>' : ''}</small>
+      ${m.url ? `<code class="cmap-url">${esc(m.url)}</code>` : `<small class="cmap-warn">${esc(t('cm.needPublic'))}</small>`}</div>
+      <div class="cmap-actions">
+        ${m.url ? `<button type="button" class="btn btn-sm btn-quiet" data-cmcopy="${esc(m.url)}">${esc(t('cm.copy'))}</button>` : ''}
+        ${!using ? `<button type="button" class="btn btn-sm btn-primary" data-cmuse="${esc(m.id)}" data-perm="wipe"${m.url && !cm.remote ? '' : ' disabled'}>${esc(t('cm.use'))}</button>` : ''}
+        <button type="button" class="btn btn-sm btn-quiet btn-icon" data-cmdel="${esc(m.id)}" data-perm="wipe" aria-label="${esc(t('st.delete'))}"><svg class="i"><use href="#i-trash"/></svg></button>
+      </div></li>`;
+  }).join('') : `<li class="small">${esc(t('cm.empty'))}</li>`;
+  applyPerms();
+}
+$('#cmPublicForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await act(() => api('/custommaps/public', { method: 'PUT', body: { publicUrl: e.target.publicUrl.value } }), t('cm.saved'));
+  if (r && r !== true) { cm = r; renderCustomMaps(); }
+};
+$('#cmExtForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await act(() => api('/custommaps/external', { body: { name: e.target.name.value, url: e.target.url.value } }), t('cm.added'));
+  if (r && r !== true) { e.target.reset(); cm = r; renderCustomMaps(); }
+};
+$('#cmUpload').onchange = (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!/\.map$/i.test(f.name)) return toast(t('err.custommaps_not_map'), true);
+  const name = f.name.replace(/\.map$/i, '').replace(/[^\w .()-]+/g, '_').slice(0, 64);
+  const xhr = new XMLHttpRequest();
+  $('#cmProgress').hidden = false; $('#cmBar').style.width = '0%'; $('#cmPct').textContent = '0 %';
+  xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) { const p = Math.round(ev.loaded / ev.total * 100); $('#cmBar').style.width = p + '%'; $('#cmPct').textContent = `${p} % · ${fmtSize(ev.loaded)} / ${fmtSize(ev.total)}`; } };
+  xhr.onload = () => {
+    $('#cmProgress').hidden = true;
+    let j = null; try { j = JSON.parse(xhr.responseText); } catch {}
+    if (xhr.status >= 400) return toast(j?.code ? t('err.' + j.code, j.params || {}) : t('err.custommaps_upload_failed'), true);
+    cm = j; renderCustomMaps(); toast(t('cm.uploaded', { name }));
+  };
+  xhr.onerror = () => { $('#cmProgress').hidden = true; toast(t('err.custommaps_upload_failed'), true); };
+  xhr.open('POST', '/api/custommaps/upload?name=' + encodeURIComponent(name));
+  xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+  xhr.send(f);
+};
+$('#cmList').onclick = async (e) => {
+  const c = e.target.closest('[data-cmcopy]'), u = e.target.closest('[data-cmuse]'), d = e.target.closest('[data-cmdel]');
+  if (c) { try { await navigator.clipboard.writeText(c.dataset.cmcopy); toast(t('cm.copied')); } catch { toast(c.dataset.cmcopy); } return; }
+  if (u) {
+    const m = cm.list.find(x => x.id === u.dataset.cmuse);
+    if (!await confirmDialog({ title: t('cm.useTitle', { name: m?.name || '' }), body: t('cm.useBody'), confirm: t('cm.use') })) return;
+    const r = await act(() => api('/custommaps/apply', { body: { id: u.dataset.cmuse } }), t('cm.applied'));
+    if (r && r !== true) { cm = r; renderCustomMaps(); }
+    return;
+  }
+  if (d) {
+    if (!await confirmDialog({ title: t('cm.delTitle'), body: t('cm.delBody'), confirm: t('st.delete'), danger: true })) return;
+    const r = await act(() => api('/custommaps/' + encodeURIComponent(d.dataset.cmdel), { method: 'DELETE' }));
+    if (r && r !== true) { cm = r; renderCustomMaps(); }
+  }
+};
 function renderMapsShell() {
   const s = mf.s; if (!s) return;
   $('#mfKeyForm').hidden = s.hasKey;

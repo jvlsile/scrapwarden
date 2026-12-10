@@ -95,7 +95,7 @@
         <path class="sp-hex2" d="M60 26l29.4 17v34L60 94l-29.4-17V43z" pathLength="1"/>
         <circle class="sp-dot" cx="60" cy="60" r="15"/>
       </svg>
-      <div class="splash-word"><span>Oxi</span><span>dian</span></div>
+      <div class="splash-word"><span>Scrap</span><span>warden</span></div>
       <div class="splash-bar"><i></i></div>
     </div>
   </div>
@@ -979,6 +979,28 @@
               <p class="small mf-info" id="mfInfo"></p>
               <div class="mf-grid" id="mfGrid"></div>
               <div class="mf-pager" id="mfPager" hidden><button type="button" class="btn btn-sm" id="mfPrev" data-i18n="mf.prev"></button><span id="mfPage"></span><button type="button" class="btn btn-sm" id="mfNext" data-i18n="mf.next"></button></div>
+            </div>
+          </div>
+          <div class="panel cmap" id="cm">
+            <div class="panel-head"><h3 data-i18n="cm.title"></h3></div>
+            <div class="panel-body form-stack">
+              <p class="small" data-i18n-html="cm.intro"></p>
+              <div class="cmap-now" id="cmNow"></div>
+              <form id="cmPublicForm" class="mf-keyrow">
+                <label class="field"><span data-i18n="cm.publicUrl"></span><input name="publicUrl" placeholder="http://203.0.113.10:8080" spellcheck="false"><small class="field-hint" data-i18n="cm.publicHint"></small></label>
+                <button class="btn" data-i18n="cm.save" data-perm="wipe"></button>
+              </form>
+              <div class="cmap-add">
+                <label class="btn btn-primary" data-perm="wipe"><input type="file" id="cmUpload" accept=".map" hidden><span data-i18n="cm.upload"></span></label>
+                <span class="small" data-i18n="cm.or"></span>
+                <form id="cmExtForm" class="cmap-ext">
+                  <input name="name" data-i18n-ph="cm.extName" maxlength="64">
+                  <input name="url" placeholder="https://…/mapa.map" spellcheck="false">
+                  <button class="btn" data-i18n="cm.addUrl" data-perm="wipe"></button>
+                </form>
+              </div>
+              <div class="cmap-progress" id="cmProgress" hidden><div class="meter"><span id="cmBar"></span></div><span class="small" id="cmPct"></span></div>
+              <ul class="cmap-list" id="cmList"></ul>
             </div>
           </div>
         </section>

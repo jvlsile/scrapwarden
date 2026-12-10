@@ -1307,3 +1307,24 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .map-target span::after { content: ""; position: absolute; left: 50%; top: -9px; width: 2px; height: 9px; background: var(--amber, #E0A93B); transform: translateX(-50%); }
 .map-main:has(.map-struct:not([hidden])) { grid-template-columns: minmax(0, 1fr) 330px; }
 .ms-file label input[type=radio] { width: 16px; height: 16px; min-height: 0; flex: none; margin: 0; padding: 0; accent-color: var(--patina); }
+
+/* ---------- Mapas personalizados (.map) ---------- */
+.cmap { margin-top: 20px; max-width: 1100px; }
+.cmap-now { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px; background: var(--steel-850); border: 1px solid var(--line-soft); }
+.cmap-now p { margin: 0; }
+.cmap-add { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cmap-ext { display: flex; gap: 8px; flex: 1 1 420px; flex-wrap: wrap; }
+.cmap-ext input[name=name] { flex: 0 1 180px; }
+.cmap-ext input[name=url] { flex: 1 1 220px; }
+.cmap-progress { display: flex; align-items: center; gap: 12px; }
+.cmap-progress .meter { flex: 1; height: 8px; border-radius: 99px; background: var(--steel-800); overflow: hidden; }
+.cmap-progress .meter span { display: block; height: 100%; width: 0; background: var(--patina); transition: width .2s; }
+.cmap-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cmap-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-soft); }
+.cmap-list li.is-using { border-color: var(--patina); background: var(--patina-wash); }
+.cmap-list li > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cmap-list small { color: var(--muted); }
+.cmap-url { font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.cmap-warn { color: var(--amber, #E0A93B) !important; }
+.cmap-actions { display: flex; gap: 6px; flex: none; }
+@media (max-width: 620px) { .cmap-list li { flex-direction: column; align-items: stretch; } }

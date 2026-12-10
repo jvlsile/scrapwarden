@@ -2,9 +2,11 @@
 
 ## Unreleased
 
+- The boot animation still showed the old "Oxidian" name; it now says Scrapwarden.
 - **Map finder** (new **Maps** section), using the RustMaps API with your own free key: search procedural maps by size, large monuments wanted or ruled out, monument count, islands and rivers; open any map to see the full image, monuments and biomes; view or generate a specific size and seed; keep favorites; and **Use now** to set size and seed for the next wipe.
 - **Next wipes queue:** wipes with "new seed" on use the first queued map instead of a random seed.
 - **Paste structures live** (Live map → Structures), with the uMod CopyPaste plugin: keep a library of CopyPaste files (save in game with `/copy name` or upload a `.json`), pick a spot on the live map, set rotation and height, and paste with the server running. Every paste can be undone from the history, and structures can be pasted again automatically after each wipe. The panel installs CopyPaste with one button. Needs ScrapwardenBridge 1.8.0, which the panel updates by itself.
+- **Custom maps (.map)** in Maps: upload a RustEdit `.map` (the panel serves it on a public link with a secret token) or add a direct download URL, then **Use this map** to start the server with `+server.levelurl` on its next start. Switch back to procedural with one click.
 - **Welcome tour:** the first time someone signs in, a short tour walks through the server bar, every section of the menu (with one line on what each does) and the account area. Skip it any time and take it again from the Wiki.
 
 ## 1.0.0-beta.4

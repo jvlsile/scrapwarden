@@ -34,6 +34,7 @@ const importer = require('./lib/importer');
 const ipcheck = require('./lib/ipcheck');
 const rustmaps = require('./lib/rustmaps');
 const structures = require('./lib/structures');
+const custommaps = require('./lib/custommaps');
 const files = require('./lib/files');
 const banlist = require('./lib/banlist');
 const staff = require('./lib/staff');
@@ -77,6 +78,8 @@ app.get('/public-api/map.jpg', (req, res) => {
   catch (e) { res.status(404).json({ error: e.message, code: e.code }); }
 });
 // Baneos compartidos: lo consultan los servidores de Rust (server.bansServerEndpoint), con clave secreta en la ruta
+// Mapas personalizados: los jugadores los descargan al entrar, sin iniciar sesión (enlace con token)
+app.get('/custommaps/:token/:file', (req, res) => custommaps.serve(req, res));
 app.get('/rustbans/:token/:steamid', (req, res) => { banlist.handle(req, res).catch(() => { if (!res.headersSent) res.status(500).end(); }); });
 app.post('/api/login', (req, res) => auth.login(req, res, req.body.username, req.body.password));
 app.post('/api/login/2fa', (req, res) => auth.login2fa(req, res, req.body.ticket, req.body.code));
@@ -98,6 +101,7 @@ const ACL = [
   ['GET', /^\/api\/steam\/settings$/, 'watch.settings'],
   ['GET', /^\/api\/ipcheck$/, 'watch.settings'],
   ['GET', /^\/api\/rustmaps(\/limits)?$/, 'wipe'],
+  ['GET', /^\/api\/custommaps$/, 'wipe'],
   ['GET', /^\/api\/mod\/(policy|filter)$/, 'view'],
   ['GET', /^\/api\/mod\/\d{17}$/, 'players.moderate'],
   ['GET', /^\/api\/discord$/, 'server.config'],
@@ -176,6 +180,10 @@ const ACL = [
   ['PUT', /^\/api\/(watch|steam)\/settings$/, 'watch.settings', '$1_settings'],
   ['PUT', /^\/api\/ipcheck$/, 'watch.settings', 'ipcheck_settings'],
   ['PUT', /^\/api\/rustmaps\/key$/, 'server.config', 'rustmaps_key'],
+  ['POST', /^\/api\/custommaps\/(upload|external)$/, 'wipe', 'custommap_add'],
+  ['POST', /^\/api\/custommaps\/(apply|clear)$/, 'wipe', 'custommap_$1'],
+  ['PUT', /^\/api\/custommaps\/public$/, 'wipe', 'custommap_public'],
+  ['DELETE', /^\/api\/custommaps\/[^/]+$/, 'wipe', 'custommap_delete'],
   ['POST', /^\/api\/structures\/(paste|undo)$/, 'console', 'structure_paste'],
   ['PUT', /^\/api\/structures\/auto$/, 'console', 'structure_auto'],
   ['POST', /^\/api\/structures\/upload$/, 'plugins', 'structure_upload'],
@@ -625,6 +633,15 @@ app.post('/api/mod/:id/tempban', h((req) => moderation.tempban(steamId(req.param
 app.get('/api/steam/settings', h(() => steam.publicSettings()));
 app.put('/api/steam/settings', h((req) => steam.update(req.body || {})));
 app.get('/api/ipcheck', h(() => ipcheck.publicSettings()));
+// Mapas personalizados (.map)
+app.get('/api/custommaps', h(() => custommaps.view()));
+app.put('/api/custommaps/public', h((req) => custommaps.setPublicUrl(req.body?.publicUrl)));
+app.post('/api/custommaps/upload', h((req) => custommaps.upload(req, req.query.name)));
+app.post('/api/custommaps/external', h((req) => custommaps.addExternal(req.body || {})));
+app.post('/api/custommaps/apply', h((req) => custommaps.apply(String(req.body?.id || ''))));
+app.post('/api/custommaps/clear', h(() => custommaps.clear()));
+app.delete('/api/custommaps/:id', h((req) => custommaps.remove(req.params.id)));
+
 // Estructuras (CopyPaste)
 app.get('/api/structures', h(async () => ({ ...structures.view(), list: await structures.list().catch(e => ({ error: e.code })) })));
 app.get('/api/structures/history', h(() => structures.history()));
