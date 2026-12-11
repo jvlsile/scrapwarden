@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.12.0")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.13.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -497,6 +497,7 @@ namespace Oxide.Plugins
             LoadPve();
             LoadExtras();
             LoadEvents();
+            LoadFriends();
         }
 
         private void Unload()
@@ -2174,6 +2175,65 @@ namespace Oxide.Plugins
                 night = TOD_Sky.Instance != null && TOD_Sky.Instance.IsNight,
                 unknown,
             }));
+        }
+
+        #endregion
+
+
+        #region Partida privada: solo pueden entrar los invitados
+
+        private class FriendsConfig
+        {
+            public bool enabled = false;
+            public List<string> ids = new List<string>();
+            public string msg = "";
+        }
+        private const string FriendsFile = "ScrapwardenBridge_friends";
+        private FriendsConfig _friends = new FriendsConfig();
+        private HashSet<string> _friendIds = new HashSet<string>();
+
+        private void LoadFriends()
+        {
+            try { _friends = Interface.Oxide.DataFileSystem.ReadObject<FriendsConfig>(FriendsFile) ?? new FriendsConfig(); } catch { _friends = new FriendsConfig(); }
+            if (_friends.ids == null) _friends.ids = new List<string>();
+            _friendIds = new HashSet<string>(_friends.ids);
+        }
+
+        private bool Invited(ulong id)
+        {
+            if (!_friends.enabled) return true;
+            if (_friendIds.Contains(id.ToString())) return true;
+            // Los dueños y moderadores del servidor siempre pueden entrar
+            return ServerUsers.Is(id, ServerUsers.UserGroup.Owner) || ServerUsers.Is(id, ServerUsers.UserGroup.Moderator);
+        }
+
+        private object CanUserLogin(string name, string id, string ipAddress)
+        {
+            ulong uid;
+            if (!_friends.enabled || !ulong.TryParse(id, out uid) || Invited(uid)) return null;
+            Emit("friends_denied", new Dictionary<string, object> { { "steamid", id }, { "name", name } });
+            return string.IsNullOrEmpty(_friends.msg) ? "Private game" : _friends.msg;
+        }
+
+        [ConsoleCommand("scrapwarden.friends")]
+        private void CmdFriends(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            var kicked = 0;
+            if (arg.HasArgs(1))
+            {
+                FriendsConfig c;
+                try { c = JsonConvert.DeserializeObject<FriendsConfig>(FromB64(arg.GetString(0))); } catch { c = null; }
+                if (c == null) { arg.ReplyWith(Reply(new { error = "bad_friends" })); return; }
+                if (c.ids == null) c.ids = new List<string>();
+                _friends = c; _friendIds = new HashSet<string>(c.ids);
+                Interface.Oxide.DataFileSystem.WriteObject(FriendsFile, _friends);
+                // Quien ya está dentro sin invitación sale al activar la partida privada
+                if (_friends.enabled)
+                    foreach (var p in BasePlayer.activePlayerList.ToList())
+                        if (IsRealPlayer(p) && !Invited(p.userID)) { p.Kick(string.IsNullOrEmpty(_friends.msg) ? "Private game" : _friends.msg); kicked++; }
+            }
+            arg.ReplyWith(Reply(new { ok = true, enabled = _friends.enabled, count = _friendIds.Count, kicked }));
         }
 
         #endregion

@@ -1377,3 +1377,13 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .tour-levels { display: grid; gap: 6px; }
 .tour-levels .btn { height: auto; padding: 8px 10px; display: grid; justify-items: start; text-align: left; gap: 2px; }
 .tour-levels small { font-weight: 400; opacity: .85; font-size: 12px; }
+.fr-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fr-results li { display: flex; gap: 10px; align-items: flex-start; }
+.fr-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--muted); }
+.fr-ok .fr-dot { background: var(--patina-hi); } .fr-bad .fr-dot { background: #E8844C; } .fr-warn .fr-dot { background: var(--amber); }
+.fr-connect, .fr-ports { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; display: grid; gap: 8px; }
+.fr-connect p, .fr-ports p { margin: 0; }
+.fr-code { font-family: var(--mono, ui-monospace, monospace); background: var(--steel-800); padding: 4px 8px; border-radius: 6px; }
+.fr-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+.fr-add { display: flex; gap: 8px; } .fr-add input { flex: 1; }
+.fr-cands { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

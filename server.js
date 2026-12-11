@@ -21,6 +21,7 @@ const audit = require('./lib/audit');
 const moderation = require('./lib/moderation');
 const rates = require('./lib/rates');
 const pve = require('./lib/pve');
+const friends = require('./lib/friends');
 const world = require('./lib/world');
 const stats = require('./lib/stats');
 const wipes = require('./lib/wipes');
@@ -149,6 +150,11 @@ const ACL = [
   ['POST', /^\/api\/pve\/bases\/\d+\/remove$/, 'wipe', 'pve_base_remove'],
   ['POST', /^\/api\/pve\/bases\/\d+\/protect$/, 'wipe', 'pve_base_protect'],
   ['POST', /^\/api\/pve\/pack$/, 'plugins', 'pve_pack'],
+  ['POST', /^\/api\/friends$/, 'server.config', 'friends_add'],
+  ['DELETE', /^\/api\/friends\/\d{17}$/, 'server.config', 'friends_remove'],
+  ['PUT', /^\/api\/friends\/enabled$/, 'server.config', 'friends_toggle'],
+  ['POST', /^\/api\/friends\/check$/, 'view'],
+  ['POST', /^\/api\/friends\/upnp$/, 'server.config', 'friends_upnp'],
   ['POST', /^\/api\/pve\/events\/boss\/(start|stop)$/, 'server.control', 'pve_boss'],
   ['POST', /^\/api\/world\/(time|weather|event)$/, 'server.control', 'world_$1'],
   ['PUT', /^\/api\/wipes$/, 'wipe', 'wipe_plan'],
@@ -301,6 +307,12 @@ app.post('/api/pve/bases/:id/protect', h((req) => pve.setProtected(req.params.id
 app.get('/api/pve/pack', h(() => pve.packStatus()));
 app.post('/api/pve/pack', h((req) => pve.installPack(req.body?.names)));
 app.get('/api/pve/events', h(() => pve.eventsStatus()));
+app.get('/api/friends', h(() => friends.view()));
+app.post('/api/friends', h((req) => friends.add(req.body?.id, req.body?.name)));
+app.delete('/api/friends/:id', h((req) => friends.remove(req.params.id)));
+app.put('/api/friends/enabled', h((req) => friends.setEnabled(req.body?.on === true)));
+app.post('/api/friends/check', h(() => friends.check()));
+app.post('/api/friends/upnp', h(() => friends.openPorts()));
 app.post('/api/pve/events/boss/:action', h((req) => pve.bossAction(req.params.action)));
 app.get('/api/world', h(() => world.view()));
 
@@ -449,7 +461,7 @@ app.get('/api/status', h(async () => {
 // ---------- Configuración ----------
 const SERVER_FIELDS = {
   platform: 'platform', branch: 'str', framework: null, identity: 'id', hostname: 'str', description: 'str', url: 'str', headerimage: 'str',
-  port: 'port', queryPort: 'port', rconPort: 'port', rconPassword: 'str', appPort: 'port', maxplayers: 'int',
+  port: 'port', queryPort: 'port', rconPort: 'port', rconPublic: 'bool', rconPassword: 'str', appPort: 'port', maxplayers: 'int',
   level: 'str', worldsize: 'int', seed: 'int', saveinterval: 'int', tickrate: 'int', pve: 'bool',
   extraArgs: 'str', autostart: 'bool', autoRestartOnCrash: 'bool',
 };
@@ -808,6 +820,7 @@ httpServer.listen(port, () => {
   moderation.start();
   rates.start();
   pve.start();
+  friends.start();
   stats.start();
   wipes.start();
   perf.start();

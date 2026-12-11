@@ -131,6 +131,7 @@
       <nav id="nav" data-i18n-aria="nav.sections">
         <p class="nav-group" data-i18n="nav.g.server"></p>
         <a data-view="dashboard"><svg class="i"><use href="#i-gauge"/></svg><span data-i18n="nav.dashboard"></span></a>
+        <a data-view="friends"><svg class="i"><use href="#i-team"/></svg><span data-i18n="nav.friends"></span></a>
         <a data-view="console"><svg class="i"><use href="#i-terminal"/></svg><span data-i18n="nav.console"></span></a>
         <a data-view="chat"><svg class="i"><use href="#i-chat"/></svg><span data-i18n="nav.chat"></span></a>
         <a data-view="map"><svg class="i"><use href="#i-map"/></svg><span data-i18n="nav.map"></span></a>
@@ -562,6 +563,7 @@
                 <label class="field"><span data-i18n="cfg.rconPassword"></span><input name="rconPassword" autocomplete="off"></label>
                 <label class="field"><span data-i18n="cfg.branch"></span><select name="branch"><option value="public">public</option><option value="staging">staging</option><option value="aux01">aux01</option><option value="aux02">aux02</option><option value="new-engine">new-engine</option></select></label>
               </div>
+              <label class="switch"><input type="checkbox" name="rconPublic"><span class="switch-ui"></span><span><span data-i18n="cfg.rconPublic"></span><small class="field-hint" data-i18n="cfg.rconPublicHint"></small></span></label>
               <div id="branchNewEngine" class="callout" hidden><svg class="i"><use href="#i-alert"/></svg><div class="callout-body" data-i18n-html="cfg.newEngineWarn"></div></div>
             </fieldset>
             <fieldset class="setting-group">
@@ -1061,6 +1063,36 @@
         </section>
 
         <!-- RATES Y MODO -->
+        <!-- AMIGOS -->
+        <section data-section="friends" hidden>
+          <div class="cols">
+            <div class="panel">
+              <div class="panel-head"><h3 data-i18n="fr.checkTitle"></h3></div>
+              <div class="panel-body form-stack">
+                <p class="field-hint" data-i18n="fr.checkIntro"></p>
+                <div><button type="button" class="btn btn-primary" id="frCheck"><svg class="i"><use href="#i-search"/></svg><span data-i18n="fr.checkBtn"></span></button></div>
+                <ul class="fr-results" id="frResults"></ul>
+                <div id="frHelp"></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3 data-i18n="fr.privTitle"></h3><span class="tag" id="frState"></span></div>
+              <div class="panel-body form-stack">
+                <p class="field-hint" data-i18n-html="fr.privIntro"></p>
+                <div class="callout callout--warn" id="frNote" hidden><svg class="i"><use href="#i-alert"/></svg><div class="callout-body" id="frNoteText"></div></div>
+                <label class="switch switch--big" data-perm-free><input type="checkbox" id="frEnabled"><span class="switch-ui"></span><span><b data-i18n="fr.enabled"></b><small class="field-hint" data-i18n="fr.enabledHint"></small></span></label>
+                <form class="fr-add" id="frAdd" data-perm-form="server.config">
+                  <input name="id" required data-i18n-ph="fr.addPh" autocomplete="off">
+                  <button class="btn btn-sm"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="fr.add"></span></button>
+                </form>
+                <small class="field-hint" id="frAddHint"></small>
+                <ul class="pve-zones" id="frList"></ul>
+                <div id="frCandWrap" hidden><span class="field-label" data-i18n="fr.cand"></span><div class="fr-cands" id="frCands"></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- PVE -->
         <section data-section="pve" hidden>
           <div class="callout callout--warn" id="pveNote" hidden><svg class="i"><use href="#i-alert"/></svg><div class="callout-body" id="pveNoteText"></div></div>

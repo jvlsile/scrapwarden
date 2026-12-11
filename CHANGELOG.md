@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Play with friends** (new section, ScrapwardenBridge 1.13.0): a connection checker (public IP, whether Steam sees the server from the internet, `client.connect` ready to copy, which UDP ports to forward and to which local IP, automatic opening through UPnP, CG-NAT detection) and a **private game** with a guest list (SteamID64, profile link, or people who joined recently): anyone else is turned away on connect; owners and moderators can always join.
+- **Security**: RCON now listens only on this computer by default (`rcon.ip 127.0.0.1`), so it is not exposed to the internet. A new option re-enables outside access for tools such as RustAdmin. Applies on the next server restart.
 - **Panel level**: a Basic / Medium / Pro switch at the bottom of the menu (also offered in the welcome tour). Basic shows just what you need to play with friends, Medium adds console, plugins, stats, scheduler, Discord and the public page, Pro shows everything. It only hides menu sections; permissions still apply.
 - **Security**: security headers (the panel cannot be framed by other sites, nosniff, referrer policy) and the session cookie is marked Secure when the panel is served over HTTPS.
 - **PvE section** (new):

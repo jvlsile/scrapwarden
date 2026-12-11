@@ -248,7 +248,7 @@ $('#logoutBtn').onclick = async () => { await api('/logout', { body: {} }).catch
 // ======================================================================
 // Navegación
 // ======================================================================
-const VIEWS = ['dashboard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
+const VIEWS = ['dashboard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'friends', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
 function go(view) {
   if (!VIEWS.includes(view) || (view === 'admins' && !can('users') && !can('audit'))) view = 'dashboard';
   if (state.view === 'map' && view !== 'map') mapStop();
@@ -258,7 +258,7 @@ function go(view) {
   document.title = `${t('nav.' + view)} | Scrapwarden`;
   history.replaceState(null, '', '#' + view);
   $('#rail').classList.remove('open');
-  const loaders = { dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
+  const loaders = { dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, friends: loadFriends, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
   loaders[view]?.();
 }
 $$('.rail a[data-view]').forEach(a => { a.href = '#' + a.dataset.view; a.onclick = (e) => { e.preventDefault(); go(a.dataset.view); }; });
@@ -2924,6 +2924,98 @@ $('#pveEvents').onsubmit = async (e) => {
   renderPve();
 };
 
+// ---------- Jugar con amigos: comprobador de conexión y partida privada ----------
+const fr = { data: null };
+async function loadFriends() {
+  try { fr.data = await api('/friends'); } catch (e) { toast(e.message, true); return; }
+  renderFriends();
+}
+function renderFriends() {
+  const d = fr.data;
+  $('#frEnabled').checked = d.enabled;
+  $('#frEnabled').disabled = !can('server.config');
+  $('#frState').textContent = t(d.enabled ? 'fr.stOn' : 'fr.stOff');
+  $('#frState').className = 'tag' + (d.enabled ? ' tag--ok' : '');
+  const note = !d.bridge ? t(d.online ? 'pve.needBridge' : 'pve.offline') : '';
+  $('#frNote').hidden = !note; $('#frNoteText').textContent = note;
+  $('#frAddHint').textContent = t(d.hasSteamKey ? 'fr.addHintKey' : 'fr.addHint');
+  const canEdit = can('server.config');
+  $('#frList').innerHTML = d.list.length ? d.list.map(x => `<li><span>${esc(x.name || t('fr.noName'))}</span><small><a href="https://steamcommunity.com/profiles/${esc(x.steamid)}" target="_blank" rel="noopener">${esc(x.steamid)}</a></small>${canEdit ? `<button type="button" class="btn btn-sm btn-quiet" data-frdel="${esc(x.steamid)}" aria-label="${esc(t('common.delete'))}"><svg class="i"><use href="#i-trash"/></svg></button>` : ''}</li>`).join('')
+    : `<li class="muted">${esc(t('fr.empty'))}</li>`;
+  $('#frCandWrap').hidden = !d.candidates.length || !canEdit;
+  $('#frCands').innerHTML = d.candidates.map(p => `<button type="button" class="btn btn-sm" data-fradd="${esc(p.steamid)}" data-name="${esc(p.name)}"><svg class="i"><use href="#i-plus"/></svg>${esc(p.name)}</button>`).join('');
+  applyPerms($('[data-section="friends"]'));
+}
+$('#frAdd').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await act(() => api('/friends', { body: { id: e.target.elements.id.value } }), t('fr.added'));
+  if (r) { fr.data = r; e.target.reset(); renderFriends(); }
+};
+$('#frCands').onclick = async (e) => {
+  const b = e.target.closest('[data-fradd]'); if (!b) return;
+  const r = await act(() => api('/friends', { body: { id: b.dataset.fradd, name: b.dataset.name } }), t('fr.added'));
+  if (r) { fr.data = r; renderFriends(); }
+};
+$('#frList').onclick = async (e) => {
+  const b = e.target.closest('[data-frdel]'); if (!b) return;
+  const r = await act(() => api(`/friends/${b.dataset.frdel}`, { method: 'DELETE' }));
+  if (r) { fr.data = r; renderFriends(); }
+};
+$('#frEnabled').onchange = async (e) => {
+  const on = e.target.checked;
+  if (on && !await confirmDialog({ title: t('fr.onTitle'), body: t('fr.onBody', { n: fr.data.list.length }), confirm: t('fr.onBtn') })) { e.target.checked = false; return; }
+  const r = await act(() => api('/friends/enabled', { method: 'PUT', body: { on } }));
+  if (!r) { e.target.checked = !on; return; }
+  fr.data = r;
+  toast(on ? (r.kicked ? t('fr.onKicked', { n: r.kicked }) : t(r.applied ? 'fr.onDone' : 'pve.savedLater')) : t('fr.offDone'));
+  renderFriends();
+};
+
+function frLine(ok, text, extra = '') {
+  const icon = ok === true ? 'ok' : ok === false ? 'bad' : 'warn';
+  return `<li class="fr-${icon}"><span class="fr-dot"></span><div>${text}${extra}</div></li>`;
+}
+$('#frCheck').onclick = async (e) => {
+  const btn = e.currentTarget; btn.disabled = true;
+  $('#frResults').innerHTML = `<li class="muted">${esc(t('fr.checking'))}</li>`; $('#frHelp').innerHTML = '';
+  let r; try { r = await api('/friends/check', { body: {} }); } catch (err) { toast(err.message, true); btn.disabled = false; $('#frResults').innerHTML = ''; return; }
+  btn.disabled = false;
+  const L = [];
+  L.push(frLine(r.running, esc(t(r.running ? 'fr.r.running' : 'fr.r.stopped'))));
+  L.push(frLine(r.ip ? true : null, r.ip ? esc(t('fr.r.ip', { ip: r.ip })) : esc(t('fr.r.noIp'))));
+  if (r.running) {
+    if (r.reachable === true) L.push(frLine(true, esc(t('fr.r.visible'))));
+    else if (r.reachable === false) L.push(frLine(false, esc(t(r.startedAgo != null && r.startedAgo < 600000 ? 'fr.r.notYet' : 'fr.r.hidden'))));
+    else L.push(frLine(null, esc(t('fr.r.unknown'))));
+  }
+  if (r.cgnat) L.push(frLine(false, esc(t('fr.r.cgnat'))));
+  $('#frResults').innerHTML = L.join('');
+  let help = '';
+  if (r.connect) help += `<div class="fr-connect"><p><b>${esc(t('fr.howJoin'))}</b></p><p>${esc(t('fr.howJoin1'))}</p><code class="fr-code">client.connect ${esc(r.connect)}</code> <button type="button" class="btn btn-sm" data-copy="client.connect ${esc(r.connect)}">${esc(t('fr.copy'))}</button>${r.lan?.length ? `<p class="field-hint">${esc(t('fr.lanHint', { ip: r.lan[0], port: r.gamePort }))}</p>` : ''}</div>`;
+  if (r.running && r.reachable !== true && !r.remote) {
+    if (r.cgnat) help += `<div class="callout callout--warn"><svg class="i"><use href="#i-alert"/></svg><div class="callout-body">${t('fr.cgnatHelp')}</div></div>`;
+    else {
+      help += `<div class="fr-ports"><p><b>${esc(t('fr.portsTitle'))}</b></p><p>${esc(t('fr.portsBody', { g: r.gamePort, q: r.queryPort, lan: r.lan?.[0] || '?' }))}</p>`;
+      if (r.upnp?.found && can('server.config')) help += `<button type="button" class="btn btn-primary btn-sm" id="frUpnp"><svg class="i"><use href="#i-plug"/></svg><span>${esc(t('fr.upnpBtn'))}</span></button> <small class="field-hint">${esc(t('fr.upnpHint'))}</small>`;
+      else help += `<p class="field-hint">${esc(t('fr.noUpnp'))}</p>`;
+      help += `<ol class="fr-steps">${t('fr.manualSteps', { g: r.gamePort, q: r.queryPort, lan: esc(r.lan?.[0] || '?') })}</ol><p class="field-hint">${esc(t('fr.firewall'))}</p></div>`;
+    }
+  }
+  $('#frHelp').innerHTML = help;
+};
+$('#frHelp').addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-copy]');
+  if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); toast(t('fr.copied')); } catch { /* sin portapapeles */ } return; }
+  const u = e.target.closest('#frUpnp'); if (!u) return;
+  u.disabled = true;
+  const r = await act(() => api('/friends/upnp', { body: {} }));
+  u.disabled = false;
+  if (!r) return;
+  if (r.ok) toast(t('fr.upnpOk'));
+  else toast(r.reason === 'no_router' ? t('fr.upnpNoRouter') : t('fr.upnpFail', { list: r.ports.filter(p => !p.ok).map(p => `${p.proto} ${p.port}`).join(', ') }), true);
+  if (r.ok) setTimeout(() => $('#frCheck').click(), 1500);
+});
+
 const rt = { data: null, world: null };
 const fmtX = (n) => `${String(n).replace('.', LANG === 'en' ? '.' : ',')}x`;
 
@@ -4150,8 +4242,8 @@ $('#msRefresh').onclick = () => structLoad();
 // (los permisos siguen mandando); se guarda por usuario en este navegador.
 // ======================================================================
 const LEVELS = {
-  basic: ['dashboard', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'maps', 'backups', 'install', 'wiki', 'settings'],
-  medium: ['dashboard', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
+  basic: ['dashboard', 'friends', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'maps', 'backups', 'install', 'wiki', 'settings'],
+  medium: ['dashboard', 'friends', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
 };
 const levelKey = () => 'sw_level_' + (state.me?.username || '');
 const getLevel = () => { const v = store.get(levelKey()); return LEVELS[v] || v === 'pro' ? v : 'pro'; };
