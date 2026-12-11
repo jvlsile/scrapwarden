@@ -3429,7 +3429,17 @@
     "bp.howto": "En jeu : /backpack, le bouton à l'écran ou une touche. En admin, viewbackpack <nom> ouvre le sac d'un joueur. Le comportement au wipe se règle dans oxide/config/Backpacks.json (par défaut il n'est pas vidé).",
     "bp.saved": "Sacs à dos enregistrés. Appliqués dès que le serveur est allumé.",
     "err.pve_bad_bpsize": "Taille de sac non valide.",
-    "log.pve_backpacks": "Permissions des sacs appliquées : {n} emplacements pour tous, {v} pour les VIP"
+    "log.pve_backpacks": "Permissions des sacs appliquées : {n} emplacements pour tous, {v} pour les VIP",
+    "stf.rust": "Aussi admin de Rust",
+    "stf.rustHint": "Donne le rang du jeu lui-même : menu d'objets F1, inventory.give, noclip, god… (admin = owner, modérateur = modérateur Rust). Il doit se déconnecter et revenir pour que cela compte.",
+    "stf.rustOwner": "Owner Rust",
+    "stf.rustMod": "Modérateur Rust",
+    "stf.rustTagHint": "Rang du jeu enregistré dans users.cfg",
+    "stf.rustOn": "Rendre admin Rust",
+    "stf.rustOff": "Retirer admin Rust",
+    "stf.rustDone": "C'est fait. Il doit quitter le serveur et revenir pour que cela compte.",
+    "stf.rustRemoved": "Rang Rust retiré.",
+    "stf.addedRust": "Ajouté au staff et comme admin Rust. Il doit se déconnecter et revenir pour que cela compte."
   },
   "wiki": [
     {

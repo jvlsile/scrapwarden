@@ -3429,7 +3429,17 @@
     "bp.howto": "No jogo: /backpack, o botão no ecrã ou uma tecla. Como admin, viewbackpack <nome> abre a mochila de um jogador. O que acontece no wipe configura-se em oxide/config/Backpacks.json (por defeito não se apaga).",
     "bp.saved": "Mochilas guardadas. Aplicam-se assim que o servidor estiver ligado.",
     "err.pve_bad_bpsize": "Tamanho de mochila inválido.",
-    "log.pve_backpacks": "Permissões de mochilas aplicadas: {n} espaços para todos, {v} para VIP"
+    "log.pve_backpacks": "Permissões de mochilas aplicadas: {n} espaços para todos, {v} para VIP",
+    "stf.rust": "Também admin do Rust",
+    "stf.rustHint": "Dá o posto do próprio jogo: menu de objetos do F1, inventory.give, noclip, god… (admin = owner, moderador = moderador do Rust). Tem de sair e voltar a entrar para contar.",
+    "stf.rustOwner": "Owner do Rust",
+    "stf.rustMod": "Moderador do Rust",
+    "stf.rustTagHint": "Posto do jogo guardado em users.cfg",
+    "stf.rustOn": "Tornar admin do Rust",
+    "stf.rustOff": "Retirar admin do Rust",
+    "stf.rustDone": "Feito. Tem de sair do servidor e voltar a entrar para contar.",
+    "stf.rustRemoved": "Posto do Rust retirado.",
+    "stf.addedRust": "Adicionado ao staff e como admin do Rust. Tem de sair e voltar a entrar para contar."
   },
   "wiki": [
     {

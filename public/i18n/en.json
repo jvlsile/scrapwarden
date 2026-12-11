@@ -3429,7 +3429,17 @@
     "bp.howto": "In game: /backpack, the on-screen button or a key. As admin, viewbackpack <name> opens a player's backpack. Wipe behaviour is set in oxide/config/Backpacks.json (by default it isn't cleared).",
     "bp.saved": "Backpacks saved. They apply as soon as the server is on.",
     "err.pve_bad_bpsize": "Invalid backpack size.",
-    "log.pve_backpacks": "Backpack permissions applied: {n} slots for everyone, {v} for VIP"
+    "log.pve_backpacks": "Backpack permissions applied: {n} slots for everyone, {v} for VIP",
+    "stf.rust": "Also Rust admin",
+    "stf.rustHint": "Gives the game's own rank: F1 item menu, inventory.give, noclip, god… (admin = owner, moderator = Rust moderator). They must leave and rejoin for it to apply.",
+    "stf.rustOwner": "Rust owner",
+    "stf.rustMod": "Rust moderator",
+    "stf.rustTagHint": "Game rank saved in users.cfg",
+    "stf.rustOn": "Make Rust admin",
+    "stf.rustOff": "Remove Rust admin",
+    "stf.rustDone": "Done. They must leave the server and rejoin for it to apply.",
+    "stf.rustRemoved": "Rust rank removed.",
+    "stf.addedRust": "Added to staff and as Rust admin. They must leave and rejoin for it to apply."
   },
   "wiki": [
     {

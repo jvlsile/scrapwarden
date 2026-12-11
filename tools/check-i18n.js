@@ -137,7 +137,7 @@ const dyn = {
   'game.store_': ['thanks'],
   'ig.': ['title', 'lvl.mod', 'lvl.admin', 'tab.players', 'tab.reports', 'tab.world', 'close', 'pick', 'health', 'warns', 'team', 'muted', 'sleeping', 'reason', 'a.tp', 'a.bring', 'a.heal', 'a.warn', 'a.mute', 'a.unmute', 'a.kick', 'a.tempban1', 'a.tempban7', 'a.ban', 'a.ticketLog', 'a.worldLog', 'confirm', 'noReports', 'rep.line', 'r.none', 'r.warn', 'r.kick', 'r.tempban', 'w.time', 'w.day', 'w.night', 'w.weather', 'w.clear', 'w.storm', 'w.events', 'w.cargo', 'w.heli', 'w.airdrop', 'w.chinook', 'sent', 'noperm', 'offline', 'notify', 'done.tp', 'done.bring', 'done.heal', 'done', 'failed', 'welcome', 'defaultReason'],
   'stf.lvl.': ['mod', 'admin'],
-  'stf.': ['noBridge', 'offline', 'toMod', 'toAdmin'],
+  'stf.': ['noBridge', 'offline', 'toMod', 'toAdmin', 'rustOwner', 'rustMod', 'rustOn', 'rustOff', 'rustDone', 'rustRemoved'],
   'vip.': ['ok', 'okPerm'],
   'log.vip_': ['expired', 'removed', 'granted', 'granted_perm', 'extended'],
 };

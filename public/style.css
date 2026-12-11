@@ -1494,3 +1494,4 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .bp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .bp .switch > span:last-child { display: grid; }
 .bp-missing { margin: 0; }
+.stf-rust { display: grid; }

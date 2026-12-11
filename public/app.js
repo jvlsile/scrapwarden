@@ -2224,10 +2224,11 @@ function renderStaff() {
   if (!d.bridge) w.innerHTML = t(d.rcon ? 'stf.noBridge' : 'stf.offline');
   tb.innerHTML = d.members.length ? d.members.map(m => `<tr>
       <td class="who"><b>${esc(m.name)}</b><small><code>${esc(m.steamid)}</code></small></td>
-      <td><span class="tag stf-lvl stf-lvl--${m.level}">${esc(t('stf.lvl.' + m.level))}</span>${m.synced ? '' : ` <span class="tag tag--busy" title="${esc(t('vip.unsyncedHint'))}">${esc(t('vip.unsynced'))}</span>`}</td>
+      <td><span class="tag stf-lvl stf-lvl--${m.level}">${esc(t('stf.lvl.' + m.level))}</span>${m.rust ? ` <span class="tag tag--ok" title="${esc(t('stf.rustTagHint'))}">${esc(t(m.level === 'admin' ? 'stf.rustOwner' : 'stf.rustMod'))}</span>` : ''}${m.synced ? '' : ` <span class="tag tag--busy" title="${esc(t('vip.unsyncedHint'))}">${esc(t('vip.unsynced'))}</span>`}</td>
       <td><span title="${esc(fmtDate(m.since))}">${esc(m.by)}</span><small>${esc(new Date(m.since).toLocaleDateString(locale()))}</small></td>
       <td class="row-actions" data-perm="perms">
         <button class="btn btn-sm" data-stf-level="${esc(m.steamid)}" data-to="${m.level === 'admin' ? 'mod' : 'admin'}" data-name="${esc(m.name)}">${esc(t(m.level === 'admin' ? 'stf.toMod' : 'stf.toAdmin'))}</button>
+        <button class="btn btn-sm btn-quiet" data-stf-rust="${esc(m.steamid)}" data-level="${m.level}" data-on="${m.rust ? '0' : '1'}" data-name="${esc(m.name)}">${esc(t(m.rust ? 'stf.rustOff' : 'stf.rustOn'))}</button>
         <button class="btn btn-sm btn-quiet btn-icon" data-stf-del="${esc(m.steamid)}" data-name="${esc(m.name)}" title="${esc(t('stf.remove'))}" aria-label="${esc(t('stf.remove'))}"><svg class="i"><use href="#i-trash"/></svg></button>
       </td></tr>`).join('') : `<tr class="empty"><td colspan="4"><b>${esc(t('stf.empty'))}</b>${esc(t('stf.emptySub'))}</td></tr>`;
   applyPerms($('[data-section="staff"]'));
@@ -2239,12 +2240,18 @@ $('#stfForm').onsubmit = async (e) => {
   const opt = [...$('#stfPlayers').options].find(o => o.value === raw || o.textContent.toLowerCase() === raw.toLowerCase());
   const steamid = opt ? opt.value : raw;
   if (!/^\d{17}$/.test(steamid)) return toast(t('err.bad_steamid'), true);
-  const r = await act(() => api('/staff', { body: { steamid, name: opt?.textContent, level: f.level.value } }), t('stf.added'));
+  const r = await act(() => api('/staff', { body: { steamid, name: opt?.textContent, level: f.level.value, rust: f.rust.checked } }), f.rust.checked ? t('stf.addedRust') : t('stf.added'));
   if (r && r !== true) { sf.data = r; f.player.value = ''; renderStaff(); }
 };
 $('#stfSync').onclick = async () => { const r = await act(() => api('/staff/sync', { body: {} }), t('stf.synced')); if (r && r !== true) { sf.data = r; renderStaff(); } };
 document.addEventListener('click', async (e) => {
   const lv = e.target.closest('[data-stf-level]'), del = e.target.closest('[data-stf-del]');
+  const ru = e.target.closest('[data-stf-rust]');
+  if (ru) {
+    const on = ru.dataset.on === '1';
+    const r = await act(() => api('/staff', { body: { steamid: ru.dataset.stfRust, name: ru.dataset.name, level: ru.dataset.level, rust: on } }), t(on ? 'stf.rustDone' : 'stf.rustRemoved'));
+    if (r && r !== true) { sf.data = r; renderStaff(); }
+  }
   if (lv) {
     const r = await act(() => api('/staff', { body: { steamid: lv.dataset.stfLevel, name: lv.dataset.name, level: lv.dataset.to } }), t('stf.changed'));
     if (r && r !== true) { sf.data = r; renderStaff(); }
