@@ -163,6 +163,11 @@
       </nav>
       <div class="rail-foot">
         <a class="upd-pill" id="updPill" target="_blank" rel="noopener" hidden><svg class="i"><use href="#i-download"/></svg><span id="updPillText"></span></a>
+        <div class="level-sel" id="levelSel" role="radiogroup" data-i18n-aria="lvl.choose">
+          <button type="button" role="radio" data-level="basic" data-i18n="lvl.basic" data-i18n-title="lvl.basicHint"></button>
+          <button type="button" role="radio" data-level="medium" data-i18n="lvl.medium" data-i18n-title="lvl.mediumHint"></button>
+          <button type="button" role="radio" data-level="pro" data-i18n="lvl.pro" data-i18n-title="lvl.proHint"></button>
+        </div>
         <label class="lang-select lang-select--rail"><svg class="i"><use href="#i-globe"/></svg><select class="langSel" data-i18n-aria="lang.choose"></select></label>
         <a data-view="settings"><svg class="i"><use href="#i-user"/></svg><span class="me"><span id="meName"></span><small id="meRole"></small></span></a>
         <button type="button" id="bugBtn"><svg class="i"><use href="#i-alert"/></svg><span data-i18n="bug.button"></span></button>

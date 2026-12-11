@@ -1368,3 +1368,12 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .pev-status { display: flex; flex-wrap: wrap; gap: 8px; }
 .pev-status .tag { font-size: 13px; }
 .pev-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.lvl-off { display: none !important; }
+.level-sel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--steel-800); margin-bottom: 8px; }
+.level-sel button { appearance: none; border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 12.5px; padding: 5px 4px; border-radius: 7px; cursor: pointer; }
+.level-sel button:hover { color: var(--text); }
+.level-sel button.on { background: var(--patina); color: var(--patina-ink); font-weight: 600; }
+.tour-lvl-q { margin-top: 12px; font-weight: 600; }
+.tour-levels { display: grid; gap: 6px; }
+.tour-levels .btn { height: auto; padding: 8px 10px; display: grid; justify-items: start; text-align: left; gap: 2px; }
+.tour-levels small { font-weight: 400; opacity: .85; font-size: 12px; }

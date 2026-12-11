@@ -2315,7 +2315,7 @@
     "tour.g.maintenance": "Configuração, wipes, backups e instalação.",
     "tour.g.help": "Se você se perder, está tudo explicado aqui.",
     "tour.footTitle": "Sua conta",
-    "tour.footBody": "Troque o idioma, abra sua conta (senha, verificação em duas etapas, atualizações do painel), avise de um erro ou saia.",
+    "tour.footBody": "Escolha o nível do painel (Básico, Médio ou Pro), mude o idioma, entre na sua conta (palavra-passe, verificação em dois passos, atualizações do painel), comunique uma falha ou termine a sessão.",
     "tour.endTitle": "Pronto!",
     "tour.endBody": "Agora você conhece o painel. Se ainda não instalou o servidor, comece por <b>Instalação</b>. Qualquer dúvida, veja a <b>Wiki</b>.",
     "tour.v.dashboard": "Estado, jogadores, desempenho e avisos de relance.",
@@ -2747,14 +2747,23 @@
     "game.ev.boss_rage": "{0} entra em fúria e bate mais forte!",
     "game.ev.boss_heal": "{0} curou-se.",
     "game.ev.boss_summon": "{0} pede reforços!",
-    "game.ev.boss_grenade": "{0} lançou-lhe uma granada! Corra!"
+    "game.ev.boss_grenade": "{0} lançou-lhe uma granada! Corra!",
+    "lvl.choose": "Nível do painel",
+    "lvl.basic": "Básico",
+    "lvl.medium": "Médio",
+    "lvl.pro": "Pro",
+    "lvl.basicHint": "Para jogar com amigos: só o necessário para arrancar, configurar e jogar.",
+    "lvl.mediumHint": "Junta consola, plugins, estatísticas, agendador, Discord e página pública.",
+    "lvl.proHint": "Tudo: anti-cheat, tickets, VIP, loja e staff para servidores com comunidade.",
+    "lvl.set": "Modo {l}: o menu mostra só esse nível",
+    "lvl.question": "Como quer ver o painel? Pode mudar quando quiser no fundo do menu."
   },
   "wiki": [
     {
       "id": "start",
       "title": "Primeiros passos",
       "goto": "install",
-      "html": "<p>O Scrapwarden instala seu servidor de Rust, inicia e permite administrá-lo pelo navegador, em qualquer dispositivo.</p><ol><li>Em <b>Instalação</b>, escolha Windows ou Linux e clique em <b>Instalar servidor</b>. A barra de progresso mostra a porcentagem, o que foi baixado e o tempo restante.</li><li>Se quiser plugins, instale <b>Oxide</b> ou <b>Carbon</b> (apenas um).</li><li>Confira nome, mapa e jogadores em <b>Configurações do servidor</b>.</li><li>Clique em <b>Iniciar</b> no canto superior direito. Na primeira vez o mapa leva alguns minutos para ser gerado; quando o indicador mudar para <b>Em execução</b>, está tudo pronto.</li></ol><p>Para seus amigos entrarem, abra as portas indicadas em Instalação e compartilhe o comando <code>client.connect</code> do cabeçalho (copia com um clique).</p>"
+      "html": "<p>O Scrapwarden instala seu servidor de Rust, inicia e permite administrá-lo pelo navegador, em qualquer dispositivo.</p><ol><li>Em <b>Instalação</b>, escolha Windows ou Linux e clique em <b>Instalar servidor</b>. A barra de progresso mostra a porcentagem, o que foi baixado e o tempo restante.</li><li>Se quiser plugins, instale <b>Oxide</b> ou <b>Carbon</b> (apenas um).</li><li>Confira nome, mapa e jogadores em <b>Configurações do servidor</b>.</li><li>Clique em <b>Iniciar</b> no canto superior direito. Na primeira vez o mapa leva alguns minutos para ser gerado; quando o indicador mudar para <b>Em execução</b>, está tudo pronto.</li></ol><p>Para seus amigos entrarem, abra as portas indicadas em Instalação e compartilhe o comando <code>client.connect</code> do cabeçalho (copia com um clique).</p><p><b>Nível do painel:</b> no fundo do menu pode escolher <b>Básico</b> (só o necessário para jogar com amigos), <b>Médio</b> (junta consola, plugins, estatísticas, agendador, Discord e página pública) ou <b>Pro</b> (tudo). Só muda as secções que vê no menu; nada é apagado nem desativado, e as permissões de cada administrador continuam a valer. Fica guardado por utilizador em cada navegador.</p>"
     },
     {
       "id": "install",

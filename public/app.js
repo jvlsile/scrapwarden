@@ -94,7 +94,7 @@ function rerenderAll() {
   renderStatus();
   renderProgress();
   renderUpdate(state.update);
-  if (state.me) { $('#meRole').textContent = t('role.' + state.me.role); applyPerms(); }
+  if (state.me) { $('#meRole').textContent = t('role.' + state.me.role); applyPerms(); applyLevel(); }
   go(state.view);
 }
 
@@ -3990,6 +3990,7 @@ async function boot() {
   $('#meName').textContent = state.me.username;
   $('#meRole').textContent = t('role.' + state.me.role);
   applyPerms();
+  applyLevel();
   api('/panel').then(p => { state.itemIcons = p.itemIcons; }).catch(() => {});
   loadUpdate(); loadSelfUpdate();
   await refreshStatus();
@@ -4145,6 +4146,37 @@ $('#msAutoList').onclick = async (e) => {
 $('#msRefresh').onclick = () => structLoad();
 
 // ======================================================================
+// Nivel de experiencia: Básico / Medio / Profesional. Solo cambia qué secciones se ven en el menú
+// (los permisos siguen mandando); se guarda por usuario en este navegador.
+// ======================================================================
+const LEVELS = {
+  basic: ['dashboard', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'maps', 'backups', 'install', 'wiki', 'settings'],
+  medium: ['dashboard', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
+};
+const levelKey = () => 'sw_level_' + (state.me?.username || '');
+const getLevel = () => { const v = store.get(levelKey()); return LEVELS[v] || v === 'pro' ? v : 'pro'; };
+function applyLevel() {
+  const lvl = getLevel(), allow = LEVELS[lvl];
+  $$('#nav a[data-view]').forEach(a => a.classList.toggle('lvl-off', !!allow && !allow.includes(a.dataset.view)));
+  // Los títulos de grupo sin ninguna sección visible se ocultan
+  let head = null, any = false;
+  const close = () => { if (head) head.classList.toggle('lvl-off', !any); };
+  for (const el of $('#nav').children) {
+    if (el.classList.contains('nav-group')) { close(); head = el; any = false; }
+    else if (el.matches('a[data-view]') && !el.classList.contains('lvl-off') && !el.hidden) any = true;
+  }
+  close();
+  $$('#levelSel [data-level]').forEach(b => { const on = b.dataset.level === lvl; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  if (allow && state.view && !allow.includes(state.view)) go('dashboard');
+}
+$('#levelSel').onclick = (e) => {
+  const b = e.target.closest('[data-level]'); if (!b) return;
+  store.set(levelKey(), b.dataset.level);
+  applyLevel();
+  toast(t('lvl.set', { l: t('lvl.' + b.dataset.level) }));
+};
+
+// ======================================================================
 // Tour de bienvenida: la primera vez que un usuario entra recorre el panel por bloques
 // ======================================================================
 const tour = { i: 0, steps: [], on: false };
@@ -4187,6 +4219,13 @@ function tourRect(step) {
   if (step.kind === 'el') { const el = $(step.sel); return el ? el.getBoundingClientRect() : null; }
   return null;
 }
+$('#tourBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tlevel]'); if (!b) return;
+  store.set(levelKey(), b.dataset.tlevel);
+  applyLevel();
+  tour.steps = buildTour(); // las secciones del recorrido dependen del nivel
+  showTourStep();
+});
 function showTourStep() {
   const step = tour.steps[tour.i], n = tour.steps.length;
   $('#tourStep').textContent = t('tour.step', { n: tour.i + 1, total: n });
@@ -4194,7 +4233,11 @@ function showTourStep() {
   $('#tourNext').textContent = tour.i === n - 1 ? t('tour.finish') : tour.i === 0 ? t('tour.start') : t('tour.next');
   $('#tourSkip').hidden = tour.i === n - 1;
   let title, body;
-  if (step.kind === 'welcome') { title = t('tour.welcomeTitle', { name: state.me?.username || '' }); body = `<p>${t('tour.welcomeBody')}</p>`; }
+  if (step.kind === 'welcome') {
+    title = t('tour.welcomeTitle', { name: state.me?.username || '' });
+    const lvl = getLevel();
+    body = `<p>${t('tour.welcomeBody')}</p><p class="tour-lvl-q">${esc(t('lvl.question'))}</p><div class="tour-levels">${['basic', 'medium', 'pro'].map(l => `<button type="button" class="btn btn-sm${l === lvl ? ' btn-primary' : ''}" data-tlevel="${l}"><b>${esc(t('lvl.' + l))}</b><small>${esc(t('lvl.' + l + 'Hint'))}</small></button>`).join('')}</div>`;
+  }
   else if (step.kind === 'end') { title = t('tour.endTitle'); body = `<p>${t('tour.endBody')}</p>`; }
   else if (step.kind === 'el') { title = t('tour.' + step.key + 'Title'); body = `<p>${t('tour.' + step.key + 'Body')}</p>`; }
   else {

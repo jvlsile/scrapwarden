@@ -2315,7 +2315,7 @@
     "tour.g.maintenance": "Réglages, wipes, sauvegardes et installation.",
     "tour.g.help": "Si vous êtes perdu, tout est expliqué ici.",
     "tour.footTitle": "Votre compte",
-    "tour.footBody": "Changez de langue, ouvrez votre compte (mot de passe, validation en deux étapes, mises à jour du panneau), signalez un bug ou déconnectez-vous.",
+    "tour.footBody": "Choisissez le niveau du panneau (Basique, Moyen ou Pro), changez la langue, ouvrez votre compte (mot de passe, vérification en deux étapes, mises à jour du panneau), signalez un bug ou déconnectez-vous.",
     "tour.endTitle": "C'est prêt !",
     "tour.endBody": "Vous connaissez maintenant le panneau. Si le serveur n'est pas encore installé, commencez par <b>Installation</b>. Pour toute question, consultez le <b>Wiki</b>.",
     "tour.v.dashboard": "État, joueurs, performances et alertes en un coup d'œil.",
@@ -2747,14 +2747,23 @@
     "game.ev.boss_rage": "{0} entre en rage et frappe plus fort !",
     "game.ev.boss_heal": "{0} s'est soigné.",
     "game.ev.boss_summon": "{0} appelle des renforts !",
-    "game.ev.boss_grenade": "{0} vous a lancé une grenade ! Courez !"
+    "game.ev.boss_grenade": "{0} vous a lancé une grenade ! Courez !",
+    "lvl.choose": "Niveau du panneau",
+    "lvl.basic": "Basique",
+    "lvl.medium": "Moyen",
+    "lvl.pro": "Pro",
+    "lvl.basicHint": "Pour jouer entre amis : juste ce qu'il faut pour démarrer, configurer et jouer.",
+    "lvl.mediumHint": "Ajoute console, plugins, statistiques, planificateur, Discord et page publique.",
+    "lvl.proHint": "Tout : anti-triche, tickets, VIP, boutique et staff pour les serveurs communautaires.",
+    "lvl.set": "Mode {l} : le menu n'affiche que ce niveau",
+    "lvl.question": "Comment voulez-vous voir le panneau ? Vous pouvez changer à tout moment en bas du menu."
   },
   "wiki": [
     {
       "id": "start",
       "title": "Premiers pas",
       "goto": "install",
-      "html": "<p>Scrapwarden installe votre serveur Rust, le démarre et vous permet de l'administrer depuis le navigateur, sur n'importe quel appareil.</p><ol><li>Dans <b>Installation</b>, choisissez Windows ou Linux et cliquez sur <b>Installer le serveur</b>. La barre de progression affiche le pourcentage, les données téléchargées et le temps restant.</li><li>Pour utiliser des plugins, installez <b>Oxide</b> ou <b>Carbon</b> (un seul).</li><li>Vérifiez le nom, la carte et les joueurs dans <b>Réglages du serveur</b>.</li><li>Cliquez sur <b>Démarrer</b> en haut à droite. La première fois, la carte met quelques minutes à se générer ; quand l'indicateur passe à <b>En marche</b>, tout est prêt.</li></ol><p>Pour que vos amis se connectent, ouvrez les ports indiqués dans Installation et partagez la commande <code>client.connect</code> de l'en-tête (un clic suffit pour la copier).</p>"
+      "html": "<p>Scrapwarden installe votre serveur Rust, le démarre et vous permet de l'administrer depuis le navigateur, sur n'importe quel appareil.</p><ol><li>Dans <b>Installation</b>, choisissez Windows ou Linux et cliquez sur <b>Installer le serveur</b>. La barre de progression affiche le pourcentage, les données téléchargées et le temps restant.</li><li>Pour utiliser des plugins, installez <b>Oxide</b> ou <b>Carbon</b> (un seul).</li><li>Vérifiez le nom, la carte et les joueurs dans <b>Réglages du serveur</b>.</li><li>Cliquez sur <b>Démarrer</b> en haut à droite. La première fois, la carte met quelques minutes à se générer ; quand l'indicateur passe à <b>En marche</b>, tout est prêt.</li></ol><p>Pour que vos amis se connectent, ouvrez les ports indiqués dans Installation et partagez la commande <code>client.connect</code> de l'en-tête (un clic suffit pour la copier).</p><p><b>Niveau du panneau :</b> en bas du menu vous pouvez choisir <b>Basique</b> (juste ce qu'il faut pour jouer entre amis), <b>Moyen</b> (ajoute console, plugins, statistiques, planificateur, Discord et page publique) ou <b>Pro</b> (tout). Cela change seulement les sections visibles dans le menu ; rien n'est supprimé ni désactivé, et les permissions de chaque admin s'appliquent toujours. C'est enregistré par utilisateur dans chaque navigateur.</p>"
     },
     {
       "id": "install",

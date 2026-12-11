@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Panel level**: a Basic / Medium / Pro switch at the bottom of the menu (also offered in the welcome tour). Basic shows just what you need to play with friends, Medium adds console, plugins, stats, scheduler, Discord and the public page, Pro shows everything. It only hides menu sections; permissions still apply.
+- **Security**: security headers (the panel cannot be framed by other sites, nosniff, referrer policy) and the session cookie is marked Secure when the panel is served over HTTPS.
 - **PvE section** (new):
   - **PvE protection** enforced by ScrapwardenBridge 1.9.0: players cannot damage each other or other players' bases and items (owner, team and cupboard-authorised players can), turrets and traps do not hurt other players, optional protection of sleepers and of bases against the helicopter, and an in-game warning. NPCs, animals, heli and Bradley work as usual. It replaces Rust's `server.pve`, which is turned off.
   - **PvP zones** on monuments with a radius: PvP only when attacker and victim are both inside.

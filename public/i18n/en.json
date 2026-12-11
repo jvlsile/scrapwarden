@@ -2315,7 +2315,7 @@
     "tour.g.maintenance": "Settings, wipes, backups and installation.",
     "tour.g.help": "If you get lost, everything is explained here.",
     "tour.footTitle": "Your account",
-    "tour.footBody": "Change the language, open your account (password, two-step verification, panel updates), report a bug or sign out.",
+    "tour.footBody": "Choose the panel level (Basic, Medium or Pro), change the language, open your account (password, two-step verification, panel updates), report a bug or sign out.",
     "tour.endTitle": "All set!",
     "tour.endBody": "You know your way around now. If the server isn't installed yet, start with <b>Install</b>. Any questions, check the <b>Wiki</b>.",
     "tour.v.dashboard": "Status, players, performance and alerts at a glance.",
@@ -2747,14 +2747,23 @@
     "game.ev.boss_rage": "{0} is enraged and hits harder!",
     "game.ev.boss_heal": "{0} has healed.",
     "game.ev.boss_summon": "{0} calls for reinforcements!",
-    "game.ev.boss_grenade": "{0} threw a grenade at you! Run!"
+    "game.ev.boss_grenade": "{0} threw a grenade at you! Run!",
+    "lvl.choose": "Panel level",
+    "lvl.basic": "Basic",
+    "lvl.medium": "Medium",
+    "lvl.pro": "Pro",
+    "lvl.basicHint": "For playing with friends: just what you need to start, set up and play.",
+    "lvl.mediumHint": "Adds console, plugins, stats, scheduler, Discord and the public page.",
+    "lvl.proHint": "Everything: anti-cheat, tickets, VIP, store and staff for community servers.",
+    "lvl.set": "{l} mode: the menu only shows that level",
+    "lvl.question": "How do you want to see the panel? You can change it any time at the bottom of the menu."
   },
   "wiki": [
     {
       "id": "start",
       "title": "Getting started",
       "goto": "install",
-      "html": "<p>Scrapwarden installs your Rust server, starts it and lets you manage it from the browser on any device.</p><ol><li>In <b>Installation</b>, choose Windows or Linux and click <b>Install server</b>. The progress bar shows the percentage, the amount downloaded and the time left.</li><li>If you want plugins, install <b>Oxide</b> or <b>Carbon</b> (only one).</li><li>Check the name, map and players in <b>Server settings</b>.</li><li>Click <b>Start</b> at the top right. The first time, the map takes a few minutes to generate; when the indicator turns to <b>Running</b>, you're ready.</li></ol><p>For your friends to join, open the ports listed in Installation and share the <code>client.connect</code> command from the header (one click copies it).</p>"
+      "html": "<p>Scrapwarden installs your Rust server, starts it and lets you manage it from the browser on any device.</p><ol><li>In <b>Installation</b>, choose Windows or Linux and click <b>Install server</b>. The progress bar shows the percentage, the amount downloaded and the time left.</li><li>If you want plugins, install <b>Oxide</b> or <b>Carbon</b> (only one).</li><li>Check the name, map and players in <b>Server settings</b>.</li><li>Click <b>Start</b> at the top right. The first time, the map takes a few minutes to generate; when the indicator turns to <b>Running</b>, you're ready.</li></ol><p>For your friends to join, open the ports listed in Installation and share the <code>client.connect</code> command from the header (one click copies it).</p><p><b>Panel level:</b> at the bottom of the menu you can choose <b>Basic</b> (just what you need to play with friends), <b>Medium</b> (adds console, plugins, stats, scheduler, Discord and the public page) or <b>Pro</b> (everything). It only changes which sections you see in the menu; nothing is removed or turned off, and each admin's permissions still apply. It is saved per user in each browser.</p>"
     },
     {
       "id": "install",
