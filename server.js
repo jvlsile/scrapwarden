@@ -26,6 +26,7 @@ const pluginscan = require('./lib/pluginscan');
 const quests = require('./lib/quests');
 const skills = require('./lib/skills');
 const lowspec = require('./lib/lowspec');
+const wizard = require('./lib/wizard');
 const world = require('./lib/world');
 const stats = require('./lib/stats');
 const wipes = require('./lib/wipes');
@@ -170,6 +171,7 @@ const ACL = [
   ['PUT', /^\/api\/wipes$/, 'wipe', 'wipe_plan'],
   ['PUT', /^\/api\/perf$/, 'server.config', 'perf'],
   ['POST', /^\/api\/lowspec$/, 'server.config', 'lowspec'],
+  ['POST', /^\/api\/wizard$/, 'server.config', 'wizard'],
   ['PUT', /^\/api\/public$/, 'server.config', 'public_page'],
   ['PUT', /^\/api\/discord$/, 'server.config', 'discord_bot'],
   ['POST', /^\/api\/tickets\/\d+\/(assign|unassign|comment|reopen)$/, 'players.moderate', 'ticket_$1'],
@@ -339,6 +341,8 @@ app.get('/api/world', h(() => world.view()));
 app.get('/api/stats', h((req) => stats.query(String(req.query.range || '7d'))));
 app.get('/api/wipes', h(() => wipes.view()));
 app.get('/api/perf', h(() => perf.view()));
+app.get('/api/wizard', h((req) => wizard.view(req.query.play === '1')));
+app.post('/api/wizard', h((req) => wizard.create(req.body || {})));
 app.get('/api/lowspec', h((req) => lowspec.analyze(req.query.play === '1')));
 app.post('/api/lowspec', h((req) => lowspec.apply(Array.isArray(req.body?.ids) ? req.body.ids : [], !!req.body?.play)));
 app.get('/api/public', h(() => publicPage.settings()));

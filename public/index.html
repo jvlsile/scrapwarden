@@ -74,6 +74,7 @@
       <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 12h8M8 16h6"/></symbol>
       <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-wand" viewBox="0 0 24 24"><path d="M15 4V2M15 10V8M11 6h2M17 6h2M3 21l12-12"/><path d="M18.5 11.5l1 1M20 16v.01M8 3.5l1 1"/></symbol>
       <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L22 8H6"/></symbol>
       <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/><path d="M5 19h14"/></symbol>
       <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
@@ -131,6 +132,7 @@
       <nav id="nav" data-i18n-aria="nav.sections">
         <p class="nav-group" data-i18n="nav.g.server"></p>
         <a data-view="dashboard"><svg class="i"><use href="#i-gauge"/></svg><span data-i18n="nav.dashboard"></span></a>
+        <a data-view="wizard"><svg class="i"><use href="#i-wand"/></svg><span data-i18n="nav.wizard"></span></a>
         <a data-view="friends"><svg class="i"><use href="#i-team"/></svg><span data-i18n="nav.friends"></span></a>
         <a data-view="console"><svg class="i"><use href="#i-terminal"/></svg><span data-i18n="nav.console"></span></a>
         <a data-view="chat"><svg class="i"><use href="#i-chat"/></svg><span data-i18n="nav.chat"></span></a>
@@ -216,8 +218,46 @@
       </header>
 
       <div class="view">
+        <!-- CREAR MI PARTIDA -->
+        <section data-section="wizard" hidden>
+          <div class="callout callout--warn" id="wzNote" hidden><svg class="i"><use href="#i-alert"/></svg><div class="callout-body" id="wzNoteText"></div></div>
+          <div class="panel wz">
+            <div class="panel-head"><h3 data-i18n="wz.title"></h3><ol class="wz-steps" id="wzSteps"><li data-step="1" data-i18n="wz.s1"></li><li data-step="2" data-i18n="wz.s2"></li><li data-step="3" data-i18n="wz.s3"></li></ol></div>
+            <div class="panel-body">
+              <div class="wz-page" data-page="1">
+                <p class="field-hint" data-i18n="wz.intro"></p>
+                <div class="wz-cards" id="wzCards" role="radiogroup"></div>
+              </div>
+              <div class="wz-page" data-page="2" hidden>
+                <label class="field"><span data-i18n="wz.name"></span><input id="wzName" maxlength="60"></label>
+                <fieldset class="wz-group"><legend data-i18n="wz.who"></legend>
+                  <label class="wz-opt"><input type="radio" name="wzWho" value="friends" checked><span><b data-i18n="wz.whoFriends"></b><small data-i18n="wz.whoFriendsHint"></small></span></label>
+                  <label class="wz-opt"><input type="radio" name="wzWho" value="public"><span><b data-i18n="wz.whoPublic"></b><small data-i18n="wz.whoPublicHint"></small></span></label>
+                </fieldset>
+                <fieldset class="wz-group"><legend data-i18n="wz.size"></legend><div id="wzSizes"></div></fieldset>
+                <label class="switch"><input type="checkbox" id="wzPlay"><span class="switch-ui"></span><span><span data-i18n="ls.play"></span><small class="field-hint" data-i18n="ls.playHint"></small></span></label>
+                <label class="switch" id="wzLowWrap"><input type="checkbox" id="wzLow" checked><span class="switch-ui"></span><span><span data-i18n="wz.low"></span><small class="field-hint" id="wzLowHint"></small></span></label>
+              </div>
+              <div class="wz-page" data-page="3" hidden>
+                <p class="field-hint" data-i18n="wz.reviewHint"></p>
+                <ul class="wz-review" id="wzReview"></ul>
+              </div>
+              <div class="wz-page" data-page="4" hidden>
+                <div class="wz-done"><svg class="i"><use href="#i-check"/></svg><div><h4 data-i18n="wz.doneTitle"></h4><p id="wzDoneText"></p></div></div>
+                <ul class="wz-review" id="wzNotes"></ul>
+                <div class="wz-actions" id="wzDoneActions"></div>
+              </div>
+              <div class="wz-nav" id="wzNav">
+                <button type="button" class="btn" id="wzBack" data-i18n="wz.back"></button>
+                <button type="button" class="btn btn-primary" id="wzNext" data-i18n="wz.next"></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- RESUMEN -->
         <section data-section="dashboard" hidden>
+          <div class="callout wz-promo" id="wzPromo" hidden><svg class="i"><use href="#i-wand"/></svg><div class="callout-body"><b data-i18n="wz.promoTitle"></b> <span data-i18n="wz.promoBody"></span></div><button type="button" class="btn btn-primary btn-sm" data-goto="wizard" data-i18n="wz.promoGo"></button></div>
           <div class="telemetry" id="telemetry">
             <div class="metric" data-metric="players"><div class="metric-label" data-i18n="dash.players"></div><div class="metric-value" id="mPlayers">—</div><div class="metric-sub" id="mPlayersSub"></div><svg class="spark" preserveAspectRatio="none"></svg></div>
             <div class="metric" data-metric="fps"><div class="metric-label" data-i18n="dash.fps"></div><div class="metric-value" id="mFps">—</div><div class="metric-sub" id="mFpsSub"></div><svg class="spark" preserveAspectRatio="none"></svg></div>

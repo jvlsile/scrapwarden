@@ -248,7 +248,7 @@ $('#logoutBtn').onclick = async () => { await api('/logout', { body: {} }).catch
 // ======================================================================
 // Navegación
 // ======================================================================
-const VIEWS = ['dashboard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'friends', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
+const VIEWS = ['dashboard', 'wizard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'friends', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
 function go(view) {
   if (!VIEWS.includes(view) || (view === 'admins' && !can('users') && !can('audit'))) view = 'dashboard';
   if (state.view === 'map' && view !== 'map') mapStop();
@@ -258,7 +258,7 @@ function go(view) {
   document.title = `${t('nav.' + view)} | Scrapwarden`;
   history.replaceState(null, '', '#' + view);
   $('#rail').classList.remove('open');
-  const loaders = { dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, quests: loadQuests, skills: loadSkills, friends: loadFriends, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
+  const loaders = { wizard: loadWizard, dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, quests: loadQuests, skills: loadSkills, friends: loadFriends, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
   loaders[view]?.();
 }
 $$('.rail a[data-view]').forEach(a => { a.href = '#' + a.dataset.view; a.onclick = (e) => { e.preventDefault(); go(a.dataset.view); }; });
@@ -715,6 +715,7 @@ function renderConsole() {
   if ($('#fAuto').checked) el.scrollTop = el.scrollHeight;
 }
 function renderMini() {
+  wzPromo();
   const el = $('#miniConsole');
   const lines = state.consoleLines.filter(e => e.source !== 'installer').slice(-40);
   el.innerHTML = lines.length ? lines.map(lineHtml).join('') : `<div class="ln src-panel">${esc(t('con.emptyShort'))}</div>`;
@@ -1744,6 +1745,88 @@ function renderPerf() {
   $('#pfEvents').innerHTML = d.events.length ? d.events.map(e => `<li class="sev-${e.sev}"><time>${esc(dt(e.t))}</time><div><b>${esc(t('pf.ev.' + e.code + '.title', e.p))}</b><small>${esc(t('pf.ev.' + e.code + '.detail', e.p))}</small></div></li>`).join('') : `<li><span></span><span class="empty" style="color:var(--muted)">${esc(t('pf.noEvents'))}</span></li>`;
   applyPerms($('[data-section="perf"]'));
 }
+// ---------- Asistente «Crear mi partida» ----------
+const wz = { data: null, step: 1, tpl: null, size: 'auto', result: null, promoChecked: false };
+const WZ_ICON = { vanilla: 'rock', friends: 'campfire', pve: 'hazmatsuit', creative: 'building.planner' };
+const gbTxt = (n) => String(n).replace('.', LANG === 'en' ? '.' : ',');
+async function wzPromo() {
+  if (wz.promoChecked || !can('server.config')) return;
+  wz.promoChecked = true;
+  try { const d = await api('/wizard'); $('#wzPromo').hidden = d.done || d.remote; } catch {}
+}
+async function loadWizard() {
+  try { wz.data = await api('/wizard' + ($('#wzPlay').checked ? '?play=1' : '')); } catch (e) { toast(e.message, true); return; }
+  if (!wz.tpl) wz.tpl = wz.data.last || wz.data.recommended || 'friends';
+  if (!$('#wzName').value) $('#wzName').value = wz.data.hostname || '';
+  renderWizard();
+}
+function renderWizard() {
+  const d = wz.data;
+  $('#wzNote').hidden = !d.remote; $('#wzNoteText').textContent = d.remote ? t('wz.remote') : '';
+  $$('#wzSteps li').forEach(li => { const n = +li.dataset.step; li.classList.toggle('is-on', n === wz.step); li.classList.toggle('is-done', n < wz.step || wz.step === 4); });
+  $$('.wz-page').forEach(p => p.hidden = +p.dataset.page !== wz.step);
+  $('#wzNav').hidden = wz.step === 4;
+  $('#wzBack').hidden = wz.step === 1;
+  $('#wzNext').textContent = t(wz.step === 3 ? 'wz.create' : 'wz.next');
+  $('#wzNext').disabled = d.remote || !can('server.config');
+  // Paso 1: plantillas
+  $('#wzCards').innerHTML = d.templates.map(tp => `<button type="button" class="wz-card${tp.id === wz.tpl ? ' is-on' : ''}" role="radio" aria-checked="${tp.id === wz.tpl}" data-tpl="${tp.id}">
+      <img src="${esc(iconUrl(WZ_ICON[tp.id]))}" alt="" onerror="this.style.visibility='hidden'">
+      <b>${esc(t('wz.t.' + tp.id))}</b>${d.recommended === tp.id ? `<span class="tag tag--ok">${esc(t('wz.recommended'))}</span>` : ''}
+      <p>${esc(t('wz.t.' + tp.id + '.desc'))}</p>
+      <ul>${[t('wz.f.rates', { x: tp.rates }), t('wz.f.players', { n: tp.players }), tp.protection ? t('wz.f.protection') : t('wz.f.pvp'),
+        tp.boss || tp.zombies ? t('wz.f.events') : '', tp.skills ? t('wz.f.skills') : '', tp.quests ? t('wz.f.quests') : '', tp.kits.length ? t('wz.f.kits', { k: tp.kits.join(', ') }) : ''].filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></button>`).join('');
+  // Paso 2: tamaños con la memoria estimada
+  const sizes = [['auto', d.autoSize], ...Object.entries(d.sizes)];
+  $('#wzSizes').innerHTML = sizes.map(([k, ws]) => `<label class="wz-opt"><input type="radio" name="wzSize" value="${k}" ${k === wz.size ? 'checked' : ''}><span><b>${esc(t('wz.sz.' + k, { n: fmtNum(ws) }))}</b><small>${esc(t('wz.szHint', { gb: gbTxt(Math.round((2 + Math.pow(ws / 1000, 2) * 0.5) * 10) / 10) }))}${k !== 'auto' && ws > d.autoSize ? ' · ' + esc(t('wz.szTooBig')) : ''}</small></span></label>`).join('');
+  const lowTips = d.lowspec.tips.filter(x => x.fixable && !['worldsize', 'maxplayers'].includes(x.id));
+  $('#wzLowWrap').hidden = d.lowspec.tier === 'high' || !lowTips.length;
+  $('#wzLowHint').textContent = lowTips.map(x => t('ls.t.' + x.id + '.title')).join(' · ');
+  // Paso 3: resumen
+  if (wz.step === 3) {
+    const tp = d.templates.find(x => x.id === wz.tpl), who = $('input[name="wzWho"]:checked').value;
+    const ws = wz.size === 'auto' ? d.autoSize : d.sizes[wz.size];
+    $('#wzReview').innerHTML = [
+      [t('wz.r.template'), t('wz.t.' + tp.id)], [t('wz.r.name'), $('#wzName').value.trim() || d.hostname],
+      [t('wz.r.map'), t('wz.r.mapVal', { n: fmtNum(ws) })], [t('wz.r.who'), t(who === 'friends' ? 'wz.whoFriends' : 'wz.whoPublic') + (who === 'friends' && !d.friendsCount ? ' · ' + t('wz.r.noFriends') : '')],
+      [t('wz.r.rates'), t('wz.f.rates', { x: tp.rates })], [t('wz.r.extras'), [tp.protection ? t('wz.f.protection') : t('wz.f.pvp'), tp.boss || tp.zombies ? t('wz.f.events') : '', tp.skills ? t('wz.f.skills') : '', tp.quests ? t('wz.f.quests') : ''].filter(Boolean).join(' · ')],
+      ...(!$('#wzLowWrap').hidden && $('#wzLow').checked ? [[t('wz.r.low'), $('#wzLowHint').textContent]] : []),
+    ].map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('') + `<li class="wz-warn">${ic('alert')}<span>${esc(t('wz.r.overwrite'))}</span></li>`;
+  }
+  // Paso 4: hecho
+  if (wz.step === 4 && wz.result) {
+    const r = wz.result;
+    $('#wzDoneText').textContent = t('wz.doneText', { t: t('wz.t.' + r.template), n: fmtNum(r.size), p: r.players });
+    $('#wzNotes').innerHTML = r.notes.map(n => `<li class="${n === 'lowspec' ? 'wz-ok' : 'wz-warn'}">${ic(n === 'lowspec' ? 'check' : 'alert')}<span>${esc(t('wz.n.' + n))}</span></li>`).join('');
+    const st = wz.data.status, acts = [];
+    if (r.notes.includes('install')) acts.push(`<button type="button" class="btn btn-primary" data-goto="install">${esc(t('wz.a.install'))}</button>`);
+    else if (st === 'stopped') acts.push(`<button type="button" class="btn btn-primary" id="wzStart">${ic('play')}<span>${esc(t('wz.a.start'))}</span></button>`);
+    else if (r.notes.includes('restart') || r.notes.includes('mapWipe')) acts.push(`<button type="button" class="btn btn-primary" data-goto="${r.notes.includes('mapWipe') ? 'wipes' : 'dashboard'}">${esc(t(r.notes.includes('mapWipe') ? 'wz.a.wipe' : 'wz.a.dashboard'))}</button>`);
+    acts.push(`<button type="button" class="btn" data-goto="friends">${esc(t('wz.a.friends'))}</button>`);
+    if (r.notes.includes('needOxide')) acts.push(`<button type="button" class="btn" data-goto="install">${esc(t('wz.a.oxide'))}</button>`);
+    acts.push(`<button type="button" class="btn btn-quiet" id="wzAgain">${esc(t('wz.a.again'))}</button>`);
+    $('#wzDoneActions').innerHTML = acts.join('');
+  }
+}
+$('#wzCards').addEventListener('click', (e) => { const c = e.target.closest('[data-tpl]'); if (!c) return; wz.tpl = c.dataset.tpl; renderWizard(); });
+$('#wzSizes').addEventListener('change', (e) => { wz.size = e.target.value; });
+$('#wzPlay').onchange = loadWizard;
+$('#wzBack').onclick = () => { wz.step = Math.max(1, wz.step - 1); renderWizard(); };
+$('#wzNext').onclick = async () => {
+  if (wz.step < 3) { wz.step++; renderWizard(); return; }
+  const body = { template: wz.tpl, hostname: $('#wzName').value.trim(), who: $('input[name="wzWho"]:checked').value, size: wz.size, play: $('#wzPlay').checked, lowspec: !$('#wzLowWrap').hidden && $('#wzLow').checked };
+  $('#wzNext').disabled = true;
+  const r = await act(() => api('/wizard', { body }));
+  $('#wzNext').disabled = false;
+  if (!r) return;
+  wz.result = r; wz.data = r.view; wz.step = 4; $('#wzPromo').hidden = true;
+  renderWizard();
+};
+$('#wzDoneActions').addEventListener('click', async (e) => {
+  if (e.target.closest('#wzAgain')) { wz.step = 1; wz.result = null; renderWizard(); return; }
+  if (e.target.closest('#wzStart')) { if (await act(() => api('/server/start', { body: {} }), t('wz.started'))) go('dashboard'); }
+});
+
 // ---------- Equipo modesto: consejos de bajo consumo ----------
 const ls = { data: null };
 async function loadLowspec() {
@@ -4513,8 +4596,8 @@ $('#msRefresh').onclick = () => structLoad();
 // (los permisos siguen mandando); se guarda por usuario en este navegador.
 // ======================================================================
 const LEVELS = {
-  basic: ['dashboard', 'friends', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'quests', 'skills', 'maps', 'backups', 'install', 'wiki', 'settings'],
-  medium: ['dashboard', 'friends', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
+  basic: ['dashboard', 'wizard', 'friends', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'quests', 'skills', 'maps', 'backups', 'install', 'wiki', 'settings'],
+  medium: ['dashboard', 'wizard', 'friends', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
 };
 const levelKey = () => 'sw_level_' + (state.me?.username || '');
 const getLevel = () => { const v = store.get(levelKey()); return LEVELS[v] || v === 'pro' ? v : 'pro'; };
