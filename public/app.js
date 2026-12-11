@@ -3172,7 +3172,7 @@ function skCurve() {
 function renderSkills() {
   const d = sk.data, st = d.settings, f = $('#skForm').elements;
   f.enabled.checked = st.enabled; f.resetOnWipe.checked = st.resetOnWipe;
-  for (const k of ['maxLevel', 'baseXp', 'growth', 'pointsPerLevel', 'tierPoints', 'resetCost', 'extraScrap']) f[k].value = st[k];
+  for (const k of SK_NUMS) f[k].value = st[k];
   $('#skState').textContent = t(st.enabled ? 'pve.stOn' : 'pve.stOff'); $('#skState').className = 'tag' + (st.enabled ? ' tag--ok' : '');
   let note = '';
   if (d.framework === 'none') note = t('rt.needFw');
@@ -3180,10 +3180,12 @@ function renderSkills() {
   else if (d.bridgeInfo?.outdated) note = t('rt.bridgeOutdated', { v: d.bridgeInfo.version, b: d.bridgeInfo.bundled });
   $('#skNote').hidden = !note; $('#skNoteText').textContent = note;
   $('#skXp').innerHTML = d.xpKeys.map(k => `<label class="field field--inline"><span>${esc(t('sk.x.' + k))}</span><input type="number" min="0" step="0.5" data-xp="${k}" value="${st.xp[k]}"></label>`).join('');
-  $('#skNodes tbody').innerHTML = st.nodes.map(n => `<tr data-node="${n.id}"><td class="sk-icon"><img src="${esc(iconUrl(n.icon))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><input data-k="icon" value="${esc(n.icon || '')}" list="qsItemsHint" spellcheck="false" aria-label="${esc(t('sk.h.icon'))}"></td><td><b>${esc(t('sk.n.' + n.id))}</b><div class="field-hint">${esc(t('sk.d.' + n.id))}</div></td><td>${esc(t('sk.t.' + n.tree))}</td>
+  $('#skNodes tbody').innerHTML = st.nodes.map(n => `<tr data-node="${n.id}"><td class="sk-icon"><img src="${esc(iconUrl(n.icon))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><input data-k="icon" value="${esc(n.icon || '')}" list="qsItemsHint" spellcheck="false" aria-label="${esc(t('sk.h.icon'))}"></td><td><b>${esc(t('sk.n.' + n.id))}</b>${n.tier >= 3 ? ` <span class="tag tag--busy">★ ${esc(t('sk.ultimate'))}</span>` : ''}<div class="field-hint">${esc(t('sk.d.' + n.id))}</div></td><td>${esc(t('sk.t.' + n.tree))}</td>
     <td class="num"><input type="number" min="1" max="4" data-k="tier" value="${n.tier}"></td><td class="num"><input type="number" min="1" max="20" data-k="max" value="${n.max}"></td>
     <td class="num"><input type="number" min="0.1" max="100" step="0.1" data-k="per" value="${n.per}"></td><td class="num"><input type="number" min="1" max="10" data-k="cost" value="${n.cost}"></td>
     <td><label class="check"><input type="checkbox" data-k="on" ${n.on ? 'checked' : ''}></label></td></tr>`).join('');
+  $('#skCustom tbody').innerHTML = (st.custom || []).map(skCustomRow).join('');
+  skCustomEmpty();
   skCurve();
   const top = d.stats?.top || [];
   $('#skTop').innerHTML = top.length ? top.map(p => `<li><b>${esc(p.name)}</b> <small>${esc(t('sk.topLine', { l: p.level, s: p.spent, p: p.points }))}</small></li>`).join('') : `<li class="muted">${esc(t('sk.noTop'))}</li>`;
@@ -3191,19 +3193,52 @@ function renderSkills() {
   $('#skGive').disabled = $('#skResetPlayer').disabled = !d.players.length;
   applyPerms($('[data-section="skills"]'));
 }
+const SK_NUMS = ['maxLevel', 'baseXp', 'growth', 'pointsPerLevel', 'tierPoints', 'resetCost', 'extraScrap', 'reviveCooldown', 'reviveHealth'];
+// Mejoras propias: un nombre, un efecto de los de serie, su árbol, escalón y valores
+function skCustomRow(n) {
+  const d = sk.data, opt = (list, cur, pre) => list.map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t(pre + v))}</option>`).join('');
+  return `<tr data-custom="${esc(n.id || '')}"><td class="sk-icon"><img src="${esc(iconUrl(n.icon))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><input data-k="icon" value="${esc(n.icon || '')}" list="qsItemsHint" spellcheck="false" aria-label="${esc(t('sk.h.icon'))}"></td>
+    <td class="sk-name"><input data-k="name" maxlength="40" value="${esc(n.name || '')}" placeholder="${esc(t('sk.ph.name'))}" required><input data-k="desc" maxlength="140" value="${esc(n.desc || '')}" placeholder="${esc(t('sk.ph.desc'))}"></td>
+    <td><select data-k="effect">${opt(d.effects, n.effect, 'sk.n.')}</select></td><td><select data-k="tree">${opt(d.trees, n.tree, 'sk.t.')}</select></td>
+    <td class="num"><input type="number" min="1" max="4" data-k="tier" value="${n.tier}"></td><td class="num"><input type="number" min="1" max="20" data-k="max" value="${n.max}"></td>
+    <td class="num"><input type="number" min="0.1" max="100" step="0.1" data-k="per" value="${n.per}"></td><td class="num"><input type="number" min="1" max="10" data-k="cost" value="${n.cost}"></td>
+    <td><label class="check"><input type="checkbox" data-k="on" ${n.on !== false ? 'checked' : ''}></label></td>
+    <td><button type="button" class="btn btn-quiet btn-sm" data-del title="${esc(t('sk.del'))}" aria-label="${esc(t('sk.del'))}"><svg class="i"><use href="#i-trash"/></svg></button></td></tr>`;
+}
+function skCustomEmpty() { $('#skCustomEmpty').hidden = !!$('#skCustom tbody').children.length; }
 ['baseXp', 'growth', 'maxLevel'].forEach(k => $('#skForm').elements[k].addEventListener('input', skCurve));
-$('#skNodes').addEventListener('change', (e) => {
+['#skNodes', '#skCustom'].forEach(sel => $(sel).addEventListener('change', (e) => {
   if (e.target.dataset.k !== 'icon') return;
   const img = e.target.parentElement.querySelector('img');
   img.style.visibility = ''; img.src = iconUrl(e.target.value.trim());
+}));
+$('#skCustom').addEventListener('change', (e) => {
+  // Al elegir otro efecto se proponen sus valores de serie
+  if (e.target.dataset.k !== 'effect') return;
+  const base = sk.data.settings.nodes.find(n => n.id === e.target.value), tr = e.target.closest('tr');
+  if (!base) return;
+  for (const k of ['tier', 'max', 'per', 'cost']) tr.querySelector(`[data-k="${k}"]`).value = base[k];
+  tr.querySelector('[data-k="tree"]').value = base.tree;
 });
+$('#skCustom').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  b.closest('tr').remove(); skCustomEmpty();
+});
+$('#skCustomAdd').onclick = () => {
+  if (!sk.data) return;
+  const base = sk.data.settings.nodes[0];
+  $('#skCustom tbody').insertAdjacentHTML('beforeend', skCustomRow({ effect: base.id, tree: base.tree, tier: base.tier, max: base.max, per: base.per, cost: base.cost, icon: base.icon, on: true }));
+  skCustomEmpty();
+  $('#skCustom tbody tr:last-child [data-k="name"]').focus();
+};
 $('#skForm').onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target.elements, xp = {}, nodes = {};
   $$('#skXp [data-xp]').forEach(i => { xp[i.dataset.xp] = +i.value; });
   $$('#skNodes [data-node]').forEach(tr => { const g = (k) => tr.querySelector(`[data-k="${k}"]`); nodes[tr.dataset.node] = { on: g('on').checked, tier: +g('tier').value, max: +g('max').value, per: +g('per').value, cost: +g('cost').value, icon: g('icon').value.trim() }; });
-  const body = { enabled: f.enabled.checked, resetOnWipe: f.resetOnWipe.checked, xp, nodes };
-  for (const k of ['maxLevel', 'baseXp', 'growth', 'pointsPerLevel', 'tierPoints', 'resetCost', 'extraScrap']) body[k] = +f[k].value;
+  const custom = $$('#skCustom [data-custom]').map(tr => { const g = (k) => tr.querySelector(`[data-k="${k}"]`); return { id: tr.dataset.custom || undefined, name: g('name').value.trim(), desc: g('desc').value.trim(), effect: g('effect').value, tree: g('tree').value, tier: +g('tier').value, max: +g('max').value, per: +g('per').value, cost: +g('cost').value, icon: g('icon').value.trim(), on: g('on').checked }; });
+  const body = { enabled: f.enabled.checked, resetOnWipe: f.resetOnWipe.checked, xp, nodes, custom };
+  for (const k of SK_NUMS) body[k] = +f[k].value;
   const r = await act(() => api('/skills', { method: 'PUT', body }));
   if (r) { sk.data = r; toast(t(r.applied ? 'pve.savedLive' : 'pve.savedLater')); renderSkills(); }
 };

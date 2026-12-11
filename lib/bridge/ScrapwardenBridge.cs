@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.15.1")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.16.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -2689,7 +2689,7 @@ namespace Oxide.Plugins
 
         #region Habilidades: experiencia, niveles y árboles de mejoras
 
-        private class SkNode { public string id; public string tree; public int tier = 1; public int max = 5; public float per = 5f; public int cost = 1; public bool on = true; public string icon = ""; }
+        private class SkNode { public string id; public string tree; public int tier = 1; public int max = 5; public float per = 5f; public int cost = 1; public bool on = true; public string icon = ""; public string effect = ""; public string name = ""; public string desc = ""; }
         private class SkXpCfg
         {
             public float gatherPer100 = 1f, craft = 2f, npc = 10f, zombie = 6f, animal = 6f, boss = 150f, heli = 300f, bradley = 300f, crate = 3f, barrel = 1f, questPerPoint = 2f;
@@ -2704,6 +2704,8 @@ namespace Oxide.Plugins
             public int resetCost = 100;         // chatarra para reiniciar los puntos
             public bool resetOnWipe = true;
             public int extraScrap = 10;         // chatarra extra que da «Ojo para la chatarra»
+            public int reviveCooldown = 15;     // minutos entre dos «Segunda oportunidad»
+            public float reviveHealth = 30f;    // vida con la que te levantas
             public SkXpCfg xp = new SkXpCfg();
             public List<SkNode> nodes = new List<SkNode>();
             public Dictionary<string, string> msg = new Dictionary<string, string>();
@@ -2718,8 +2720,16 @@ namespace Oxide.Plugins
             { "wood", "hatchet" }, { "ore", "pickaxe" }, { "double", "jackhammer" }, { "speed", "workbench2" }, { "refund", "box.repair.bench" },
             { "dmg", "rifle.ak" }, { "armor", "metal.plate.torso" }, { "bleed", "bandage" }, { "food", "apple" }, { "rad", "hazmatsuit" }, { "fall", "parachute" },
             { "scrap", "scrap" }, { "skin", "knife.bone" },
+            { "smelt", "furnace" }, { "instant", "workbench3" }, { "lifesteal", "blood" }, { "regen", "largemedkit" }, { "revive", "syringe.medical" }, { "jackpot", "supply.signal" },
         };
-        private string SkIcon(SkNode n) { string d; return !string.IsNullOrEmpty(n.icon) ? n.icon : SkNodeIcons.TryGetValue(n.id, out d) ? d : "scrap"; }
+        private static string Eff(SkNode n) { return string.IsNullOrEmpty(n.effect) ? n.id : n.effect; }
+        private string SkName(SkNode n) { return !string.IsNullOrEmpty(n.name) ? n.name : KM("n_" + n.id); }
+        private string SkDesc(SkNode n, int r)
+        {
+            var b = n.per * Math.Min(r, n.max);
+            return !string.IsNullOrEmpty(n.desc) ? n.desc.Replace("{0}", n.per.ToString()).Replace("{1}", b.ToString()) : KM("d_" + Eff(n), n.per, b);
+        }
+        private string SkIcon(SkNode n) { string d; return !string.IsNullOrEmpty(n.icon) ? n.icon : SkNodeIcons.TryGetValue(Eff(n), out d) ? d : "scrap"; }
 
         // Icono de un objeto de Rust (el mismo que en el inventario); si no existe, no se dibuja nada
         private static void UiIcon(CuiElementContainer c, string parent, string shortname, float x0, float y0, float x1, float y1, string tint = "1 1 1 1")
@@ -2737,6 +2747,11 @@ namespace Oxide.Plugins
                 new SkNode { id = "dmg", tree = "combat", per = 4 }, new SkNode { id = "armor", tree = "combat", per = 3 }, new SkNode { id = "bleed", tree = "combat", tier = 2, max = 3, per = 15 },
                 new SkNode { id = "food", tree = "survival", per = 2 }, new SkNode { id = "rad", tree = "survival", per = 8 }, new SkNode { id = "fall", tree = "survival", tier = 2, per = 10 },
                 new SkNode { id = "scrap", tree = "loot", per = 4 }, new SkNode { id = "skin", tree = "loot", per = 6 },
+                new SkNode { id = "regen", tree = "survival", tier = 2, max = 3, per = 1 },
+                // Definitivas (escalón 3)
+                new SkNode { id = "smelt", tree = "gather", tier = 3, max = 1, per = 100, cost = 3 }, new SkNode { id = "instant", tree = "craft", tier = 3, max = 1, per = 25, cost = 3 },
+                new SkNode { id = "lifesteal", tree = "combat", tier = 3, max = 1, per = 10, cost = 3 }, new SkNode { id = "revive", tree = "survival", tier = 3, max = 1, per = 100, cost = 3 },
+                new SkNode { id = "jackpot", tree = "loot", tier = 3, max = 1, per = 15, cost = 3 },
             };
         }
 
@@ -2766,6 +2781,7 @@ namespace Oxide.Plugins
             if (_skd.players == null) _skd.players = new Dictionary<ulong, SkPlayer>();
             timer.Every(1f, SkCraftTick);
             timer.Every(60f, SkMinuteTick);
+            timer.Every(5f, SkRegenTick);
         }
         private static void FixSkills(SkillsConfig c)
         {
@@ -2783,14 +2799,15 @@ namespace Oxide.Plugins
             return sp;
         }
         private SkNode SkFind(string id) { return _sk.nodes.FirstOrDefault(n => n.id == id && n.on); }
-        // Valor total de una mejora para un jugador (porcentaje)
-        private float Sk(BasePlayer p, string id)
+        // Valor total de un efecto para un jugador: suma todas las mejoras (de serie o creadas en el panel) que lo dan
+        private float Sk(BasePlayer p, string effect)
         {
             if (!_sk.enabled || p == null) return 0f;
-            SkPlayer sp; int r;
-            if (!_skd.players.TryGetValue(p.userID, out sp) || !sp.ranks.TryGetValue(id, out r) || r <= 0) return 0f;
-            var n = SkFind(id);
-            return n == null ? 0f : n.per * Math.Min(r, n.max);
+            SkPlayer sp;
+            if (!_skd.players.TryGetValue(p.userID, out sp) || sp.ranks.Count == 0) return 0f;
+            float total = 0f; int r;
+            foreach (var n in _sk.nodes) if (n.on && Eff(n) == effect && sp.ranks.TryGetValue(n.id, out r) && r > 0) total += n.per * Math.Min(r, n.max);
+            return total;
         }
         private float XpFor(int level) { return _sk.baseXp * (float)Math.Pow(Math.Max(1.01f, _sk.growth), Math.Max(0, level)); }
 
@@ -2809,6 +2826,7 @@ namespace Oxide.Plugins
         }
 
         // ---- Efectos ----
+        private static readonly Dictionary<string, string> SmeltTo = new Dictionary<string, string> { { "metal.ore", "metal.fragments" }, { "sulfur.ore", "sulfur" }, { "hq.metal.ore", "metal.refined" } };
         private static readonly HashSet<string> OreNames = new HashSet<string> { "stones", "metal.ore", "sulfur.ore", "hq.metal.ore" };
         private void SkGather(BasePlayer p, ResourceDispenser d, Item item)
         {
@@ -2822,6 +2840,9 @@ namespace Oxide.Plugins
             var dbl = Sk(p, "double");
             if (dbl > 0 && !flesh && UnityEngine.Random.value * 100f < dbl) item.amount *= 2;
             SkXp(p, item.amount * _sk.xp.gatherPer100 / 100f, null);
+            // Definitiva «Fundidor»: las menas salen ya fundidas
+            string to; var smelt = Sk(p, "smelt");
+            if (smelt > 0 && SmeltTo.TryGetValue(sn, out to) && UnityEngine.Random.value * 100f < smelt) { var def = ItemManager.FindItemDefinition(to); if (def != null) item.info = def; }
         }
 
         private void SkTakeDamage(BaseCombatEntity entity, HitInfo info)
@@ -2834,6 +2855,13 @@ namespace Oxide.Plugins
             {
                 var dmg = Sk(attacker, "dmg");
                 if (dmg > 0) info.damageTypes.ScaleAll(1f + dmg / 100f);
+                // Definitiva «Vampiro»: parte del daño hecho te cura
+                var ls = Sk(attacker, "lifesteal");
+                if (ls > 0 && !attacker.IsDead() && !attacker.IsWounded())
+                {
+                    var heal = info.damageTypes.Total() * Mathf.Clamp(ls, 0, 50) / 100f;
+                    if (heal > 0.1f) attacker.Heal(Mathf.Min(heal, 25f));
+                }
             }
             if (victim == null || !IsRealPlayer(victim)) return;
             // Daño recibido de lo que no es un jugador
@@ -2853,8 +2881,8 @@ namespace Oxide.Plugins
             if (!_sk.enabled) return;
             foreach (var p in BasePlayer.activePlayerList)
             {
-                var sp = Sk(p, "speed");
-                if (sp <= 0) continue;
+                var sp = Sk(p, "speed"); var inst = Sk(p, "instant");
+                if (sp <= 0 && inst <= 0) continue;
                 var q = p.inventory?.crafting?.queue;
                 if (q == null || q.Count == 0) continue;
                 var task = q.First.Value;
@@ -2864,7 +2892,9 @@ namespace Oxide.Plugins
                 if (_skCraftSeen.TryGetValue(p.userID, out seen) && seen == key) continue;
                 _skCraftSeen[p.userID] = key;
                 var left = task.endTime - Time.realtimeSinceStartup;
-                if (left > 0.2f) task.endTime = Time.realtimeSinceStartup + left * (1f - Mathf.Clamp(sp, 0, 90) / 100f);
+                // Definitiva «Maestro artesano»: a veces la pieza sale al instante
+                if (inst > 0 && left > 0.2f && UnityEngine.Random.value * 100f < inst) { task.endTime = Time.realtimeSinceStartup + 0.1f; continue; }
+                if (sp > 0 && left > 0.2f) task.endTime = Time.realtimeSinceStartup + left * (1f - Mathf.Clamp(sp, 0, 90) / 100f);
             }
         }
 
@@ -2883,10 +2913,21 @@ namespace Oxide.Plugins
         private void SkLooted(BasePlayer p, LootContainer lc)
         {
             SkXp(p, _sk.xp.crate, null);
-            var chance = Sk(p, "scrap");
-            if (chance <= 0 || lc.inventory == null || !_skBoosted.Add(lc.net.ID.Value)) return;
+            if (lc.inventory == null || lc.net == null) return;
+            var chance = Sk(p, "scrap"); var jp = Sk(p, "jackpot");
+            if ((chance <= 0 && jp <= 0) || !_skBoosted.Add(lc.net.ID.Value)) return;
             if (_skBoosted.Count > 20000) _skBoosted.Clear();
-            if (UnityEngine.Random.value * 100f >= chance) return;
+            // Definitiva «Premio gordo»: se duplica lo que hay en la caja
+            if (jp > 0 && UnityEngine.Random.value * 100f < jp)
+            {
+                foreach (var it in lc.inventory.itemList.ToList())
+                {
+                    var copy = ItemManager.Create(it.info, it.amount, it.skin);
+                    if (copy != null && !copy.MoveToContainer(lc.inventory)) p.GiveItem(copy);
+                }
+                p.ChatMessage(KM("sk_jackpot"));
+            }
+            if (chance <= 0 || UnityEngine.Random.value * 100f >= chance) return;
             var scrap = ItemManager.CreateByName("scrap", Math.Max(1, _sk.extraScrap));
             if (scrap != null && !scrap.MoveToContainer(lc.inventory)) scrap.Remove();
         }
@@ -2902,6 +2943,56 @@ namespace Oxide.Plugins
                 p.metabolism.calories.Add(f); p.metabolism.hydration.Add(f);
             }
             if (_skDirty) SaveSkillsData();
+        }
+
+        // Cada 5 s: «Regeneración» cura un poco
+        private void SkRegenTick()
+        {
+            if (!_sk.enabled) return;
+            foreach (var p in BasePlayer.activePlayerList)
+            {
+                var r = Sk(p, "regen");
+                if (r <= 0 || p.IsDead() || p.IsWounded() || p.health >= p.MaxHealth()) continue;
+                p.Heal(r);
+            }
+        }
+
+        // Definitiva «Segunda oportunidad»: al caer herido te levantas solo, con un tiempo de espera
+        private readonly Dictionary<ulong, float> _skReviveAt = new Dictionary<ulong, float>();
+        private void OnPlayerWound(BasePlayer p, HitInfo info)
+        {
+            if (!_sk.enabled || p == null || !IsRealPlayer(p)) return;
+            var ch = Sk(p, "revive"); if (ch <= 0) return;
+            var now = Time.realtimeSinceStartup; float next;
+            if (_skReviveAt.TryGetValue(p.userID, out next) && now < next) { p.ChatMessage(KM("sk_revive_wait", Mathf.CeilToInt((next - now) / 60f))); return; }
+            if (UnityEngine.Random.value * 100f >= ch) return;
+            _skReviveAt[p.userID] = now + Math.Max(1, _sk.reviveCooldown) * 60f;
+            timer.Once(4f, () =>
+            {
+                if (p == null || p.IsDead() || !p.IsWounded()) return;
+                p.StopWounded();
+                p.health = Mathf.Max(p.health, Mathf.Clamp(_sk.reviveHealth, 5f, 100f));
+                p.ChatMessage(KM("sk_revived", _sk.reviveCooldown));
+            });
+        }
+
+        // Al cambiar la configuración: se devuelven los puntos de mejoras borradas o con menos niveles
+        private void SkRefundChanged(SkillsConfig old, SkillsConfig neu)
+        {
+            if (old?.nodes == null) return;
+            foreach (var sp in _skd.players.Values)
+            {
+                if (sp.ranks == null) continue;
+                foreach (var id in sp.ranks.Keys.ToList())
+                {
+                    var o = old.nodes.FirstOrDefault(x => x.id == id); if (o == null) continue;
+                    var n = neu.nodes.FirstOrDefault(x => x.id == id);
+                    var r = sp.ranks[id]; var keep = n == null ? 0 : Math.Min(r, n.max);
+                    if (keep == r) continue;
+                    sp.points += (r - keep) * Math.Max(1, o.cost); _skDirty = true;
+                    if (keep == 0) sp.ranks.Remove(id); else sp.ranks[id] = keep;
+                }
+            }
         }
 
         // ---- Acciones ----
@@ -2961,16 +3052,17 @@ namespace Oxide.Plugins
                 string ti; if (SkTreeIcons.TryGetValue(t, out ti)) UiIcon(c, "swk.win", ti, 0.036f + i * 0.19f, 0.815f, 0.062f + i * 0.19f, 0.86f);
             }
             var nodes = _sk.nodes.Where(n => n.tree == tree && n.on).OrderBy(n => n.tier).ToList();
-            for (var i = 0; i < nodes.Count && i < 6; i++)
+            var rows = Math.Min(nodes.Count, 8); float step = rows > 6 ? 0.68f / rows : 0.115f;
+            for (var i = 0; i < rows; i++)
             {
                 var n = nodes[i]; int r; sp.ranks.TryGetValue(n.id, out r);
                 var unlocked = Unlocked(sp, n);
-                float y1 = 0.78f - i * 0.115f, y0 = y1 - 0.1f;
+                float y1 = 0.78f - i * step, y0 = y1 - step * 0.87f;
                 UiBox(c, "swk.win", "swk.n" + i, unlocked ? CRow : "0.11 0.12 0.14 1", 0.03f, y0, 0.97f, y1);
                 UiBox(c, "swk.n" + i, "swk.ni" + i, r > 0 ? "0.22 0.33 0.32 1" : CPanel, 0.008f, 0.1f, 0.068f, 0.9f);
                 UiIcon(c, "swk.ni" + i, SkIcon(n), 0.08f, 0.08f, 0.92f, 0.92f, unlocked ? "1 1 1 1" : "1 1 1 0.35");
-                UiText(c, "swk.n" + i, "<b>" + KM("n_" + n.id) + "</b>  <size=11><color=#9aa4ad>" + KM("ui_tier", n.tier) + "</color></size>", 14, unlocked ? CText : CMuted, TextAnchor.UpperLeft, 0.085f, 0.45f, 0.66f, 0.95f);
-                UiText(c, "swk.n" + i, KM("d_" + n.id, n.per, n.per * Math.Min(r, n.max)), 11, CMuted, TextAnchor.LowerLeft, 0.085f, 0.06f, 0.7f, 0.5f);
+                UiText(c, "swk.n" + i, "<b>" + SkName(n) + "</b>  <size=11><color=#9aa4ad>" + KM("ui_tier", n.tier) + "</color>" + (n.tier >= 3 ? "  <color=#e0a83a>★ " + KM("ui_ultimate") + "</color>" : "") + "</size>", 14, unlocked ? CText : CMuted, TextAnchor.UpperLeft, 0.085f, 0.45f, 0.66f, 0.95f);
+                UiText(c, "swk.n" + i, SkDesc(n, r), 11, CMuted, TextAnchor.LowerLeft, 0.085f, 0.06f, 0.7f, 0.5f);
                 UiText(c, "swk.n" + i, r + " / " + n.max, 13, "0.88 0.66 0.23 1", TextAnchor.MiddleCenter, 0.68f, 0f, 0.79f, 1f);
                 if (r < n.max) UiBtn(c, "swk.n" + i, unlocked ? KM("ui_upgrade", n.cost) : KM("ui_locked"), "swk.ui up " + n.id, unlocked && sp.points >= n.cost ? CPatina : CSteel, 0.8f, 0.18f, 0.98f, 0.82f);
             }
@@ -3031,6 +3123,7 @@ namespace Oxide.Plugins
                 try { c = JsonConvert.DeserializeObject<SkillsConfig>(FromB64(a)); } catch { c = null; }
                 if (c == null) { arg.ReplyWith(Reply(new { error = "bad_skills" })); return; }
                 FixSkills(c);
+                SkRefundChanged(_sk, c);
                 _sk = c;
                 Interface.Oxide.DataFileSystem.WriteObject(SkillsFile, _sk);
             }
