@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.16.0")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.16.1")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -619,12 +619,13 @@ namespace Oxide.Plugins
         #endregion
         #region Herramientas de staff en el juego (/staff)
 
-        // Dos niveles por permiso: scrapwarden.mod (moderador) y scrapwarden.admin (todo). El panel los concede y
+        // Dos niveles por permiso: scrapwardenbridge.mod (moderador) y scrapwardenbridge.admin (todo). El panel los concede y
         // envía por RCON los tickets, las advertencias y los textos en el idioma elegido. Las sanciones las
         // ejecuta el panel (quedan en la ficha del jugador y en el registro de actividad).
-        private const string PermMod = "scrapwarden.mod";
-        private const string PermAdmin = "scrapwarden.admin";
-        private const string PermSkipQueue = "scrapwarden.skipqueue";
+        // Oxide exige que los permisos empiecen por el nombre del plugin
+        private const string PermMod = "scrapwardenbridge.mod";
+        private const string PermAdmin = "scrapwardenbridge.admin";
+        private const string PermSkipQueue = "scrapwardenbridge.skipqueue";
         private const string UiRoot = "oxs.root";
         private const int PageSize = 12;
 
@@ -671,9 +672,26 @@ namespace Oxide.Plugins
             permission.RegisterPermission(PermMod, this);
             permission.RegisterPermission(PermAdmin, this);
             permission.RegisterPermission(PermSkipQueue, this);
+            MigratePerm("scrapwarden.mod", PermMod); MigratePerm("scrapwarden.admin", PermAdmin); MigratePerm("scrapwarden.skipqueue", PermSkipQueue);
         }
 
-        // Prioridad en la cola: quien tenga scrapwarden.skipqueue (por ejemplo el grupo VIP) entra sin esperar.
+        // Pasa a los nombres nuevos los permisos que se dieron con los antiguos (scrapwarden.*) y quita los antiguos
+        private void MigratePerm(string old, string neu)
+        {
+            try
+            {
+                foreach (var g in permission.GetPermissionGroups(old) ?? new string[0]) { permission.GrantGroupPermission(g, neu, this); permission.RevokeGroupPermission(g, old); }
+                foreach (var u in permission.GetPermissionUsers(old) ?? new string[0])
+                {
+                    var id = u.Split('(')[0].Trim();
+                    if (id.Length == 0) continue;
+                    permission.GrantUserPermission(id, neu, this); permission.RevokeUserPermission(id, old);
+                }
+            }
+            catch (Exception e) { PrintWarning("Migración de permisos: " + e.Message); }
+        }
+
+        // Prioridad en la cola: quien tenga scrapwardenbridge.skipqueue (por ejemplo el grupo VIP) entra sin esperar.
         // No cambia el juego, así que vale también para servidores tipo vanilla.
         private object CanBypassQueue(Network.Connection connection)
         {

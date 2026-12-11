@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bridge 1.16.1: permissions renamed to `scrapwardenbridge.mod`, `.admin` and `.skipqueue` (Oxide requires the plugin name as prefix; removes the "Missing plugin name prefix" warning). Grants made with the old names are moved over automatically.
+
 - **Skills** (new section, ScrapwardenBridge 1.15.0): experience from gathering, crafting, kills, looting and quests; levels with a configurable curve; skill points spent with `/skills` in five trees (gathering, crafting, combat, survival, looting) with tier-2 upgrades; reset for scrap; optional reset on wipe; per-action XP, upgrade values and a level ranking in the panel. Damage upgrades only apply against NPCs, animals and bosses. Each tree and upgrade shows a Rust item icon in game (editable per upgrade in the panel).
 - "Create my game" wizard: 3 steps with four templates (Vanilla, x2 with friends, Relaxed PvE, Creative and testing). Sets rates, PvE protection, server features and kits, events, skills, quests, private or public access and a map size that fits this PC, applies low-usage settings on modest PCs and ends with what's missing and a start button. Shown on the dashboard until used.
 - Performance → Modest PC and low usage: checks RAM, CPU and disk, estimates the memory your map needs (optionally counting the Rust client on the same PC) and applies low-usage settings in one click: smaller map, fewer slots, server FPS limit, standard tick rate, less frequent saves, high priority.
