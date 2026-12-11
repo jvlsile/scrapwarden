@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-beta.7
 
 - **Fix:** ScrapwardenBridge did not compile on current Rust builds (`cannot convert from 'Facepunch.StringView' to 'string'`): console arguments are now `StringView`. Bridge 1.8.2 is checked against the real Rust and Oxide assemblies.
 
