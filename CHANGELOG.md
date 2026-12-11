@@ -5,6 +5,9 @@
 - **Live demo** on the website (`/demo/`): the real panel with sample data from a simulated Rust server, so anyone can try it without installing. Nothing is saved.
 - The demo includes the **public server page** (Public page → open, or `demo/server.html`) and a connected **Tebex store** with sample purchases.
 - Ticket report counts use proper singular and plural ("1 report · 1 player").
+- **Update only when there is a new version:** with "Update on restart" on, the panel compares the installed Rust build with the latest one on your branch and skips SteamCMD when it is already up to date (saves 1–3 minutes per restart). If it cannot check, it updates as before.
+- **Fast boot (experimental)** in Performance: loads game files in parallel (`global.asyncwarmup`, `warmupconcurrency`, `preloadconcurrency`). Boots made with it are marked ⚡ in the history so you can compare.
+- Boot timer: the update (or the update check) now shows as the first phase, and the **slowest plugins** are listed, including Oxide (from its `Calling … took … ms` warnings), not only Carbon.
 
 ## 1.0.0-beta.5
 

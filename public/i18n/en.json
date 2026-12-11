@@ -2464,7 +2464,25 @@
     "tk.repN_one": "1 report",
     "tk.repN_other": "{n} reports",
     "tk.repBy_one": "1 player",
-    "tk.repBy_other": "{n} players"
+    "tk.repBy_other": "{n} players",
+    "pf.slowTitle": "Slowest plugins in this boot",
+    "pf.fastBoot": "Fast boot (experimental)",
+    "pf.fastBootHint": "Loads game files in parallel with more threads. Applies on the next boot; compare the time in “Previous boots” (⚡).",
+    "pf.fastBootOn": "Fast boot enabled for the next boot",
+    "pf.fastBootOff": "Fast boot disabled",
+    "pf.fastOn": "Fast boot",
+    "pf.updSkipped": "No update: already on the latest version (checked in {t})",
+    "pf.updDone": "Updated with SteamCMD ({t})",
+    "pf.ph.update": "Update the server",
+    "pf.ph.updatecheck": "Check for updates",
+    "pf.tip.update.title": "The update took {s} s",
+    "pf.tip.update.body": "It only downloads when Facepunch publishes a new version. If it takes long, check your connection and make sure the antivirus isn't scanning the <code>server</code> folder.",
+    "pf.tip.slowplugins.title": "Slow plugins: {list}",
+    "pf.tip.slowplugins.body": "These plugins add the most time to the boot. Update them from Plugins or look for lighter alternatives if you don't need them.",
+    "pf.tip.fastboot.title": "Loading game files took {s} s",
+    "pf.tip.fastboot.body": "Try enabling “Fast boot” (below) and compare the next boot in the history.",
+    "log.update_skipped": "Update skipped: the server is already on the latest version (build {build})",
+    "log.update_new_build": "A new server version is available (build {from} → {to}): updating"
   },
   "wiki": [
     {
@@ -2507,7 +2525,7 @@
       "id": "perf",
       "title": "Performance and startup",
       "goto": "perf",
-      "html": "<p>The <b>Performance</b> section measures how long the server takes to start and watches it once running.</p><p><b>Last startup:</b> total time until ready and a bar with each phase detected in the server log: starting the process, loading game files, map and world, uploading the map to Facepunch, and Oxide/Carbon with plugins. While it starts, the bar moves live.</p><p><b>How to speed it up:</b> tips based on what was seen in that startup. The most important:</p><ul><li><b>Antivirus:</b> add an exclusion for the panel’s <code>server</code> folder. On Windows this usually saves the most time.</li><li><b>Map upload failed</b> (<code>[Rust.MapCache] Failed to upload map file</code>): allow <code>RustDedicated.exe</code> out to the Internet in the firewall and antivirus.</li><li><b>Disk:</b> an SSD loads Rust several times faster than a spinning drive.</li><li><b>RAM:</b> Rust needs about 8–12 GB free.</li><li><b>Generated map:</b> only slow the first time after a wipe; afterwards it loads from disk.</li><li><b>Plugins:</b> remove unused ones and fix those that fail to compile.</li></ul><p><b>High priority:</b> makes the system favour the Rust server. On Linux it needs administrator rights; otherwise the panel applies “above normal”.</p><p><b>Performance alerts:</b> notify the panel and Discord if FPS stay below a threshold for several minutes, if server RAM exceeds a share of the machine, or if the server freezes (process alive but not responding). You can have it restart automatically when it freezes or when FPS stay low.</p>"
+      "html": "<p>The <b>Performance</b> section measures how long the server takes to start and watches it once running.</p><p><b>Last startup:</b> total time until ready and a bar with each phase detected in the server log: starting the process, loading game files, map and world, uploading the map to Facepunch, and Oxide/Carbon with plugins. While it starts, the bar moves live.</p><p><b>How to speed it up:</b> tips based on what was seen in that startup. The most important:</p><ul><li><b>Antivirus:</b> add an exclusion for the panel’s <code>server</code> folder. On Windows this usually saves the most time.</li><li><b>Map upload failed</b> (<code>[Rust.MapCache] Failed to upload map file</code>): allow <code>RustDedicated.exe</code> out to the Internet in the firewall and antivirus.</li><li><b>Disk:</b> an SSD loads Rust several times faster than a spinning drive.</li><li><b>RAM:</b> Rust needs about 8–12 GB free.</li><li><b>Generated map:</b> only slow the first time after a wipe; afterwards it loads from disk.</li><li><b>Plugins:</b> remove unused ones and fix those that fail to compile.</li></ul><p><b>Slow plugins:</b> lists the plugins that add the most time to the boot (load time on Carbon and Oxide <code>Calling … took … ms</code> warnings).</p><p><b>Fast boot (experimental):</b> adds <code>+global.asyncwarmup true +global.warmupconcurrency 64 +global.preloadconcurrency 128</code> to load game files in parallel. Enable it, restart and compare the duration in “Previous boots” (marked ⚡); if it does not help or causes problems, turn it off.</p><p><b>Update only when there is a new version:</b> with “Update on restart” enabled, the panel compares the installed build with the latest one published on your branch (public query to <code>api.steamcmd.net</code>) and only runs SteamCMD when there is a new one. If it cannot check, it updates as usual. The check or update time shows as the first boot phase.</p><p><b>High priority:</b> makes the system favour the Rust server. On Linux it needs administrator rights; otherwise the panel applies “above normal”.</p><p><b>Performance alerts:</b> notify the panel and Discord if FPS stay below a threshold for several minutes, if server RAM exceeds a share of the machine, or if the server freezes (process alive but not responding). You can have it restart automatically when it freezes or when FPS stay low.</p>"
     },
     {
       "id": "map",

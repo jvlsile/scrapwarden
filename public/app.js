@@ -1666,7 +1666,7 @@ addEventListener('resize', () => { clearTimeout(stResize); stResize = setTimeout
 // ======================================================================
 // Rendimiento: diagnóstico del arranque y alertas
 // ======================================================================
-const PHASE_COLOR = { process: '#4E86D0', assets: '#C98418', world: '#2FA98F', mapupload: '#C2553F', plugins: '#A070D0' }; // validada para fondo oscuro
+const PHASE_COLOR = { update: '#5F9EA0', updatecheck: '#5F9EA0', process: '#4E86D0', assets: '#C98418', world: '#2FA98F', mapupload: '#C2553F', plugins: '#A070D0' }; // validada para fondo oscuro
 const pf = { data: null, timer: null };
 const fmtSecs = (ms) => { const s = Math.round(ms / 1000), m = Math.floor(s / 60); return m ? `${m}:${String(s % 60).padStart(2, '0')}` : t('pf.sec', { n: s }); };
 async function loadPerf() {
@@ -1692,17 +1692,23 @@ function renderPerf() {
     `<span class="pf-fact">${esc(t(b.generated ? 'pf.mapGenerated' : 'pf.mapLoaded', { size: b.worldsize }))}</span>`,
     b.framework !== 'none' ? `<span class="pf-fact">${esc(t('pf.pluginsN', { n: b.plugins }))}${b.pluginErrors ? ` · <b>${esc(t('pf.errorsN', { n: b.pluginErrors }))}</b>` : ''}</span>` : '',
     `<span class="pf-fact">${esc(t(b.mapUploadFailed ? 'pf.uploadFail' : b.mapUploaded ? 'pf.uploadOk' : 'pf.uploadNone', { n: b.mapUploadFailed }))}</span>`,
+    b.update ? `<span class="pf-fact">${esc(t(b.update.skipped ? 'pf.updSkipped' : 'pf.updDone', { t: fmtSecs(b.update.ms) }))}</span>` : '',
+    b.fastBoot ? `<span class="pf-fact">${esc(t('pf.fastOn'))}</span>` : '',
     b.freeRamMB ? `<span class="pf-fact">${esc(t('pf.freeRam', { gb: (b.freeRamMB / 1024).toFixed(1).replace('.', ',') }))}</span>` : '',
   ].join('');
   const phases = b?.phases || [], total = phases.reduce((a, p) => a + p.ms, 0) || 1;
   $('#pfBar').innerHTML = phases.map((p, i) => `<i class="${live && i === phases.length - 1 ? 'is-live' : ''}" style="flex:${p.ms / total};background:${PHASE_COLOR[p.name] || '#7E8A95'}" title="${esc(t('pf.ph.' + p.name))}: ${esc(fmtSecs(p.ms))}"></i>`).join('');
   $('#pfBar').setAttribute('aria-label', phases.map(p => `${t('pf.ph.' + p.name)} ${fmtSecs(p.ms)}`).join(', '));
   $('#pfPhases').innerHTML = phases.length ? phases.map(p => `<li><i style="background:${PHASE_COLOR[p.name] || '#7E8A95'}"></i>${esc(t('pf.ph.' + p.name))} <b>${esc(fmtSecs(p.ms))}</b></li>`).join('') : `<li>${esc(t('pf.noPhases'))}</li>`;
+  const slow = b?.slowPlugins || [];
+  $('#pfSlowWrap').hidden = !slow.length;
+  $('#pfSlow').innerHTML = slow.map(x => `<li>${esc(x.name)} <b>${esc(fmtSecs(x.ms))}</b></li>`).join('');
   const tips = b?.advice || [];
   const icon = { high: 'alert', medium: 'alert', low: 'check' };
   $('#pfTips').innerHTML = tips.length ? tips.map(a => `<li class="sev-${a.sev}">${ic(icon[a.sev])}<div><b>${esc(t('pf.tip.' + a.code + '.title', a.p))}</b><p>${t('pf.tip.' + a.code + '.body', Object.fromEntries(Object.entries(a.p).map(([k, x]) => [k, esc(String(x))])))}</p></div></li>`).join('')
     : `<li><span></span><p class="empty">${esc(t(b ? 'pf.noTips' : 'pf.noBoot'))}</p></li>`;
   $('#pfPriority').checked = d.highPriority;
+  $('#pfFastBoot').checked = d.fastBoot;
   const s = d.sys;
   $('#pfSys').innerHTML = [
     [t('pf.sysRam'), t('pf.sysRamVal', { free: String(s.freeRamGB).replace('.', ','), total: String(s.totalRamGB).replace('.', ',') })],
@@ -1710,7 +1716,7 @@ function renderPerf() {
     [t('pf.sysOs'), s.platform === 'win32' ? 'Windows' : s.platform === 'linux' ? 'Linux' : s.platform],
     [t('pf.sysMap'), String(d.server.worldsize)],
   ].map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('');
-  $('#pfHist tbody').innerHTML = d.boots.length ? d.boots.map(x => `<tr><td>${esc(dt(x.t))}</td><td class="num">${esc(fmtSecs(x.total))}</td><td>${esc(t(x.generated ? 'pf.h.generated' : 'pf.h.loaded'))}</td><td class="num">${x.framework === 'none' ? '—' : fmtNum(x.plugins)}</td><td class="num">${x.advice.filter(a => a.code !== 'priority').length}</td><td>${x.ok ? `<span class="tag tag--ok">${esc(t('pf.h.ok'))}</span>` : `<span class="tag">${esc(t('pf.h.stopped'))}</span>`}</td></tr>`).join('') : `<tr><td colspan="6" class="empty">${esc(t('pf.noBoot'))}</td></tr>`;
+  $('#pfHist tbody').innerHTML = d.boots.length ? d.boots.map(x => `<tr><td>${esc(dt(x.t))}</td><td class="num">${x.fastBoot ? `<span class="tag" title="${esc(t('pf.fastOn'))}">⚡</span> ` : ''}${esc(fmtSecs(x.total))}</td><td>${esc(t(x.generated ? 'pf.h.generated' : 'pf.h.loaded'))}</td><td class="num">${x.framework === 'none' ? '—' : fmtNum(x.plugins)}</td><td class="num">${x.advice.filter(a => a.code !== 'priority').length}</td><td>${x.ok ? `<span class="tag tag--ok">${esc(t('pf.h.ok'))}</span>` : `<span class="tag">${esc(t('pf.h.stopped'))}</span>`}</td></tr>`).join('') : `<tr><td colspan="6" class="empty">${esc(t('pf.noBoot'))}</td></tr>`;
   const f = $('#perfForm').elements, st = d.settings;
   for (const k of ['fpsMin', 'fpsMinutes', 'ramPct', 'hangMinutes']) f[k].value = st[k];
   for (const k of ['enabled', 'autoRestartHang', 'autoRestartFps', 'discord']) f[k].checked = !!st[k];
@@ -1719,6 +1725,10 @@ function renderPerf() {
 }
 $('#pfPriority').onchange = async (e) => {
   const r = await act(() => api('/perf', { method: 'PUT', body: { highPriority: e.target.checked } }), t(e.target.checked ? 'pf.priorityOn' : 'pf.priorityOff'));
+  if (r) { pf.data = r; renderPerf(); } else e.target.checked = !e.target.checked;
+};
+$('#pfFastBoot').onchange = async (e) => {
+  const r = await act(() => api('/perf', { method: 'PUT', body: { fastBoot: e.target.checked } }), t(e.target.checked ? 'pf.fastBootOn' : 'pf.fastBootOff'));
   if (r) { pf.data = r; renderPerf(); } else e.target.checked = !e.target.checked;
 };
 $('#perfForm').onsubmit = async (e) => {

@@ -2464,7 +2464,25 @@
     "tk.repN_one": "1 signalement",
     "tk.repN_other": "{n} signalements",
     "tk.repBy_one": "1 joueur",
-    "tk.repBy_other": "{n} joueurs"
+    "tk.repBy_other": "{n} joueurs",
+    "pf.slowTitle": "Plugins les plus lents de ce démarrage",
+    "pf.fastBoot": "Démarrage rapide (expérimental)",
+    "pf.fastBootHint": "Charge les fichiers du jeu en parallèle avec plus de threads. S'applique au prochain démarrage ; comparez le temps dans « Démarrages précédents » (⚡).",
+    "pf.fastBootOn": "Démarrage rapide activé pour le prochain démarrage",
+    "pf.fastBootOff": "Démarrage rapide désactivé",
+    "pf.fastOn": "Démarrage rapide",
+    "pf.updSkipped": "Pas de mise à jour : déjà à la dernière version (vérifié en {t})",
+    "pf.updDone": "Mis à jour avec SteamCMD ({t})",
+    "pf.ph.update": "Mettre à jour le serveur",
+    "pf.ph.updatecheck": "Vérifier les mises à jour",
+    "pf.tip.update.title": "La mise à jour a pris {s} s",
+    "pf.tip.update.body": "Elle ne télécharge que lorsque Facepunch publie une nouvelle version. Si c'est long, vérifiez la connexion et que l'antivirus n'analyse pas le dossier <code>server</code>.",
+    "pf.tip.slowplugins.title": "Plugins lents : {list}",
+    "pf.tip.slowplugins.body": "Ces plugins allongent le plus le démarrage. Mettez-les à jour depuis Plugins ou cherchez des alternatives plus légères si vous n'en avez pas besoin.",
+    "pf.tip.fastboot.title": "Le chargement des fichiers a pris {s} s",
+    "pf.tip.fastboot.body": "Essayez d'activer le « Démarrage rapide » (ci-dessous) et comparez le prochain démarrage dans l'historique.",
+    "log.update_skipped": "Mise à jour ignorée : le serveur est déjà à la dernière version (build {build})",
+    "log.update_new_build": "Nouvelle version du serveur disponible (build {from} → {to}) : mise à jour"
   },
   "wiki": [
     {
@@ -2507,7 +2525,7 @@
       "id": "perf",
       "title": "Performances et démarrage",
       "goto": "perf",
-      "html": "<p>La section <b>Performances</b> mesure le temps de démarrage du serveur et le surveille une fois lancé.</p><p><b>Dernier démarrage :</b> temps total jusqu’à prêt et une barre avec chaque phase détectée dans le journal du serveur : lancement du processus, chargement des fichiers, carte et monde, envoi de la carte à Facepunch, puis Oxide/Carbon et les plugins. Pendant le démarrage, la barre avance en direct.</p><p><b>Comment l’accélérer :</b> conseils selon ce qui a été vu pendant ce démarrage. Les plus importants :</p><ul><li><b>Antivirus :</b> ajoutez une exclusion pour le dossier <code>server</code> du panneau. Sous Windows, c’est souvent le plus gros gain.</li><li><b>Envoi de la carte échoué</b> (<code>[Rust.MapCache] Failed to upload map file</code>) : autorisez <code>RustDedicated.exe</code> à sortir vers Internet dans le pare-feu et l’antivirus.</li><li><b>Disque :</b> un SSD charge Rust plusieurs fois plus vite qu’un disque classique.</li><li><b>RAM :</b> Rust a besoin d’environ 8 à 12 Go libres.</li><li><b>Carte générée :</b> lent seulement la première fois après un wipe ; ensuite elle est chargée depuis le disque.</li><li><b>Plugins :</b> retirez ceux que vous n’utilisez pas et corrigez ceux qui ne compilent pas.</li></ul><p><b>Priorité haute :</b> le système privilégie le serveur Rust. Sous Linux, il faut les droits administrateur ; sinon le panneau applique « supérieure à la normale ».</p><p><b>Alertes de performances :</b> avertissement dans le panneau et sur Discord si les FPS restent sous un seuil plusieurs minutes, si la RAM du serveur dépasse une part de la machine ou si le serveur se bloque (processus actif mais sans réponse). Il peut redémarrer automatiquement en cas de blocage ou de FPS durablement bas.</p>"
+      "html": "<p>La section <b>Performances</b> mesure le temps de démarrage du serveur et le surveille une fois lancé.</p><p><b>Dernier démarrage :</b> temps total jusqu’à prêt et une barre avec chaque phase détectée dans le journal du serveur : lancement du processus, chargement des fichiers, carte et monde, envoi de la carte à Facepunch, puis Oxide/Carbon et les plugins. Pendant le démarrage, la barre avance en direct.</p><p><b>Comment l’accélérer :</b> conseils selon ce qui a été vu pendant ce démarrage. Les plus importants :</p><ul><li><b>Antivirus :</b> ajoutez une exclusion pour le dossier <code>server</code> du panneau. Sous Windows, c’est souvent le plus gros gain.</li><li><b>Envoi de la carte échoué</b> (<code>[Rust.MapCache] Failed to upload map file</code>) : autorisez <code>RustDedicated.exe</code> à sortir vers Internet dans le pare-feu et l’antivirus.</li><li><b>Disque :</b> un SSD charge Rust plusieurs fois plus vite qu’un disque classique.</li><li><b>RAM :</b> Rust a besoin d’environ 8 à 12 Go libres.</li><li><b>Carte générée :</b> lent seulement la première fois après un wipe ; ensuite elle est chargée depuis le disque.</li><li><b>Plugins :</b> retirez ceux que vous n’utilisez pas et corrigez ceux qui ne compilent pas.</li></ul><p><b>Plugins lents :</b> liste les plugins qui allongent le plus le démarrage (temps de chargement sous Carbon et avertissements <code>Calling … took … ms</code> d'Oxide).</p><p><b>Démarrage rapide (expérimental) :</b> ajoute <code>+global.asyncwarmup true +global.warmupconcurrency 64 +global.preloadconcurrency 128</code> pour charger les fichiers du jeu en parallèle. Activez-le, redémarrez et comparez la durée dans « Démarrages précédents » (marqués ⚡) ; si cela n'aide pas ou pose problème, désactivez-le.</p><p><b>Mettre à jour seulement s'il y a une nouvelle version :</b> avec « Mettre à jour au redémarrage » activé, le panneau compare le build installé au dernier publié sur votre branche (requête publique à <code>api.steamcmd.net</code>) et ne lance SteamCMD que s'il y en a un nouveau. S'il ne peut pas vérifier, il met à jour comme d'habitude. Le temps de vérification ou de mise à jour apparaît comme première phase du démarrage.</p><p><b>Priorité haute :</b> le système privilégie le serveur Rust. Sous Linux, il faut les droits administrateur ; sinon le panneau applique « supérieure à la normale ».</p><p><b>Alertes de performances :</b> avertissement dans le panneau et sur Discord si les FPS restent sous un seuil plusieurs minutes, si la RAM du serveur dépasse une part de la machine ou si le serveur se bloque (processus actif mais sans réponse). Il peut redémarrer automatiquement en cas de blocage ou de FPS durablement bas.</p>"
     },
     {
       "id": "map",

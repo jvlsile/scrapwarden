@@ -2464,7 +2464,25 @@
     "tk.repN_one": "1 reporte",
     "tk.repN_other": "{n} reportes",
     "tk.repBy_one": "1 jogador",
-    "tk.repBy_other": "{n} jogadores"
+    "tk.repBy_other": "{n} jogadores",
+    "pf.slowTitle": "Plugins mais lentos neste arranque",
+    "pf.fastBoot": "Arranque rápido (experimental)",
+    "pf.fastBootHint": "Carrega os arquivos do jogo em paralelo com mais threads. Aplica-se no próximo arranque; compare o tempo em “Arranques anteriores” (⚡).",
+    "pf.fastBootOn": "Arranque rápido ativado para o próximo arranque",
+    "pf.fastBootOff": "Arranque rápido desativado",
+    "pf.fastOn": "Arranque rápido",
+    "pf.updSkipped": "Sem atualização: já tinha a última versão (verificado em {t})",
+    "pf.updDone": "Atualizado com o SteamCMD ({t})",
+    "pf.ph.update": "Atualizar o servidor",
+    "pf.ph.updatecheck": "Verificar atualização",
+    "pf.tip.update.title": "A atualização demorou {s} s",
+    "pf.tip.update.body": "Só descarrega quando a Facepunch publica uma versão nova. Se demorar muito, verifique a ligação e se o antivírus não está a analisar a pasta <code>server</code>.",
+    "pf.tip.slowplugins.title": "Plugins lentos: {list}",
+    "pf.tip.slowplugins.body": "Estes plugins são os que mais alongam o arranque. Atualize-os em Plugins ou procure alternativas mais leves se não precisar deles.",
+    "pf.tip.fastboot.title": "Carregar os arquivos demorou {s} s",
+    "pf.tip.fastboot.body": "Experimente ativar o “Arranque rápido” (abaixo) e compare o próximo arranque no histórico.",
+    "log.update_skipped": "Atualização ignorada: o servidor já tem a última versão (build {build})",
+    "log.update_new_build": "Há uma nova versão do servidor (build {from} → {to}): a atualizar"
   },
   "wiki": [
     {
@@ -2507,7 +2525,7 @@
       "id": "perf",
       "title": "Desempenho e arranque",
       "goto": "perf",
-      "html": "<p>A secção <b>Desempenho</b> mede quanto tempo o servidor demora a arrancar e vigia-o depois de ligado.</p><p><b>Último arranque:</b> tempo total até estar pronto e uma barra com cada fase detetada no registo do servidor: iniciar o processo, carregar os ficheiros do jogo, mapa e mundo, enviar o mapa à Facepunch e Oxide/Carbon com os plugins. Durante o arranque, a barra avança em direto.</p><p><b>Como acelerar:</b> dicas conforme o que se viu nesse arranque. As mais importantes:</p><ul><li><b>Antivírus:</b> adiciona uma exceção para a pasta <code>server</code> do painel. No Windows costuma ser o que mais poupa tempo.</li><li><b>Envio do mapa falhado</b> (<code>[Rust.MapCache] Failed to upload map file</code>): permite a saída do <code>RustDedicated.exe</code> para a Internet no firewall e no antivírus.</li><li><b>Disco:</b> um SSD carrega o Rust várias vezes mais depressa que um disco mecânico.</li><li><b>RAM:</b> o Rust precisa de cerca de 8–12 GB livres.</li><li><b>Mapa gerado:</b> só demora na primeira vez após um wipe; depois carrega do disco.</li><li><b>Plugins:</b> remove os que não usas e corrige os que não compilam.</li></ul><p><b>Prioridade alta:</b> faz o sistema dar preferência ao servidor. No Linux precisa de permissões de administrador; senão o painel aplica «acima do normal».</p><p><b>Alertas de desempenho:</b> aviso no painel e no Discord se os FPS ficarem abaixo de um limite durante vários minutos, se a RAM do servidor passar de uma percentagem da máquina ou se o servidor bloquear (processo vivo mas sem responder). Podes fazê-lo reiniciar sozinho quando bloqueia ou quando os FPS continuam baixos.</p>"
+      "html": "<p>A secção <b>Desempenho</b> mede quanto tempo o servidor demora a arrancar e vigia-o depois de ligado.</p><p><b>Último arranque:</b> tempo total até estar pronto e uma barra com cada fase detetada no registo do servidor: iniciar o processo, carregar os ficheiros do jogo, mapa e mundo, enviar o mapa à Facepunch e Oxide/Carbon com os plugins. Durante o arranque, a barra avança em direto.</p><p><b>Como acelerar:</b> dicas conforme o que se viu nesse arranque. As mais importantes:</p><ul><li><b>Antivírus:</b> adiciona uma exceção para a pasta <code>server</code> do painel. No Windows costuma ser o que mais poupa tempo.</li><li><b>Envio do mapa falhado</b> (<code>[Rust.MapCache] Failed to upload map file</code>): permite a saída do <code>RustDedicated.exe</code> para a Internet no firewall e no antivírus.</li><li><b>Disco:</b> um SSD carrega o Rust várias vezes mais depressa que um disco mecânico.</li><li><b>RAM:</b> o Rust precisa de cerca de 8–12 GB livres.</li><li><b>Mapa gerado:</b> só demora na primeira vez após um wipe; depois carrega do disco.</li><li><b>Plugins:</b> remove os que não usas e corrige os que não compilam.</li></ul><p><b>Plugins lentos:</b> lista os plugins que mais alongam o arranque (tempo de carregamento no Carbon e avisos <code>Calling … took … ms</code> do Oxide).</p><p><b>Arranque rápido (experimental):</b> acrescenta <code>+global.asyncwarmup true +global.warmupconcurrency 64 +global.preloadconcurrency 128</code> para carregar os arquivos do jogo em paralelo. Ative-o, reinicie e compare a duração em “Arranques anteriores” (marcados com ⚡); se não melhorar ou der problemas, desative-o.</p><p><b>Atualizar só se houver versão nova:</b> com “Atualizar ao reiniciar” ativado, o painel compara o build instalado com o último publicado no seu ramo (consulta pública a <code>api.steamcmd.net</code>) e só executa o SteamCMD se houver um novo. Se não conseguir verificar, atualiza como sempre. O tempo da verificação ou da atualização aparece como primeira fase do arranque.</p><p><b>Prioridade alta:</b> faz o sistema dar preferência ao servidor. No Linux precisa de permissões de administrador; senão o painel aplica «acima do normal».</p><p><b>Alertas de desempenho:</b> aviso no painel e no Discord se os FPS ficarem abaixo de um limite durante vários minutos, se a RAM do servidor passar de uma percentagem da máquina ou se o servidor bloquear (processo vivo mas sem responder). Podes fazê-lo reiniciar sozinho quando bloqueia ou quando os FPS continuam baixos.</p>"
     },
     {
       "id": "map",

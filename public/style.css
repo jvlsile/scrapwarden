@@ -1328,3 +1328,10 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .cmap-warn { color: var(--amber, #E0A93B) !important; }
 .cmap-actions { display: flex; gap: 6px; flex: none; }
 @media (max-width: 620px) { .cmap-list li { flex-direction: column; align-items: stretch; } }
+
+.pf-slow{margin-top:14px}
+.pf-slow h4{margin:0 0 6px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.pf-slow ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.pf-slow li{background:var(--steel-800);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:.85rem}
+.pf-slow li b{color:var(--amber);margin-left:4px}
+.pf-prio{display:grid;gap:12px}

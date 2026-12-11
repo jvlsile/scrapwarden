@@ -2464,7 +2464,25 @@
     "tk.repN_one": "1 reporte",
     "tk.repN_other": "{n} reportes",
     "tk.repBy_one": "1 jugador",
-    "tk.repBy_other": "{n} jugadores"
+    "tk.repBy_other": "{n} jugadores",
+    "pf.slowTitle": "Plugins más lentos en este arranque",
+    "pf.fastBoot": "Arranque rápido (experimental)",
+    "pf.fastBootHint": "Carga los archivos del juego en paralelo con más hilos. Se aplica en el próximo arranque; compara el tiempo en «Arranques anteriores» (⚡).",
+    "pf.fastBootOn": "Arranque rápido activado para el próximo arranque",
+    "pf.fastBootOff": "Arranque rápido desactivado",
+    "pf.fastOn": "Arranque rápido",
+    "pf.updSkipped": "Sin actualización: ya tenía la última versión (comprobado en {t})",
+    "pf.updDone": "Actualizado con SteamCMD ({t})",
+    "pf.ph.update": "Actualizar el servidor",
+    "pf.ph.updatecheck": "Comprobar actualización",
+    "pf.tip.update.title": "La actualización tardó {s} s",
+    "pf.tip.update.body": "Solo se descarga cuando Facepunch publica una versión nueva. Si tarda mucho, revisa la conexión o que el antivirus no analice la carpeta <code>server</code>.",
+    "pf.tip.slowplugins.title": "Plugins lentos: {list}",
+    "pf.tip.slowplugins.body": "Estos plugins son los que más alargan el arranque. Actualízalos desde Plugins o busca alternativas más ligeras si no los necesitas.",
+    "pf.tip.fastboot.title": "Cargar los archivos tardó {s} s",
+    "pf.tip.fastboot.body": "Prueba a activar el «Arranque rápido» (abajo) y compara el siguiente arranque en el historial.",
+    "log.update_skipped": "Actualización omitida: el servidor ya tiene la última versión (build {build})",
+    "log.update_new_build": "Hay una versión nueva del servidor (build {from} → {to}): actualizando"
   },
   "wiki": [
     {
@@ -2507,7 +2525,7 @@
       "id": "perf",
       "title": "Rendimiento y arranque",
       "goto": "perf",
-      "html": "<p>La sección <b>Rendimiento</b> mide cuánto tarda el servidor en arrancar y vigila que vaya bien una vez en marcha.</p><p><b>Último arranque:</b> tiempo total hasta estar listo y una barra con cada fase, detectada en el registro del servidor: iniciar el proceso, cargar los archivos del juego, mapa y mundo, subir el mapa a Facepunch y Oxide/Carbon con sus plugins. Mientras arranca, la barra avanza en directo.</p><p><b>Cómo acelerarlo:</b> consejos según lo que se ha visto en ese arranque. Los más importantes:</p><ul><li><b>Antivirus:</b> añade una excepción para la carpeta <code>server</code> del panel. En Windows suele ser lo que más tiempo ahorra.</li><li><b>Subida del mapa fallida</b> (<code>[Rust.MapCache] Failed to upload map file</code>): permite la salida a Internet de <code>RustDedicated.exe</code> en el firewall y el antivirus.</li><li><b>Disco:</b> un SSD carga Rust varias veces más rápido que un disco mecánico.</li><li><b>RAM:</b> Rust necesita unos 8–12 GB libres.</li><li><b>Mapa generado:</b> solo tarda la primera vez tras un wipe; después se carga del disco.</li><li><b>Plugins:</b> quita los que no uses y arregla los que no compilan.</li></ul><p><b>Prioridad alta:</b> hace que el sistema dé preferencia al servidor de Rust. En Linux necesita permisos de administrador; si no los hay, el panel aplica «por encima de lo normal».</p><p><b>Alertas de rendimiento:</b> aviso en el panel y en Discord si los FPS bajan de un umbral durante varios minutos, si la RAM del servidor pasa de un porcentaje del equipo o si el servidor se cuelga (el proceso sigue vivo pero no responde). Puedes hacer que se reinicie solo cuando se cuelga o cuando los FPS siguen bajos.</p>"
+      "html": "<p>La sección <b>Rendimiento</b> mide cuánto tarda el servidor en arrancar y vigila que vaya bien una vez en marcha.</p><p><b>Último arranque:</b> tiempo total hasta estar listo y una barra con cada fase, detectada en el registro del servidor: iniciar el proceso, cargar los archivos del juego, mapa y mundo, subir el mapa a Facepunch y Oxide/Carbon con sus plugins. Mientras arranca, la barra avanza en directo.</p><p><b>Cómo acelerarlo:</b> consejos según lo que se ha visto en ese arranque. Los más importantes:</p><ul><li><b>Antivirus:</b> añade una excepción para la carpeta <code>server</code> del panel. En Windows suele ser lo que más tiempo ahorra.</li><li><b>Subida del mapa fallida</b> (<code>[Rust.MapCache] Failed to upload map file</code>): permite la salida a Internet de <code>RustDedicated.exe</code> en el firewall y el antivirus.</li><li><b>Disco:</b> un SSD carga Rust varias veces más rápido que un disco mecánico.</li><li><b>RAM:</b> Rust necesita unos 8–12 GB libres.</li><li><b>Mapa generado:</b> solo tarda la primera vez tras un wipe; después se carga del disco.</li><li><b>Plugins:</b> quita los que no uses y arregla los que no compilan.</li></ul><p><b>Plugins lentos:</b> lista los plugins que más alargan el arranque (tiempo de carga en Carbon y avisos <code>Calling … took … ms</code> de Oxide).</p><p><b>Arranque rápido (experimental):</b> añade <code>+global.asyncwarmup true +global.warmupconcurrency 64 +global.preloadconcurrency 128</code> para cargar los archivos del juego en paralelo. Actívalo, reinicia y compara la duración en «Arranques anteriores» (marcados con ⚡); si no mejora o da problemas, desactívalo.</p><p><b>Actualizar solo si hay versión nueva:</b> con «Actualizar al reiniciar» activado, el panel compara el build instalado con el último publicado en tu rama (consulta pública a <code>api.steamcmd.net</code>) y solo lanza SteamCMD si hay uno nuevo. Si no puede comprobarlo, actualiza como siempre. El tiempo de la comprobación o de la actualización aparece como primera fase del arranque.</p><p><b>Prioridad alta:</b> hace que el sistema dé preferencia al servidor de Rust. En Linux necesita permisos de administrador; si no los hay, el panel aplica «por encima de lo normal».</p><p><b>Alertas de rendimiento:</b> aviso en el panel y en Discord si los FPS bajan de un umbral durante varios minutos, si la RAM del servidor pasa de un porcentaje del equipo o si el servidor se cuelga (el proceso sigue vivo pero no responde). Puedes hacer que se reinicie solo cuando se cuelga o cuando los FPS siguen bajos.</p>"
     },
     {
       "id": "map",
