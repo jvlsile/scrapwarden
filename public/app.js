@@ -1693,6 +1693,7 @@ async function loadPerf() {
   try { pf.data = await api('/perf'); } catch (e) { toast(e.message, true); return; }
   $('#navPerf').textContent = '';
   renderPerf();
+  loadLowspec();
   clearInterval(pf.timer);
   pf.timer = setInterval(async () => {
     if (state.view !== 'perf') return clearInterval(pf.timer);
@@ -1743,6 +1744,38 @@ function renderPerf() {
   $('#pfEvents').innerHTML = d.events.length ? d.events.map(e => `<li class="sev-${e.sev}"><time>${esc(dt(e.t))}</time><div><b>${esc(t('pf.ev.' + e.code + '.title', e.p))}</b><small>${esc(t('pf.ev.' + e.code + '.detail', e.p))}</small></div></li>`).join('') : `<li><span></span><span class="empty" style="color:var(--muted)">${esc(t('pf.noEvents'))}</span></li>`;
   applyPerms($('[data-section="perf"]'));
 }
+// ---------- Equipo modesto: consejos de bajo consumo ----------
+const ls = { data: null };
+async function loadLowspec() {
+  try { ls.data = await api('/lowspec' + ($('#lsPlay').checked ? '?play=1' : '')); } catch (e) { toast(e.message, true); return; }
+  renderLowspec();
+}
+function renderLowspec() {
+  const d = ls.data, gb = (n) => String(n).replace('.', LANG === 'en' ? '.' : ',');
+  $('#lsTier').textContent = t('ls.tier.' + d.tier);
+  $('#lsTier').className = 'tag ' + (d.tier === 'high' ? 'tag--ok' : d.tier === 'low' ? 'tag--err' : 'tag--busy');
+  const pct = d.budget > 0 ? Math.min(100, Math.round(d.need / d.budget * 100)) : 100;
+  $('#lsNeedBar').style.width = pct + '%';
+  $('#lsNeedBar').className = d.fits ? (pct > 80 ? 'is-warn' : '') : 'is-bad';
+  $('#lsMeterText').textContent = d.remote ? t('ls.remote') : t(d.customMap ? 'ls.meterCustom' : 'ls.meter', { need: gb(d.need), size: d.worldsize, budget: gb(d.budget), total: gb(d.totalGB), cpus: d.cpus, disk: d.diskGB === null ? '?' : gb(d.diskGB) });
+  const fmtV = (tp, v) => tp.id === 'priority' ? t(v ? 'common.yes' : 'common.no') : tp.id === 'worldsize' ? fmtNum(v) : String(v);
+  $('#lsTips').innerHTML = d.tips.length ? d.tips.map(tp => `<li class="sev-${tp.sev}">
+      ${tp.fixable ? `<label class="check"><input type="checkbox" data-ls="${tp.id}" checked></label>` : ic('alert')}
+      <div><b>${esc(t('ls.t.' + tp.id + '.title', tp.p))}</b>${tp.fixable ? ` <span class="ls-change">${esc(fmtV(tp, tp.current))} → <b>${esc(fmtV(tp, tp.suggested))}</b></span>` : ''}
+      <p>${esc(t('ls.t.' + tp.id + '.body', Object.fromEntries(Object.entries(tp.p).map(([k, v]) => [k, typeof v === 'number' ? gb(v) : v]))))}</p></div></li>`).join('')
+    : `<li><span></span><p class="empty">${esc(t(d.remote ? 'ls.remoteTips' : 'ls.allGood'))}</p></li>`;
+  $('#lsApply').hidden = !d.tips.some(tp => tp.fixable);
+  applyPerms($('#lsPanel'));
+}
+$('#lsPlay').onchange = loadLowspec;
+$('#lsApply').onclick = async () => {
+  const ids = $$('#lsTips [data-ls]:checked').map(i => i.dataset.ls);
+  if (!ids.length) return toast(t('ls.nothing'), true);
+  const r = await act(() => api('/lowspec', { body: { ids, play: $('#lsPlay').checked } }));
+  if (!r) return;
+  ls.data = r; renderLowspec();
+  toast(t(r.restart ? 'ls.appliedRestart' : 'ls.applied', { n: r.applied.length }));
+};
 $('#pfPriority').onchange = async (e) => {
   const r = await act(() => api('/perf', { method: 'PUT', body: { highPriority: e.target.checked } }), t(e.target.checked ? 'pf.priorityOn' : 'pf.priorityOff'));
   if (r) { pf.data = r; renderPerf(); } else e.target.checked = !e.target.checked;

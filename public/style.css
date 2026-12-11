@@ -1416,3 +1416,15 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .sk-name input[data-k="desc"] { font-size: 12px; }
 #skCustom select { max-width: 160px; }
 #skCustomAdd { margin-top: 8px; }
+.ls-meter { margin: 12px 0 14px; }
+.ls-meter-bar { height: 10px; border-radius: 99px; background: var(--steel-750); overflow: hidden; }
+.ls-meter-bar i { display: block; height: 100%; background: var(--patina-hi); transition: width .3s; }
+.ls-meter-bar i.is-warn { background: var(--amber); }
+.ls-meter-bar i.is-bad { background: var(--oxide); }
+.ls-meter p { margin: 6px 0 0; font-size: 13px; color: var(--text-2); }
+.ls-tips { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.ls-tips li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 8px; background: var(--steel-800); }
+.ls-tips li.sev-high { box-shadow: inset 3px 0 0 var(--oxide); }
+.ls-tips li.sev-medium { box-shadow: inset 3px 0 0 var(--amber); }
+.ls-tips p { margin: 3px 0 0; font-size: 13px; color: var(--text-2); }
+.ls-change { font-size: 12.5px; color: var(--text-2); margin-left: 6px; }
