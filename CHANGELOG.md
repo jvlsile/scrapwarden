@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **PvE section** (new):
+  - **PvE protection** enforced by ScrapwardenBridge 1.9.0: players cannot damage each other or other players' bases and items (owner, team and cupboard-authorised players can), turrets and traps do not hurt other players, optional protection of sleepers and of bases against the helicopter, and an in-game warning. NPCs, animals, heli and Bradley work as usual. It replaces Rust's `server.pve`, which is turned off.
+  - **PvP zones** on monuments with a radius: PvP only when attacker and victim are both inside.
+  - **Abandoned bases**: lists every cupboard with its players and last connection, remove a whole base or protect it, and optional automatic cleanup every 6 hours after N days (protected and "No data" bases are never touched).
+  - **PvE pack**: installs NTeleportation, RemoverTool, Backpacks, Kits, AutoDoors, FurnaceSplitter and StackSizeController from uMod in one click.
 - **Fix:** gather, pickup, quarry and craft rates were not applied if the ScrapwardenBridge plugin loaded after the panel connected by RCON (for example after fixing or updating the plugin). They are now sent again as soon as the plugin is loaded.
 
 ## 1.0.0-beta.7

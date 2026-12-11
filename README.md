@@ -45,6 +45,7 @@ Most Rust admins juggle several tools: one to install the server, a paid RCON da
 | **Moderation** | Notes, warnings with automatic escalation, timed mutes and temp bans, word filter with wildcards. |
 | **Watch** | Alerts for suspicious headshot rates, impossible distances, antihack violations, kill streaks, shared IPs and ban evasion. Steam checks (VAC, recent game bans, account age, private profile, hours). VPN, proxy, hosting-IP and country detection. |
 | **Rates & world** | One-click PvP/PvE, gather / pickup / quarry / craft multipliers, decay, upkeep, radiation, time of day, weather and events. |
+| **PvE tools** | PvE protection enforced by the panel plugin (no player damage, no damage to other bases, traps and turrets, optional heli), PvP zones on monuments, abandoned base finder with manual or automatic cleanup, and a one-click PvE plugin pack. |
 | **Wipe planner** | Facepunch forced wipe (first Thursday, 19:00 London) plus weekly or biweekly wipes, with countdown, chat and Discord warnings, backup, update and new seed. |
 | **Statistics** | Players over time, peak hours heatmap, new vs returning players, playtime and kill rankings, per wipe or up to 90 days. |
 | **Performance** | Startup timing by phase with tips to boot faster, low-FPS / high-RAM / frozen-server alerts and optional auto-restart. |

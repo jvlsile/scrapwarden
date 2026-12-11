@@ -20,6 +20,7 @@ const liveMap = require('./lib/map');
 const audit = require('./lib/audit');
 const moderation = require('./lib/moderation');
 const rates = require('./lib/rates');
+const pve = require('./lib/pve');
 const world = require('./lib/world');
 const stats = require('./lib/stats');
 const wipes = require('./lib/wipes');
@@ -129,6 +130,11 @@ const ACL = [
   ['PUT', /^\/api\/panel\/icons$/, 'server.config', 'item_icons'],
   ['PUT', /^\/api\/rates$/, 'server.config', 'rates'],
   ['PUT', /^\/api\/rates\/mode$/, 'server.config', 'pve_mode'],
+  ['PUT', /^\/api\/pve$/, 'server.config', 'pve_settings'],
+  ['POST', /^\/api\/pve\/bases\/scan$/, 'view'],
+  ['POST', /^\/api\/pve\/bases\/\d+\/remove$/, 'wipe', 'pve_base_remove'],
+  ['POST', /^\/api\/pve\/bases\/\d+\/protect$/, 'wipe', 'pve_base_protect'],
+  ['POST', /^\/api\/pve\/pack$/, 'plugins', 'pve_pack'],
   ['POST', /^\/api\/world\/(time|weather|event)$/, 'server.control', 'world_$1'],
   ['PUT', /^\/api\/wipes$/, 'wipe', 'wipe_plan'],
   ['PUT', /^\/api\/perf$/, 'server.config', 'perf'],
@@ -272,6 +278,13 @@ app.put('/api/panel', h((req) => {
 app.get('/api/rates', h(() => rates.view()));
 app.put('/api/rates', h((req) => rates.update(req.body || {})));
 app.put('/api/rates/mode', h((req) => rates.setMode(req.body?.pve === true)));
+app.get('/api/pve', h(() => pve.view()));
+app.put('/api/pve', h((req) => pve.update(req.body || {})));
+app.post('/api/pve/bases/scan', h(() => pve.scan()));
+app.post('/api/pve/bases/:id/remove', h((req) => pve.removeBase(req.params.id)));
+app.post('/api/pve/bases/:id/protect', h((req) => pve.setProtected(req.params.id, req.body?.on !== false)));
+app.get('/api/pve/pack', h(() => pve.packStatus()));
+app.post('/api/pve/pack', h((req) => pve.installPack(req.body?.names)));
 app.get('/api/world', h(() => world.view()));
 
 // ---------- Estadísticas y planificador de wipes ----------
@@ -777,6 +790,7 @@ httpServer.listen(port, () => {
   watch.start();
   moderation.start();
   rates.start();
+  pve.start();
   stats.start();
   wipes.start();
   perf.start();

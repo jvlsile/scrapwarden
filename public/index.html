@@ -149,6 +149,7 @@
         <p class="nav-group" data-i18n="nav.g.maintenance"></p>
         <a data-view="config"><svg class="i"><use href="#i-sliders"/></svg><span data-i18n="nav.config"></span></a>
         <a data-view="rates"><svg class="i"><use href="#i-gauge"/></svg><span data-i18n="nav.rates"></span></a>
+        <a data-view="pve"><svg class="i"><use href="#i-shield"/></svg><span data-i18n="nav.pve"></span></a>
         <a data-view="schedule"><svg class="i"><use href="#i-clock"/></svg><span data-i18n="nav.schedule"></span></a>
         <a data-view="discord"><svg class="i"><use href="#i-bot"/></svg><span data-i18n="nav.discord"></span><span class="nav-count" id="navDiscord"></span></a>
         <a data-view="public"><svg class="i"><use href="#i-web"/></svg><span data-i18n="nav.public"></span></a>
@@ -1055,6 +1056,58 @@
         </section>
 
         <!-- RATES Y MODO -->
+        <!-- PVE -->
+        <section data-section="pve" hidden>
+          <div class="callout callout--warn" id="pveNote" hidden><svg class="i"><use href="#i-alert"/></svg><div class="callout-body" id="pveNoteText"></div></div>
+          <div class="cols">
+            <form class="panel" id="pveForm" data-perm-form="server.config">
+              <div class="panel-head"><h3 data-i18n="pve.title"></h3><span class="tag" id="pveState"></span></div>
+              <div class="panel-body form-stack">
+                <p class="field-hint" data-i18n-html="pve.intro"></p>
+                <label class="switch switch--big"><input type="checkbox" name="enabled"><span class="switch-ui"></span><span><b data-i18n="pve.enabled"></b><small class="field-hint" data-i18n="pve.enabledHint"></small></span></label>
+                <div class="pve-rules">
+                  <label class="switch"><input type="checkbox" name="players"><span class="switch-ui"></span><span data-i18n="pve.players"></span></label>
+                  <label class="switch"><input type="checkbox" name="buildings"><span class="switch-ui"></span><span><span data-i18n="pve.buildings"></span><small class="field-hint" data-i18n="pve.buildingsHint"></small></span></label>
+                  <label class="switch"><input type="checkbox" name="sleepers"><span class="switch-ui"></span><span data-i18n="pve.sleepers"></span></label>
+                  <label class="switch"><input type="checkbox" name="traps"><span class="switch-ui"></span><span data-i18n="pve.traps"></span></label>
+                  <label class="switch"><input type="checkbox" name="heliBases"><span class="switch-ui"></span><span data-i18n="pve.heliBases"></span></label>
+                  <label class="switch"><input type="checkbox" name="warn"><span class="switch-ui"></span><span data-i18n="pve.warn"></span></label>
+                </div>
+                <h4 class="pve-sub" data-i18n="pve.zones"></h4>
+                <p class="field-hint" data-i18n="pve.zonesHint"></p>
+                <ul class="pve-zones" id="pveZones"></ul>
+                <div class="pve-addzone">
+                  <select id="pveMon"></select>
+                  <input type="number" id="pveRadius" min="20" max="1500" value="150" data-i18n-aria="pve.radius">
+                  <button type="button" class="btn btn-sm" id="pveAddZone"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="pve.addZone"></span></button>
+                </div>
+                <div class="savebar savebar--inline"><button class="btn btn-primary"><svg class="i"><use href="#i-save"/></svg><span data-i18n="common.save"></span></button></div>
+              </div>
+            </form>
+            <div class="panel" id="pvePack">
+              <div class="panel-head"><h3 data-i18n="pve.pack"></h3></div>
+              <div class="panel-body form-stack">
+                <p class="field-hint" data-i18n="pve.packHint"></p>
+                <ul class="pve-pack" id="pvePackList"></ul>
+                <div class="savebar savebar--inline"><button type="button" class="btn btn-primary" id="pvePackBtn" data-perm="plugins"><svg class="i"><use href="#i-download"/></svg><span data-i18n="pve.packInstall"></span></button></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3 data-i18n="pve.bases"></h3><span class="tag" id="pveBasesCount"></span>
+              <button type="button" class="btn btn-sm" id="pveScan"><svg class="i"><use href="#i-search"/></svg><span data-i18n="pve.scan"></span></button></div>
+            <div class="panel-body form-stack">
+              <p class="field-hint" data-i18n-html="pve.basesHint"></p>
+              <form class="pve-auto" id="pveAuto" data-perm-form="wipe">
+                <label class="switch"><input type="checkbox" name="auto"><span class="switch-ui"></span><span data-i18n="pve.auto"></span></label>
+                <label class="field field--inline"><span data-i18n="pve.days"></span><input name="days" type="number" min="3" max="120"></label>
+                <button class="btn btn-sm btn-primary" data-i18n="common.save"></button>
+              </form>
+              <div class="table-wrap"><table class="table" id="pveBases"><thead><tr><th data-i18n="pve.h.players"></th><th data-i18n="pve.h.idle"></th><th class="num" data-i18n="pve.h.size"></th><th data-i18n="pve.h.where"></th><th></th></tr></thead><tbody></tbody></table></div>
+            </div>
+          </div>
+        </section>
+
         <section data-section="rates" hidden>
           <div class="rates">
             <div class="mode-card" id="modeCard">

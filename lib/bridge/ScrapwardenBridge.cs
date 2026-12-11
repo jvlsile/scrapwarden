@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.8.2")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.9.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -494,6 +494,7 @@ namespace Oxide.Plugins
             try { _rates = Interface.Oxide.DataFileSystem.ReadObject<Rates>(RatesFile) ?? new Rates(); }
             catch { _rates = new Rates(); }
             ApplyCraft();
+            LoadPve();
         }
 
         private void Unload()
@@ -1100,6 +1101,180 @@ namespace Oxide.Plugins
         {
             Pastes().items.Clear();
             SavePastes();
+        }
+
+        #endregion
+
+
+        #region PvE (reglas de daño y zonas PvP)
+
+        private class PveZone { public string name; public float x; public float z; public float r; }
+        private class PveConfig
+        {
+            public bool enabled = false;
+            public bool players = true;      // bloquear daño entre jugadores
+            public bool buildings = true;    // bloquear daño a bases y objetos de otros
+            public bool sleepers = true;     // proteger también a los que duermen
+            public bool traps = true;        // torretas y trampas de un jugador no dañan a otros jugadores
+            public bool heliBases = false;   // el helicóptero no daña bases
+            public string msg = "";          // aviso al atacante (vacío = sin aviso)
+            public List<PveZone> zones = new List<PveZone>();
+        }
+
+        private const string PveFile = "ScrapwardenBridge_pve";
+        private PveConfig _pve = new PveConfig();
+        private readonly Dictionary<ulong, float> _pveWarned = new Dictionary<ulong, float>();
+
+        private void LoadPve()
+        {
+            try { _pve = Interface.Oxide.DataFileSystem.ReadObject<PveConfig>(PveFile) ?? new PveConfig(); }
+            catch { _pve = new PveConfig(); }
+            if (_pve.zones == null) _pve.zones = new List<PveZone>();
+        }
+
+        private bool InPvpZone(Vector3 a, Vector3 b)
+        {
+            foreach (var z in _pve.zones)
+            {
+                var r2 = z.r * z.r;
+                var da = (a.x - z.x) * (a.x - z.x) + (a.z - z.z) * (a.z - z.z);
+                var db = (b.x - z.x) * (b.x - z.x) + (b.z - z.z) * (b.z - z.z);
+                if (da <= r2 && db <= r2) return true;
+            }
+            return false;
+        }
+
+        private static bool SameTeam(ulong a, ulong b)
+        {
+            if (a == b) return true;
+            var t = RelationshipManager.ServerInstance?.FindPlayersTeam(a);
+            return t != null && t.members.Contains(b);
+        }
+
+        private bool CanTouch(BasePlayer attacker, BaseEntity ent)
+        {
+            if (ent.OwnerID == 0UL || SameTeam(attacker.userID, ent.OwnerID)) return true;
+            var priv = ent.GetBuildingPrivilege();
+            return priv != null && priv.IsAuthed(attacker);
+        }
+
+        private object Block(BasePlayer attacker, HitInfo info)
+        {
+            if (info != null) { info.damageTypes.ScaleAll(0f); info.DoHitEffects = false; }
+            if (attacker != null && !string.IsNullOrEmpty(_pve.msg))
+            {
+                float last;
+                if (!_pveWarned.TryGetValue(attacker.userID, out last) || Time.realtimeSinceStartup - last > 10f)
+                {
+                    _pveWarned[attacker.userID] = Time.realtimeSinceStartup;
+                    attacker.ChatMessage(_pve.msg);
+                }
+            }
+            return true;
+        }
+
+        private object OnEntityTakeDamage(BaseCombatEntity entity, HitInfo info)
+        {
+            if (!_pve.enabled || entity == null || info == null) return null;
+            var init = info.Initiator;
+
+            // El helicóptero contra bases
+            if (_pve.heliBases && init is PatrolHelicopter && entity.OwnerID != 0UL && !(entity is BasePlayer)) return Block(null, info);
+
+            var attacker = info.InitiatorPlayer;
+            if (attacker == null && init != null && init.creatorEntity is BasePlayer) attacker = (BasePlayer)init.creatorEntity; // fuego, explosivos
+            bool fromTrap = false;
+            if (attacker == null && init != null && init.OwnerID != 0UL && !(init is BasePlayer))
+            {
+                if (!_pve.traps) return null;
+                fromTrap = true;
+            }
+            if (attacker != null && !IsRealPlayer(attacker)) return null; // NPC: daño normal
+
+            var victimPlayer = entity as BasePlayer;
+            if (victimPlayer != null)
+            {
+                if (!IsRealPlayer(victimPlayer) || !_pve.players) return null;
+                if (victimPlayer.IsSleeping() && !_pve.sleepers) return null;
+                ulong src = attacker != null ? (ulong)attacker.userID : (fromTrap ? init.OwnerID : 0UL);
+                if (src == 0UL || src == victimPlayer.userID) return null; // caídas, entorno, uno mismo
+                if (InPvpZone((attacker != null ? attacker.transform.position : init.transform.position), victimPlayer.transform.position)) return null;
+                return Block(attacker, info);
+            }
+
+            if (!_pve.buildings || attacker == null || entity.OwnerID == 0UL) return null;
+            if (CanTouch(attacker, entity)) return null;
+            if (InPvpZone(attacker.transform.position, entity.transform.position)) return null;
+            return Block(attacker, info);
+        }
+
+        // scrapwarden.pve <json en base64>  (sin argumento: devuelve la configuración)
+        [ConsoleCommand("scrapwarden.pve")]
+        private void CmdPve(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            if (arg.HasArgs(1))
+            {
+                PveConfig c;
+                try { c = JsonConvert.DeserializeObject<PveConfig>(FromB64(arg.GetString(0))); } catch { c = null; }
+                if (c == null) { arg.ReplyWith(Reply(new { error = "bad_pve" })); return; }
+                if (c.zones == null) c.zones = new List<PveZone>();
+                _pve = c;
+                Interface.Oxide.DataFileSystem.WriteObject(PveFile, _pve);
+            }
+            arg.ReplyWith(Reply(new { ok = true, pve = _pve, truepve = plugins.Find("TruePVE") != null }));
+        }
+
+        #endregion
+
+        #region Bases (armarios) para limpiar las abandonadas
+
+        [ConsoleCommand("scrapwarden.bases")]
+        private void CmdBases(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            var list = new List<object>();
+            foreach (var net in BaseNetworkable.serverEntities)
+            {
+                var tc = net as BuildingPrivlidge;
+                if (tc == null || tc.IsDestroyed) continue;
+                var b = tc.GetBuilding();
+                var pos = tc.transform.position;
+                list.Add(new
+                {
+                    id = tc.net.ID.Value.ToString(),
+                    owner = tc.OwnerID.ToString(),
+                    authed = AuthedIds(tc),
+                    x = Math.Round(pos.x), z = Math.Round(pos.z),
+                    blocks = b?.buildingBlocks?.Count ?? 0,
+                    entities = b?.decayEntities?.Count ?? 0,
+                });
+            }
+            arg.ReplyWith(Reply(new { ok = true, bases = list }));
+        }
+
+        private static List<string> AuthedIds(BuildingPrivlidge tc)
+        {
+            var ids = new List<string>();
+            foreach (var a in tc.authorizedPlayers) ids.Add(a.ToString());
+            return ids;
+        }
+
+        // scrapwarden.base.remove <id del armario>: borra la base entera (bloques y objetos del edificio)
+        [ConsoleCommand("scrapwarden.base.remove")]
+        private void CmdBaseRemove(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            ulong id;
+            if (!ulong.TryParse(arg.GetString(0), out id)) { arg.ReplyWith(Reply(new { error = "bad_id" })); return; }
+            var tc = BaseNetworkable.serverEntities.Find(new NetworkableId(id)) as BuildingPrivlidge;
+            if (tc == null) { arg.ReplyWith(Reply(new { error = "not_found" })); return; }
+            var b = tc.GetBuilding();
+            var ents = b?.decayEntities != null ? b.decayEntities.ToList() : new List<DecayEntity>();
+            var count = 0;
+            foreach (var e in ents) if (e != null && !e.IsDestroyed) { e.Kill(BaseNetworkable.DestroyMode.None); count++; }
+            if (!tc.IsDestroyed) { tc.Kill(BaseNetworkable.DestroyMode.None); count++; }
+            arg.ReplyWith(Reply(new { ok = true, removed = count }));
         }
 
         #endregion

@@ -1335,3 +1335,24 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .pf-slow li{background:var(--steel-800);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:.85rem}
 .pf-slow li b{color:var(--amber);margin-left:4px}
 .pf-prio{display:grid;gap:12px}
+
+/* PvE */
+.switch--big { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--steel-800); }
+.pve-rules { display: grid; gap: 10px; padding-left: 4px; }
+.pve-sub { margin: 8px 0 0; font-size: 14px; }
+.pve-zones, .pve-pack { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pve-zones li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.pve-zones li small { color: var(--text-2); margin-left: auto; }
+.pve-zones li.muted { border-style: dashed; color: var(--text-2); }
+.pve-addzone { display: flex; gap: 8px; flex-wrap: wrap; }
+.pve-addzone select { flex: 1; min-width: 180px; }
+.pve-addzone input { width: 90px; }
+.pve-pack li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pve-pack small { color: var(--text-2); }
+.pve-auto { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.field--inline { display: inline-flex; align-items: center; gap: 8px; }
+.field--inline input { width: 80px; }
+.row-warn td { background: var(--amber-wash); }
+.row-actions { white-space: nowrap; text-align: right; }
+.row-actions .btn + .btn { margin-left: 6px; }
+.muted { color: var(--muted); }

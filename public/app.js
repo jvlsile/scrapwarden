@@ -248,7 +248,7 @@ $('#logoutBtn').onclick = async () => { await api('/logout', { body: {} }).catch
 // ======================================================================
 // Navegación
 // ======================================================================
-const VIEWS = ['dashboard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
+const VIEWS = ['dashboard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
 function go(view) {
   if (!VIEWS.includes(view) || (view === 'admins' && !can('users') && !can('audit'))) view = 'dashboard';
   if (state.view === 'map' && view !== 'map') mapStop();
@@ -258,7 +258,7 @@ function go(view) {
   document.title = `${t('nav.' + view)} | Scrapwarden`;
   history.replaceState(null, '', '#' + view);
   $('#rail').classList.remove('open');
-  const loaders = { dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
+  const loaders = { dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
   loaders[view]?.();
 }
 $$('.rail a[data-view]').forEach(a => { a.href = '#' + a.dataset.view; a.onclick = (e) => { e.preventDefault(); go(a.dataset.view); }; });
@@ -2652,6 +2652,134 @@ $('#wpList').addEventListener('click', async (e) => {
 // Rates, modo PvP/PvE y mundo (hora, clima, eventos)
 // ======================================================================
 const RATE_KEYS = ['gather', 'pickup', 'quarry', 'craft'];
+// ---------- PvE: protección, zonas PvP, bases abandonadas y pack de plugins ----------
+const pv = { data: null, zones: [], pack: [] };
+const PVE_RULES = ['players', 'buildings', 'sleepers', 'traps', 'heliBases', 'warn'];
+
+async function loadPve() {
+  try { pv.data = await api('/pve'); } catch (e) { toast(e.message, true); return; }
+  pv.zones = (pv.data.settings.zones || []).map(z => ({ ...z }));
+  renderPve();
+  api('/pve/pack').then(p => { pv.pack = p; renderPack(); }).catch(() => {});
+}
+
+function renderPve() {
+  const d = pv.data, c = d.settings, f = $('#pveForm').elements;
+  f.enabled.checked = !!c.enabled;
+  for (const k of PVE_RULES) f[k].checked = !!c[k];
+  $('#pveState').textContent = t(c.enabled ? 'pve.stOn' : 'pve.stOff');
+  $('#pveState').className = 'tag' + (c.enabled ? ' tag--ok' : '');
+  let note = '';
+  if (d.framework === 'none') note = `${esc(t('rt.needFw'))} <button type="button" class="link" data-goto="install">${esc(t('rt.goInstall'))}</button>`;
+  else if (d.bridgeInfo?.error) note = `${esc(t('rt.bridgeErr'))}<code class="bridge-err">${esc(d.bridgeInfo.error.line)}</code>`;
+  else if (!d.bridge) note = esc(t(d.online ? 'pve.needBridge' : 'pve.offline'));
+  else if (d.bridgeInfo?.outdated) note = esc(t('rt.bridgeOutdated', { v: d.bridgeInfo.version, b: d.bridgeInfo.bundled }));
+  else if (d.truepve && c.enabled) note = esc(t('pve.truepve'));
+  else if (d.serverPve && c.enabled) note = esc(t('pve.serverPve'));
+  $('#pveNote').hidden = !note;
+  $('#pveNoteText').innerHTML = note;
+  const mons = [...d.monuments].sort((a, b) => a.name.localeCompare(b.name));
+  $('#pveMon').innerHTML = mons.length
+    ? mons.map((m, i) => `<option value="${i}">${esc(m.name)} (${fmtNum(m.x)}, ${fmtNum(m.z)})</option>`).join('')
+    : `<option value="">${esc(t('pve.noMonuments'))}</option>`;
+  pv.mons = mons;
+  renderZones();
+  const a = $('#pveAuto').elements;
+  a.auto.checked = !!c.bases.auto; a.days.value = c.bases.days;
+  renderBases();
+  applyPerms($('[data-section="pve"]'));
+}
+
+function renderZones() {
+  $('#pveZones').innerHTML = pv.zones.length ? pv.zones.map((z, i) => `<li><span>${esc(z.name || t('pve.zone'))}</span><small>${fmtNum(z.x)}, ${fmtNum(z.z)} · ${fmtNum(z.r)} m</small><button type="button" class="btn btn-sm btn-quiet" data-zdel="${i}" data-i18n-aria="common.delete" aria-label="${esc(t('common.delete'))}"><svg class="i"><use href="#i-trash"/></svg></button></li>`).join('')
+    : `<li class="muted">${esc(t('pve.noZones'))}</li>`;
+}
+$('#pveZones').onclick = (e) => {
+  const b = e.target.closest('[data-zdel]'); if (!b) return;
+  pv.zones.splice(+b.dataset.zdel, 1); renderZones();
+};
+$('#pveAddZone').onclick = () => {
+  const m = pv.mons?.[+$('#pveMon').value]; if (!m) return;
+  const r = Math.max(20, Math.min(1500, +$('#pveRadius').value || 150));
+  if (pv.zones.some(z => z.x === m.x && z.z === m.z)) return;
+  pv.zones.push({ name: m.name, x: m.x, z: m.z, r }); renderZones();
+};
+$('#pveForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target.elements, body = { enabled: f.enabled.checked, zones: pv.zones };
+  for (const k of PVE_RULES) body[k] = f[k].checked;
+  const r = await act(() => api('/pve', { method: 'PUT', body }));
+  if (!r) return;
+  pv.data = r; pv.zones = r.settings.zones.map(z => ({ ...z }));
+  toast(t(r.applied ? 'pve.savedLive' : 'pve.savedLater'));
+  renderPve();
+};
+
+$('#pveAuto').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  if (f.auto.checked && !pv.data.settings.bases.auto && !await confirmDialog({ title: t('pve.autoTitle'), body: t('pve.autoBody', { d: +f.days.value }), confirm: t('pve.autoOn'), danger: true })) { f.auto.checked = false; return; }
+  const r = await act(() => api('/pve', { method: 'PUT', body: { bases: { auto: f.auto.checked, days: +f.days.value } } }), t('pve.saved'));
+  if (r) { pv.data = r; renderPve(); }
+};
+
+function renderBases() {
+  const sc = pv.data.lastScan, tb = $('#pveBases tbody');
+  if (!sc) { tb.innerHTML = `<tr><td colspan="5" class="muted">${esc(t('pve.notScanned'))}</td></tr>`; $('#pveBasesCount').textContent = ''; return; }
+  const ab = sc.bases.filter(b => b.abandoned).length;
+  $('#pveBasesCount').textContent = t('pve.count', { n: fmtNum(sc.bases.length), a: fmtNum(ab) });
+  if (!sc.bases.length) { tb.innerHTML = `<tr><td colspan="5" class="muted">${esc(t('pve.noBases'))}</td></tr>`; return; }
+  const canDel = can('wipe');
+  tb.innerHTML = sc.bases.map(b => {
+    const who = b.players.length ? b.players.map(p => esc(p.name)).join(', ') + (b.count > b.players.length ? ` +${b.count - b.players.length}` : '') : `<span class="muted">${esc(t('pve.nobody'))}</span>`;
+    const idle = b.online ? `<span class="tag tag--ok">${esc(t('pve.online'))}</span>`
+      : b.noData ? `<span class="tag" title="${esc(t('pve.noDataHint'))}">${esc(t('pve.noData'))}</span>`
+      : `<span class="tag${b.abandoned ? ' tag--busy' : ''}">${esc(t('pve.idleDays', { n: b.idleDays }))}</span>`;
+    const prot = b.protected ? ` <span class="tag" title="${esc(t('pve.protectedHint'))}">🛡</span>` : '';
+    const acts = canDel ? `<button type="button" class="btn btn-sm btn-quiet" data-bprot="${b.id}" data-on="${b.protected ? 0 : 1}">${esc(t(b.protected ? 'pve.unprotect' : 'pve.protect'))}</button><button type="button" class="btn btn-sm btn-danger" data-bdel="${b.id}"><svg class="i"><use href="#i-trash"/></svg></button>` : '';
+    return `<tr${b.abandoned ? ' class="row-warn"' : ''}><td>${who}</td><td>${idle}${prot}</td><td class="num">${fmtNum(b.blocks)} / ${fmtNum(b.entities)}</td><td><code>${fmtNum(b.x)}, ${fmtNum(b.z)}</code></td><td class="row-actions">${acts}</td></tr>`;
+  }).join('');
+}
+$('#pveScan').onclick = async (e) => {
+  e.currentTarget.disabled = true;
+  const r = await act(() => api('/pve/bases/scan', { body: {} }));
+  e.currentTarget.disabled = false;
+  if (r) { pv.data.lastScan = r; renderBases(); }
+};
+$('#pveBases').onclick = async (e) => {
+  const del = e.target.closest('[data-bdel]'), pr = e.target.closest('[data-bprot]');
+  if (pr) {
+    const on = pr.dataset.on === '1';
+    if (await act(() => api(`/pve/bases/${pr.dataset.bprot}/protect`, { body: { on } }))) {
+      const b = pv.data.lastScan.bases.find(x => x.id === pr.dataset.bprot);
+      if (b) { b.protected = on; if (on) b.abandoned = false; }
+      renderBases();
+    }
+    return;
+  }
+  if (!del) return;
+  const b = pv.data.lastScan.bases.find(x => x.id === del.dataset.bdel);
+  if (!await confirmDialog({ title: t('pve.delTitle'), body: t('pve.delBody', { who: b?.players.map(p => p.name).join(', ') || t('pve.nobody'), n: fmtNum(b?.entities || 0), x: fmtNum(b?.x), z: fmtNum(b?.z) }), confirm: t('pve.delBtn'), danger: true })) return;
+  const r = await act(() => api(`/pve/bases/${del.dataset.bdel}/remove`, { body: {} }));
+  if (r) { toast(t('pve.deleted', { n: fmtNum(r.removed) })); pv.data.lastScan.bases = pv.data.lastScan.bases.filter(x => x.id !== del.dataset.bdel); renderBases(); }
+};
+
+function renderPack() {
+  $('#pvePackList').innerHTML = pv.pack.map(p => `<li><label class="check"><input type="checkbox" value="${esc(p.name)}" ${p.installed ? 'disabled checked' : 'checked'}><span><b>${esc(p.name)}</b> <small>${esc(t('pve.p.' + p.name))}</small></span></label>${p.installed ? `<span class="tag tag--ok">${esc(t('pve.installed'))}</span>` : ''}</li>`).join('');
+  $('#pvePackBtn').disabled = !pv.pack.some(p => !p.installed);
+}
+$('#pvePackBtn').onclick = async (e) => {
+  const names = $$('#pvePackList input:checked:not(:disabled)').map(i => i.value);
+  if (!names.length) return;
+  e.currentTarget.disabled = true;
+  const r = await act(() => api('/pve/pack', { body: { names } }));
+  if (r) {
+    pv.pack = r.pack;
+    toast(r.failed.length ? t('pve.packPartial', { ok: r.done.length, bad: r.failed.map(f => f.name).join(', ') }) : t('pve.packDone', { n: r.done.length }), !!r.failed.length);
+  }
+  renderPack();
+};
+
 const rt = { data: null, world: null };
 const fmtX = (n) => `${String(n).replace('.', LANG === 'en' ? '.' : ',')}x`;
 
