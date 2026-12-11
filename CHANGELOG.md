@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Quests: the generator now has 20 mission types per category (gather, craft, kill, loot, deliver; visits depend on the map's monuments). Kill and loot quests can target specific enemies (heavy scientists, tunnel dwellers, bears, wolves, sharks…) and crates (military, elite, food, medical, supply drops, heli and Bradley crates…). Boss and zombie quests only appear when those events are on; the hardest targets only appear in weekly quests (bridge 1.17.0).
 - Bridge 1.16.1: permissions renamed to `scrapwardenbridge.mod`, `.admin` and `.skipqueue` (Oxide requires the plugin name as prefix; removes the "Missing plugin name prefix" warning). Grants made with the old names are moved over automatically.
 
 - **Skills** (new section, ScrapwardenBridge 1.15.0): experience from gathering, crafting, kills, looting and quests; levels with a configurable curve; skill points spent with `/skills` in five trees (gathering, crafting, combat, survival, looting) with tier-2 upgrades; reset for scrap; optional reset on wipe; per-action XP, upgrade values and a level ranking in the panel. Damage upgrades only apply against NPCs, animals and bosses. Each tree and upgrade shows a Rust item icon in game (editable per upgrade in the panel).

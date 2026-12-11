@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.16.1")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.17.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -2429,6 +2429,7 @@ namespace Oxide.Plugins
             if (!pq.looted.Add(lc.net.ID.Value)) return;
             if (pq.looted.Count > 3000) pq.looted.Clear();
             QProgress(player, "loot", "crate", 1);
+            var sub = LootSub(lc.ShortPrefabName); if (sub != null) QProgress(player, "loot", sub, 1);
             SkLooted(player, lc);
         }
 
@@ -2445,15 +2446,67 @@ namespace Oxide.Plugins
             if (p == null || !IsRealPlayer(p) || entity == p) return;
             string kind = null;
             var lc = entity as LootContainer;
-            if (lc != null) { if (lc.ShortPrefabName.Contains("barrel")) { QProgress(p, "loot", "barrel", 1); SkXp(p, _sk.xp.barrel, null); } return; }
+            if (lc != null)
+            {
+                if (lc.ShortPrefabName.Contains("barrel")) { QProgress(p, "loot", "barrel", 1); if (lc.ShortPrefabName.StartsWith("oil_barrel")) QProgress(p, "loot", "oilbarrel", 1); SkXp(p, _sk.xp.barrel, null); }
+                return;
+            }
             if (_boss != null && entity == _boss.boss) kind = "boss";
             else if (_zombies.Contains(entity) || entity is ScarecrowNPC) kind = "zombie";
-            else if (entity is BaseAnimalNPC || entity.GetType().Name.EndsWith("Animal") || entity is BaseNpc) kind = "animal";
+            else if (entity is BaseAnimalNPC || entity.GetType().Name.EndsWith("Animal") || entity is BaseNpc || entity is SimpleShark) kind = "animal";
             else if (entity is BasePlayer && ((BasePlayer)entity).IsNpc) kind = "npc";
             if (kind == null) return;
             SkXp(p, kind == "boss" ? _sk.xp.boss : kind == "zombie" ? _sk.xp.zombie : kind == "animal" ? _sk.xp.animal : _sk.xp.npc, null);
             QProgress(p, "kill", kind, 1);
             if (kind == "zombie" || kind == "boss") QProgress(p, "kill", "npc", 1);
+            foreach (var sub in KillSubs(entity)) QProgress(p, "kill", sub, 1);
+        }
+
+        // Tipos concretos de enemigo para las misiones (por el nombre del prefab de Rust)
+        private static IEnumerable<string> KillSubs(BaseEntity e)
+        {
+            var n = (e.ShortPrefabName ?? "").ToLowerInvariant();
+            if (n.Contains("tunneldweller")) { yield return "tunnel"; yield break; }
+            if (n.Contains("underwaterdweller")) { yield return "underwater"; yield break; }
+            if (n.Contains("scientistnpc"))
+            {
+                yield return "scientist";
+                if (n.Contains("heavy")) yield return "heavy";
+                else if (n.Contains("oilrig")) yield return "oilrig";
+                else if (n.Contains("cargo")) yield return "cargo";
+                else if (n.Contains("patrol")) yield return "patrol";
+                yield break;
+            }
+            if (n.StartsWith("polarbear")) yield return "polarbear";
+            else if (n.StartsWith("bear")) yield return "bear";
+            else if (n.StartsWith("wolf")) yield return "wolf";
+            else if (n.StartsWith("boar")) yield return "boar";
+            else if (n.StartsWith("stag")) yield return "stag";
+            else if (n.StartsWith("chicken")) yield return "chicken";
+            else if (n.Contains("shark")) yield return "shark";
+        }
+
+        // Tipos concretos de caja para las misiones
+        private static string LootSub(string name)
+        {
+            var n = (name ?? "").ToLowerInvariant();
+            if (n.StartsWith("crate_normal_2_food") || n.StartsWith("crate_food") || n == "foodbox") return "food";
+            if (n.StartsWith("crate_normal_2_medical") || n == "crate_medical") return "medical";
+            if (n == "crate_normal_2") return "common";
+            if (n == "crate_normal") return "military";
+            if (n.StartsWith("crate_elite")) return "elite";
+            if (n.StartsWith("crate_tools")) return "tools";
+            if (n.StartsWith("crate_basic")) return "basic";
+            if (n.StartsWith("crate_underwater")) return "underwater";
+            if (n == "crate_ammunition") return "ammo";
+            if (n == "crate_mine") return "mine";
+            if (n == "supply_drop") return "supply";
+            if (n == "heli_crate") return "helicrate";
+            if (n == "bradley_crate") return "bradleycrate";
+            if (n.StartsWith("minecart")) return "minecart";
+            if (n.StartsWith("vehicle_parts")) return "vehicle";
+            if (n.StartsWith("trash-pile")) return "trash";
+            return null;
         }
 
         // Visitar monumentos: se comprueba cada 5 s la posición de quien tenga misiones de visita
