@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.10.0")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.11.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -496,12 +496,14 @@ namespace Oxide.Plugins
             ApplyCraft();
             LoadPve();
             LoadExtras();
+            LoadEvents();
         }
 
         private void Unload()
         {
             foreach (var p in BasePlayer.activePlayerList) CuiHelper.DestroyUi(p, UiRoot);
             RestoreStacks();
+            UnloadEvents();
             if (_exDirty) SaveExtrasData();
             // Deja los tiempos de crafteo como estaban
             foreach (var bp in ItemManager.bpList)
@@ -1180,6 +1182,12 @@ namespace Oxide.Plugins
 
         private object OnEntityTakeDamage(BaseCombatEntity entity, HitInfo info)
         {
+            EventsTakeDamage(entity, info);
+            return PveTakeDamage(entity, info);
+        }
+
+        private object PveTakeDamage(BaseCombatEntity entity, HitInfo info)
+        {
             if (!_pve.enabled || entity == null || info == null) return null;
             var init = info.Initiator;
 
@@ -1663,6 +1671,364 @@ namespace Oxide.Plugins
             else if (_tpRequests.Remove(player.userID)) player.ChatMessage(M("tp_cancelled"));
         }
 
+
+        #endregion
+
+
+        #region Eventos PvE: jefes y zombis nocturnos
+
+        private class LootItem { public string s; public int a = 1; }
+        private class BossConfig
+        {
+            public bool enabled = false;
+            public int everyMin = 180;       // minutos entre jefes
+            public int durationMin = 30;     // si nadie lo mata, se va
+            public string name = "Jefe";
+            public string prefab = "heavy";  // heavy | full | roam
+            public float health = 1500f;
+            public float damage = 1f;        // multiplicador del daño que hace
+            public int guards = 4;
+            public float guardHealth = 150f;
+            public string crate = "elite";   // elite | hackable | none
+            public List<LootItem> loot = new List<LootItem>();   // vacío = botín normal de la caja
+            public int reserveMin = 5;       // la caja es del equipo que más daño hizo durante estos minutos
+            public bool marker = true;
+            public List<PveZone> places = new List<PveZone>();   // monumentos permitidos (vacío = cualquiera grande en tierra)
+        }
+        private class ZombieConfig
+        {
+            public bool enabled = false;
+            public int perPlayer = 3;
+            public int max = 40;
+            public float health = 100f;
+            public float damage = 1f;
+            public int minDist = 35;
+            public int maxDist = 70;
+        }
+        private class EventsConfig
+        {
+            public BossConfig boss = new BossConfig();
+            public ZombieConfig zombies = new ZombieConfig();
+            public Dictionary<string, string> msg = new Dictionary<string, string>();
+        }
+        private class BossState
+        {
+            public ScientistNPC boss;
+            public List<ScientistNPC> guards = new List<ScientistNPC>();
+            public MapMarkerGenericRadius marker;
+            public string where = "";
+            public double ends;
+            public Dictionary<ulong, float> dmg = new Dictionary<ulong, float>();
+        }
+        private class Reserved { public ulong owner; public double until; }
+
+        private const string EventsFile = "ScrapwardenBridge_events";
+        private const string PrefabScarecrow = "assets/prefabs/npc/scarecrow/scarecrow.prefab";
+        private const string PrefabMarker = "assets/prefabs/tools/map/genericradiusmarker.prefab";
+        private EventsConfig _ev = new EventsConfig();
+        private BossState _boss;
+        private double _nextBoss;
+        private readonly HashSet<BaseCombatEntity> _zombies = new HashSet<BaseCombatEntity>();
+        private readonly Dictionary<ulong, Reserved> _reserved = new Dictionary<ulong, Reserved>();
+
+        private string EM(string key, params object[] args)
+        {
+            string t;
+            if (_ev.msg == null || !_ev.msg.TryGetValue(key, out t) || string.IsNullOrEmpty(t)) t = key;
+            for (var i = 0; i < args.Length; i++) t = t.Replace("{" + i + "}", Convert.ToString(args[i]));
+            return t;
+        }
+
+        private void LoadEvents()
+        {
+            try { _ev = Interface.Oxide.DataFileSystem.ReadObject<EventsConfig>(EventsFile) ?? new EventsConfig(); } catch { _ev = new EventsConfig(); }
+            FixEvents(_ev);
+            _nextBoss = Now() + Math.Max(10, _ev.boss.everyMin) * 60;
+            timer.Every(30f, EventsTick);
+        }
+        private static void FixEvents(EventsConfig c)
+        {
+            if (c.boss == null) c.boss = new BossConfig();
+            if (c.zombies == null) c.zombies = new ZombieConfig();
+            if (c.msg == null) c.msg = new Dictionary<string, string>();
+            if (c.boss.loot == null) c.boss.loot = new List<LootItem>();
+            if (c.boss.places == null) c.boss.places = new List<PveZone>();
+        }
+
+        private static string Grid(Vector3 pos)
+        {
+            try { return MapHelper.PositionToString(pos); } catch { return Math.Round(pos.x) + ", " + Math.Round(pos.z); }
+        }
+
+        private static bool OnNavMesh(Vector3 around, float radius, out Vector3 point)
+        {
+            UnityEngine.AI.NavMeshHit hit;
+            around.y = TerrainMeta.HeightMap.GetHeight(around);
+            if (UnityEngine.AI.NavMesh.SamplePosition(around, out hit, radius, UnityEngine.AI.NavMesh.AllAreas))
+            {
+                point = hit.position;
+                return point.y > TerrainMeta.WaterMap.GetHeight(point) - 0.5f;
+            }
+            point = around;
+            return false;
+        }
+
+        private static readonly string[] SmallMonuments = { "lighthouse", "oilrig", "oil_rig", "fishing", "compound", "bandit", "outpost", "cave", "power_sub", "substation", "swamp", "ice", "rock", "entrance", "tunnel", "underwater", "iceberg", "gas_station", "supermarket", "warehouse", "mining_quarry", "stables", "ranch", "lake", "canyon", "oasis", "mountain", "harbor_2", "ferry" };
+
+        private bool PickBossSpot(out Vector3 pos, out string where)
+        {
+            pos = Vector3.zero; where = "";
+            var spots = new List<KeyValuePair<string, Vector3>>();
+            if (_ev.boss.places.Count > 0)
+                foreach (var z in _ev.boss.places) spots.Add(new KeyValuePair<string, Vector3>(z.name, new Vector3(z.x, 0, z.z)));
+            else if (TerrainMeta.Path != null)
+                foreach (var m in TerrainMeta.Path.Monuments)
+                {
+                    if (m == null) continue;
+                    var n = m.name.ToLowerInvariant();
+                    if (m.IsSafeZone || SmallMonuments.Any(k => n.Contains(k))) continue;
+                    spots.Add(new KeyValuePair<string, Vector3>(string.IsNullOrEmpty(m.displayPhrase?.english) ? m.name : m.displayPhrase.english, m.transform.position));
+                }
+            for (var tries = 0; tries < 12 && spots.Count > 0; tries++)
+            {
+                var sp = spots[UnityEngine.Random.Range(0, spots.Count)];
+                var off = UnityEngine.Random.insideUnitCircle * 25f;
+                Vector3 p;
+                if (OnNavMesh(sp.Value + new Vector3(off.x, 0, off.y), 30f, out p)) { pos = p; where = sp.Key; return true; }
+            }
+            return false;
+        }
+
+        private ScientistNPC SpawnScientist(string prefab, Vector3 pos, float health, string name)
+        {
+            var path = prefab == "roam" ? "assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_roam.prefab"
+                     : prefab == "full" ? "assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_full_any.prefab"
+                     : "assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_heavy.prefab";
+            var npc = GameManager.server.CreateEntity(path, pos, Quaternion.Euler(0, UnityEngine.Random.Range(0, 360), 0)) as ScientistNPC;
+            if (npc == null) return null;
+            npc.Spawn();
+            if (!string.IsNullOrEmpty(name)) npc.displayName = name;
+            var hp = Mathf.Clamp(health, 10f, 100000f);
+            npc.startHealth = hp;
+            npc.InitializeHealth(hp, hp);
+            return npc;
+        }
+
+        private string StartBoss()
+        {
+            if (_boss != null) return "boss_active";
+            Vector3 pos; string where;
+            if (!PickBossSpot(out pos, out where)) return "boss_no_spot";
+            var st = new BossState();
+            st.boss = SpawnScientist(_ev.boss.prefab, pos, _ev.boss.health, _ev.boss.name);
+            if (st.boss == null) return "boss_spawn_failed";
+            for (var i = 0; i < Mathf.Clamp(_ev.boss.guards, 0, 12); i++)
+            {
+                var off = UnityEngine.Random.insideUnitCircle * 6f; Vector3 gp;
+                if (!OnNavMesh(pos + new Vector3(off.x, 0, off.y), 6f, out gp)) continue;
+                var g = SpawnScientist("roam", gp, _ev.boss.guardHealth, "");
+                if (g != null) st.guards.Add(g);
+            }
+            if (_ev.boss.marker)
+            {
+                st.marker = GameManager.server.CreateEntity(PrefabMarker, pos) as MapMarkerGenericRadius;
+                if (st.marker != null)
+                {
+                    st.marker.alpha = 0.6f; st.marker.color1 = new Color(0.85f, 0.2f, 0.1f); st.marker.color2 = Color.black; st.marker.radius = 0.25f;
+                    st.marker.Spawn(); st.marker.SendUpdate();
+                }
+            }
+            st.where = string.IsNullOrEmpty(where) ? Grid(pos) : where + " (" + Grid(pos) + ")";
+            st.ends = Now() + Math.Max(5, _ev.boss.durationMin) * 60;
+            _boss = st;
+            PrintToChat(EM("boss_start", _ev.boss.name, st.where));
+            Emit("pve_event", new Dictionary<string, object> { { "kind", "boss_start" }, { "name", _ev.boss.name }, { "where", st.where } });
+            return null;
+        }
+
+        private void EndBoss(bool escaped)
+        {
+            var st = _boss; _boss = null;
+            if (st == null) return;
+            _nextBoss = Now() + Math.Max(10, _ev.boss.everyMin) * 60;
+            foreach (var g in st.guards) if (g != null && !g.IsDestroyed) g.Kill();
+            if (st.marker != null && !st.marker.IsDestroyed) st.marker.Kill();
+            if (escaped)
+            {
+                if (st.boss != null && !st.boss.IsDestroyed) st.boss.Kill();
+                PrintToChat(EM("boss_escaped", _ev.boss.name));
+                Emit("pve_event", new Dictionary<string, object> { { "kind", "boss_escaped" }, { "name", _ev.boss.name } });
+            }
+        }
+
+        private void EventsTakeDamage(BaseCombatEntity entity, HitInfo info)
+        {
+            if (info == null || entity == null) return;
+            var init = info.Initiator;
+            // Daño que hacen el jefe y los zombis
+            if (init != null && _boss != null && init == _boss.boss && _ev.boss.damage != 1f) info.damageTypes.ScaleAll(Mathf.Clamp(_ev.boss.damage, 0.1f, 10f));
+            else if (init is BaseCombatEntity && _zombies.Contains((BaseCombatEntity)init) && _ev.zombies.damage != 1f) info.damageTypes.ScaleAll(Mathf.Clamp(_ev.zombies.damage, 0.1f, 10f));
+            // Quién hace daño al jefe
+            if (_boss != null && entity == _boss.boss)
+            {
+                var p = info.InitiatorPlayer;
+                if (p != null && IsRealPlayer(p))
+                {
+                    float d; _boss.dmg.TryGetValue(p.userID, out d);
+                    _boss.dmg[p.userID] = d + info.damageTypes.Total();
+                }
+            }
+        }
+
+        private void OnEntityDeath(BaseCombatEntity entity, HitInfo info)
+        {
+            if (entity == null) return;
+            var z = entity as BaseCombatEntity;
+            if (_zombies.Remove(z)) return;
+            if (_boss == null) return;
+            if (entity is ScientistNPC && _boss.guards.Remove((ScientistNPC)entity)) return;
+            if (entity != _boss.boss) return;
+            var st = _boss;
+            var pos = entity.transform.position;
+            ulong top = 0; float best = 0;
+            foreach (var kv in st.dmg) if (kv.Value > best) { best = kv.Value; top = kv.Key; }
+            var topName = top != 0 ? (BasePlayer.FindAwakeOrSleeping(top.ToString())?.displayName ?? top.ToString()) : "?";
+            SpawnBossCrate(pos, top);
+            PrintToChat(EM("boss_killed", _ev.boss.name, topName));
+            Emit("pve_event", new Dictionary<string, object> { { "kind", "boss_killed" }, { "name", _ev.boss.name }, { "by", topName }, { "steamid", top.ToString() } });
+            EndBoss(false);
+        }
+
+        private void SpawnBossCrate(Vector3 pos, ulong top)
+        {
+            if (_ev.boss.crate == "none") return;
+            var path = _ev.boss.crate == "hackable" ? "assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab" : "assets/bundled/prefabs/radtown/crate_elite.prefab";
+            var crate = GameManager.server.CreateEntity(path, pos + Vector3.up * 0.5f) as LootContainer;
+            if (crate == null) return;
+            if (_ev.boss.loot.Count > 0) crate.initialLootSpawn = false;
+            crate.Spawn();
+            if (_ev.boss.loot.Count > 0)
+            {
+                crate.inventory.Clear();
+                if (crate.inventory.capacity < _ev.boss.loot.Count) crate.inventory.capacity = Math.Min(48, _ev.boss.loot.Count);
+                foreach (var it in _ev.boss.loot)
+                {
+                    var item = ItemManager.CreateByName(it.s, Math.Max(1, it.a));
+                    if (item != null && !item.MoveToContainer(crate.inventory)) item.Remove();
+                }
+            }
+            if (top != 0 && _ev.boss.reserveMin > 0) _reserved[crate.net.ID.Value] = new Reserved { owner = top, until = Now() + _ev.boss.reserveMin * 60 };
+        }
+
+        private object ReservedFor(BasePlayer p, BaseEntity e)
+        {
+            Reserved r;
+            if (p == null || e == null || e.net == null || !_reserved.TryGetValue(e.net.ID.Value, out r)) return null;
+            if (Now() > r.until) { _reserved.Remove(e.net.ID.Value); return null; }
+            if (SameTeam(r.owner, p.userID)) return null;
+            p.ChatMessage(EM("crate_reserved", Fmt(r.until - Now())));
+            return false;
+        }
+        private object CanLootEntity(BasePlayer player, LootContainer container) { return ReservedFor(player, container); }
+        private object CanHackCrate(BasePlayer player, HackableLockedCrate crate) { return ReservedFor(player, crate); }
+
+        // ---- Zombis nocturnos ----
+        private void ZombiesTick()
+        {
+            var z = _ev.zombies;
+            _zombies.RemoveWhere(e => e == null || e.IsDestroyed);
+            var night = TOD_Sky.Instance != null && TOD_Sky.Instance.IsNight;
+            if (!z.enabled || !night)
+            {
+                if (_zombies.Count > 0) { foreach (var e in _zombies.ToList()) if (e != null && !e.IsDestroyed) e.Kill(); _zombies.Clear(); }
+                return;
+            }
+            // Los que no tienen a nadie cerca desaparecen
+            foreach (var e in _zombies.ToList())
+                if (!BasePlayer.activePlayerList.Any(p => Vector3.Distance(p.transform.position, e.transform.position) < 150f)) { e.Kill(); _zombies.Remove(e); }
+            foreach (var p in BasePlayer.activePlayerList.ToList())
+            {
+                if (_zombies.Count >= Mathf.Clamp(z.max, 1, 200)) break;
+                if (!IsRealPlayer(p) || p.IsDead() || p.IsSleeping() || p.InSafeZone() || p.IsBuildingAuthed() || p.isMounted) continue;
+                var near = _zombies.Count(e => Vector3.Distance(p.transform.position, e.transform.position) < z.maxDist + 30);
+                for (var i = near; i < Mathf.Clamp(z.perPlayer, 1, 10) && _zombies.Count < z.max; i++)
+                {
+                    var dir = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(Mathf.Max(15, z.minDist), Mathf.Max(z.minDist + 5, z.maxDist));
+                    Vector3 pos;
+                    if (!OnNavMesh(p.transform.position + new Vector3(dir.x, 0, dir.y), 8f, out pos)) continue;
+                    var e = GameManager.server.CreateEntity(PrefabScarecrow, pos) as BaseCombatEntity;
+                    if (e == null) return;
+                    e.Spawn();
+                    var hp = Mathf.Clamp(z.health, 10f, 5000f);
+                    e.startHealth = hp; e.InitializeHealth(hp, hp);
+                    _zombies.Add(e);
+                }
+            }
+        }
+
+        private void EventsTick()
+        {
+            try
+            {
+                if (_boss != null)
+                {
+                    if (_boss.boss == null || _boss.boss.IsDestroyed) EndBoss(false);
+                    else
+                    {
+                        if (_boss.marker != null && !_boss.marker.IsDestroyed) { _boss.marker.transform.position = _boss.boss.transform.position; _boss.marker.SendUpdate(); }
+                        if (Now() > _boss.ends) EndBoss(true);
+                    }
+                }
+                else if (_ev.boss.enabled && Now() >= _nextBoss && BasePlayer.activePlayerList.Count > 0) StartBoss();
+                ZombiesTick();
+                foreach (var k in _reserved.Where(kv => Now() > kv.Value.until).Select(kv => kv.Key).ToList()) _reserved.Remove(k);
+            }
+            catch (Exception e) { PrintWarning("Events: " + e.Message); }
+        }
+
+        private void UnloadEvents()
+        {
+            if (_boss != null) { var b = _boss.boss; EndBoss(false); if (b != null && !b.IsDestroyed) b.Kill(); }
+            foreach (var e in _zombies.ToList()) if (e != null && !e.IsDestroyed) e.Kill();
+            _zombies.Clear();
+        }
+
+        // scrapwarden.events [json base64 | boss.start | boss.stop]: configuración y estado
+        [ConsoleCommand("scrapwarden.events")]
+        private void CmdEvents(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            string error = null;
+            if (arg.HasArgs(1))
+            {
+                var a = arg.GetString(0);
+                if (a == "boss.start") error = StartBoss();
+                else if (a == "boss.stop") { if (_boss == null) error = "boss_none"; else EndBoss(true); }
+                else
+                {
+                    EventsConfig c;
+                    try { c = JsonConvert.DeserializeObject<EventsConfig>(FromB64(a)); } catch { c = null; }
+                    if (c == null) { arg.ReplyWith(Reply(new { error = "bad_events" })); return; }
+                    FixEvents(c);
+                    var wasEvery = _ev.boss.everyMin;
+                    _ev = c;
+                    Interface.Oxide.DataFileSystem.WriteObject(EventsFile, _ev);
+                    if (_boss == null && c.boss.everyMin != wasEvery) _nextBoss = Now() + Math.Max(10, c.boss.everyMin) * 60;
+                }
+            }
+            if (error != null) { arg.ReplyWith(Reply(new { error })); return; }
+            var unknown = _ev.boss.loot.Where(it => ItemManager.FindItemDefinition(it.s) == null).Select(it => it.s).ToList();
+            object boss = null;
+            if (_boss != null && _boss.boss != null && !_boss.boss.IsDestroyed)
+                boss = new { name = _ev.boss.name, where = _boss.where, hp = Math.Round(_boss.boss.health), max = Math.Round(_boss.boss.MaxHealth()), guards = _boss.guards.Count(g => g != null && !g.IsDestroyed), endsIn = Math.Max(0, Math.Round(_boss.ends - Now())) };
+            arg.ReplyWith(Reply(new
+            {
+                ok = true, boss, nextBossIn = _boss == null && _ev.boss.enabled ? Math.Max(0, Math.Round(_nextBoss - Now())) : (double?)null,
+                zombies = _zombies.Count(e => e != null && !e.IsDestroyed),
+                night = TOD_Sky.Instance != null && TOD_Sky.Instance.IsNight,
+                unknown,
+            }));
+        }
 
         #endregion
 

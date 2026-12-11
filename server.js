@@ -135,6 +135,7 @@ const ACL = [
   ['POST', /^\/api\/pve\/bases\/\d+\/remove$/, 'wipe', 'pve_base_remove'],
   ['POST', /^\/api\/pve\/bases\/\d+\/protect$/, 'wipe', 'pve_base_protect'],
   ['POST', /^\/api\/pve\/pack$/, 'plugins', 'pve_pack'],
+  ['POST', /^\/api\/pve\/events\/boss\/(start|stop)$/, 'server.control', 'pve_boss'],
   ['POST', /^\/api\/world\/(time|weather|event)$/, 'server.control', 'world_$1'],
   ['PUT', /^\/api\/wipes$/, 'wipe', 'wipe_plan'],
   ['PUT', /^\/api\/perf$/, 'server.config', 'perf'],
@@ -285,6 +286,8 @@ app.post('/api/pve/bases/:id/remove', h((req) => pve.removeBase(req.params.id)))
 app.post('/api/pve/bases/:id/protect', h((req) => pve.setProtected(req.params.id, req.body?.on !== false)));
 app.get('/api/pve/pack', h(() => pve.packStatus()));
 app.post('/api/pve/pack', h((req) => pve.installPack(req.body?.names)));
+app.get('/api/pve/events', h(() => pve.eventsStatus()));
+app.post('/api/pve/events/boss/:action', h((req) => pve.bossAction(req.params.action)));
 app.get('/api/world', h(() => world.view()));
 
 // ---------- Estadísticas y planificador de wipes ----------

@@ -1129,6 +1129,52 @@
               <div class="savebar savebar--inline"><button class="btn btn-primary"><svg class="i"><use href="#i-save"/></svg><span data-i18n="common.save"></span></button></div>
             </div>
           </form>
+          <form class="panel" id="pveEvents" data-perm-form="server.config">
+            <div class="panel-head"><h3 data-i18n="pev.title"></h3><span class="tag" id="pevLive"></span></div>
+            <div class="panel-body form-stack">
+              <p class="field-hint" data-i18n-html="pev.intro"></p>
+              <div class="pev-status" id="pevStatus"></div>
+              <div class="pvx-grid">
+                <fieldset class="pvx-box">
+                  <legend data-i18n="pev.boss"></legend>
+                  <label class="switch"><input type="checkbox" name="b_enabled"><span class="switch-ui"></span><span data-i18n="pev.bossOn"></span></label>
+                  <label class="field"><span data-i18n="pev.name"></span><input name="b_name" maxlength="32" data-i18n-ph="game.ev.boss_default"></label>
+                  <label class="field"><span data-i18n="pev.type"></span><select name="b_prefab"><option value="heavy" data-i18n="pev.t.heavy"></option><option value="full" data-i18n="pev.t.full"></option><option value="roam" data-i18n="pev.t.roam"></option></select></label>
+                  <label class="field field--inline"><span data-i18n="pev.every"></span><input type="number" name="b_everyMin" min="10" max="10080"></label>
+                  <label class="field field--inline"><span data-i18n="pev.duration"></span><input type="number" name="b_durationMin" min="5" max="240"></label>
+                  <label class="field field--inline"><span data-i18n="pev.health"></span><input type="number" name="b_health" min="50" max="100000"></label>
+                  <label class="field field--inline"><span data-i18n="pev.damage"></span><select name="b_damage"><option value="0.5">0.5x</option><option value="1">1x</option><option value="1.5">1.5x</option><option value="2">2x</option><option value="3">3x</option></select></label>
+                  <label class="field field--inline"><span data-i18n="pev.guards"></span><input type="number" name="b_guards" min="0" max="12"></label>
+                  <label class="field field--inline"><span data-i18n="pev.guardHealth"></span><input type="number" name="b_guardHealth" min="10" max="10000"></label>
+                  <label class="switch"><input type="checkbox" name="b_marker"><span class="switch-ui"></span><span data-i18n="pev.marker"></span></label>
+                </fieldset>
+                <fieldset class="pvx-box">
+                  <legend data-i18n="pev.reward"></legend>
+                  <label class="field"><span data-i18n="pev.crate"></span><select name="b_crate"><option value="elite" data-i18n="pev.c.elite"></option><option value="hackable" data-i18n="pev.c.hackable"></option><option value="none" data-i18n="pev.c.none"></option></select></label>
+                  <label class="field field--inline"><span data-i18n="pev.reserve"></span><input type="number" name="b_reserveMin" min="0" max="60"></label>
+                  <label class="field"><span data-i18n="pev.loot"></span><textarea name="b_loot" rows="4" spellcheck="false" placeholder="rifle.ak 1&#10;ammo.rifle 256&#10;scrap 500"></textarea><small class="field-hint" data-i18n="pev.lootHint"></small></label>
+                  <span class="field-label" data-i18n="pev.places"></span>
+                  <ul class="pve-zones" id="pevPlaces"></ul>
+                  <div class="pve-addzone"><select id="pevMon"></select><button type="button" class="btn btn-sm" id="pevAddPlace"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="pve.addZone"></span></button></div>
+                </fieldset>
+                <fieldset class="pvx-box">
+                  <legend data-i18n="pev.zombies"></legend>
+                  <label class="switch"><input type="checkbox" name="z_enabled"><span class="switch-ui"></span><span><span data-i18n="pev.zombiesOn"></span><small class="field-hint" data-i18n="pev.zombiesHint"></small></span></label>
+                  <label class="field field--inline"><span data-i18n="pev.perPlayer"></span><input type="number" name="z_perPlayer" min="1" max="10"></label>
+                  <label class="field field--inline"><span data-i18n="pev.max"></span><input type="number" name="z_max" min="1" max="200"></label>
+                  <label class="field field--inline"><span data-i18n="pev.health"></span><input type="number" name="z_health" min="10" max="5000"></label>
+                  <label class="field field--inline"><span data-i18n="pev.damage"></span><select name="z_damage"><option value="0.5">0.5x</option><option value="1">1x</option><option value="1.5">1.5x</option><option value="2">2x</option><option value="3">3x</option></select></label>
+                  <label class="field field--inline"><span data-i18n="pev.minDist"></span><input type="number" name="z_minDist" min="15" max="150"></label>
+                  <label class="field field--inline"><span data-i18n="pev.maxDist"></span><input type="number" name="z_maxDist" min="20" max="200"></label>
+                </fieldset>
+              </div>
+              <div class="savebar savebar--inline">
+                <button type="button" class="btn" id="pevStart" data-perm="server.control"><svg class="i"><use href="#i-play"/></svg><span data-i18n="pev.startNow"></span></button>
+                <button type="button" class="btn" id="pevStop" data-perm="server.control"><svg class="i"><use href="#i-stop"/></svg><span data-i18n="pev.stopNow"></span></button>
+                <button class="btn btn-primary"><svg class="i"><use href="#i-save"/></svg><span data-i18n="common.save"></span></button>
+              </div>
+            </div>
+          </form>
           <div class="panel">
             <div class="panel-head"><h3 data-i18n="pve.bases"></h3><span class="tag" id="pveBasesCount"></span>
               <button type="button" class="btn btn-sm" id="pveScan"><svg class="i"><use href="#i-search"/></svg><span data-i18n="pve.scan"></span></button></div>

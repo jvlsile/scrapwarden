@@ -8,6 +8,7 @@
   - **Abandoned bases**: lists every cupboard with its players and last connection, remove a whole base or protect it, and optional automatic cleanup every 6 hours after N days (protected and "No data" bases are never touched).
   - **Server features built into the panel plugin** (ScrapwardenBridge 1.10.0, no uMod plugins needed): stack sizes (multiplier and per item), auto doors (`/autodoor` per player), furnace ore splitting, kits (`/kit`, wait, uses per wipe, optional group, respawn kits), homes (`/sethome`, `/home`, `/delhome`) and teleport between players (`/tpr`, `/tpa`, `/tpc`) with countdown, combat block and cooldowns. Cleared on wipe.
   - **PvE pack**: installs Backpacks and RemoverTool from uMod in one click.
+  - **PvE events (in testing, ScrapwardenBridge 1.11.0)**: scheduled **boss** at a large monument (or chosen ones) with its own name, health, damage and guards, chat announcement, map marker and an elite or locked crate (default or custom loot) reserved for the top damage dealer's team; start or end it from the panel; Discord notices. **Night zombies** (scarecrows) spawn near players outside their base at dusk and vanish at dawn.
 - **Fix:** gather, pickup, quarry and craft rates were not applied if the ScrapwardenBridge plugin loaded after the panel connected by RCON (for example after fixing or updating the plugin). They are now sent again as soon as the plugin is loaded.
 
 ## 1.0.0-beta.7

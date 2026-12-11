@@ -2688,6 +2688,7 @@ function renderPve() {
   a.auto.checked = !!c.bases.auto; a.days.value = c.bases.days;
   renderBases();
   renderExtras();
+  renderEvents();
   applyPerms($('[data-section="pve"]'));
 }
 
@@ -2844,6 +2845,66 @@ $('#pveExtras').onsubmit = async (e) => {
     kits: readKits(),
   };
   const r = await act(() => api('/pve', { method: 'PUT', body: { extras } }));
+  if (!r) return;
+  pv.data = r;
+  toast(t(r.applied ? 'pve.savedLive' : 'pve.savedLater'));
+  renderPve();
+};
+
+// ---------- Eventos PvE: jefes y zombis ----------
+function renderEvents() {
+  const e = pv.data.settings.events, f = $('#pveEvents').elements, b = e.boss, z = e.zombies;
+  f.b_enabled.checked = b.enabled; f.b_name.value = b.name || ''; f.b_prefab.value = b.prefab;
+  for (const k of ['everyMin', 'durationMin', 'health', 'guards', 'guardHealth', 'reserveMin']) f['b_' + k].value = b[k];
+  f.b_damage.value = String(b.damage); f.b_crate.value = b.crate; f.b_marker.checked = b.marker;
+  f.b_loot.value = (b.loot || []).map(it => `${it.s} ${it.a}`).join('\n');
+  pv.places = (b.places || []).map(x => ({ ...x }));
+  $('#pevMon').innerHTML = $('#pveMon').innerHTML;
+  renderPlaces();
+  f.z_enabled.checked = z.enabled;
+  for (const k of ['perPlayer', 'max', 'health', 'minDist', 'maxDist']) f['z_' + k].value = z[k];
+  f.z_damage.value = String(z.damage);
+  renderEvStatus(pv.data.events);
+  if (!pv.evTimer) pv.evTimer = setInterval(() => { if (state.view === 'pve' && !document.hidden) api('/pve/events').then(renderEvStatus).catch(() => {}); }, 15000);
+}
+function renderPlaces() {
+  $('#pevPlaces').innerHTML = pv.places.length ? pv.places.map((z, i) => `<li><span>${esc(z.name)}</span><small>${fmtNum(z.x)}, ${fmtNum(z.z)}</small><button type="button" class="btn btn-sm btn-quiet" data-pdel="${i}" aria-label="${esc(t('common.delete'))}"><svg class="i"><use href="#i-trash"/></svg></button></li>`).join('')
+    : `<li class="muted">${esc(t('pev.anyPlace'))}</li>`;
+}
+$('#pevPlaces').onclick = (e) => { const b = e.target.closest('[data-pdel]'); if (!b) return; pv.places.splice(+b.dataset.pdel, 1); renderPlaces(); };
+$('#pevAddPlace').onclick = () => {
+  const m = pv.mons?.[+$('#pevMon').value]; if (!m || pv.places.some(z => z.x === m.x && z.z === m.z)) return;
+  pv.places.push({ name: m.name, x: m.x, z: m.z, r: 100 }); renderPlaces();
+};
+function renderEvStatus(st) {
+  const tags = [];
+  if (!st || st.live === false || !st.ok) {
+    $('#pevLive').textContent = t('pev.notLive'); $('#pevLive').className = 'tag';
+  } else {
+    $('#pevLive').textContent = t(st.night ? 'pev.night' : 'pev.day'); $('#pevLive').className = 'tag' + (st.night ? ' tag--busy' : '');
+    if (st.boss) tags.push(`<span class="tag tag--err">${esc(t('pev.bossLive', { name: st.boss.name, where: st.boss.where, hp: fmtNum(st.boss.hp), max: fmtNum(st.boss.max), g: st.boss.guards, left: fmtDur(st.boss.endsIn) }))}</span>`);
+    else if (st.nextBossIn != null) tags.push(`<span class="tag">${esc(t('pev.next', { t: fmtDur(st.nextBossIn) }))}</span>`);
+    tags.push(`<span class="tag">${esc(t('pev.zombiesNow', { n: fmtNum(st.zombies || 0) }))}</span>`);
+  }
+  $('#pevStatus').innerHTML = tags.join('');
+  $('#pevStart').disabled = !st?.ok || !!st?.boss;
+  $('#pevStop').disabled = !st?.ok || !st?.boss;
+}
+$('#pevStart').onclick = async () => { const r = await act(() => api('/pve/events/boss/start', { body: {} }), t('pev.started')); if (r) renderEvStatus(r); };
+$('#pevStop').onclick = async () => {
+  if (!await confirmDialog({ title: t('pev.stopTitle'), body: t('pev.stopBody'), confirm: t('pev.stopNow'), danger: true })) return;
+  const r = await act(() => api('/pve/events/boss/stop', { body: {} }), t('pev.stopped')); if (r) renderEvStatus(r);
+};
+$('#pveEvents').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target.elements, n = (k) => +f[k].value;
+  const events = {
+    boss: { enabled: f.b_enabled.checked, name: f.b_name.value.trim(), prefab: f.b_prefab.value, everyMin: n('b_everyMin'), durationMin: n('b_durationMin'), health: n('b_health'), damage: n('b_damage'),
+      guards: n('b_guards'), guardHealth: n('b_guardHealth'), marker: f.b_marker.checked, crate: f.b_crate.value, reserveMin: n('b_reserveMin'),
+      loot: parseLines(f.b_loot.value).map(([s, a]) => ({ s, a: +a || 1 })), places: pv.places },
+    zombies: { enabled: f.z_enabled.checked, perPlayer: n('z_perPlayer'), max: n('z_max'), health: n('z_health'), damage: n('z_damage'), minDist: n('z_minDist'), maxDist: n('z_maxDist') },
+  };
+  const r = await act(() => api('/pve', { method: 'PUT', body: { events } }));
   if (!r) return;
   pv.data = r;
   toast(t(r.applied ? 'pve.savedLive' : 'pve.savedLater'));
