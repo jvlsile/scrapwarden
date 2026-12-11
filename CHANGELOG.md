@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- PvE → Recommended pack → Backpacks: set the backpack size for everyone and for VIP groups, the on-screen button, gather mode, keep on death and no food spoiling from the panel; it grants and revokes the Backpacks permissions itself whenever the server connects.
 - Item picker with pictures for kits, quest rewards, the quest shop, boss loot and stack sizes: each item shows its icon, name and amount (and price in the shop), and "Add items" opens a searchable menu of every game item by category. The list comes from the installed server's own item files (or from the bridge on remote servers, bridge 1.17.1), and the text view is still there. Also fixes item lines with an "x" in the name (box.wooden) being split.
 - Quests: the generator now has 20 mission types per category (gather, craft, kill, loot, deliver; visits depend on the map's monuments). Kill and loot quests can target specific enemies (heavy scientists, tunnel dwellers, bears, wolves, sharks…) and crates (military, elite, food, medical, supply drops, heli and Bradley crates…). Boss and zombie quests only appear when those events are on; the hardest targets only appear in weekly quests (bridge 1.17.0).
 - Bridge 1.16.1: permissions renamed to `scrapwardenbridge.mod`, `.admin` and `.skipqueue` (Oxide requires the plugin name as prefix; removes the "Missing plugin name prefix" warning). Grants made with the old names are moved over automatically.

@@ -2997,7 +2997,30 @@ $('#pveBases').onclick = async (e) => {
 function renderPack() {
   $('#pvePackList').innerHTML = pv.pack.map(p => `<li><label class="check"><input type="checkbox" value="${esc(p.name)}" ${p.installed ? 'disabled checked' : 'checked'}><span><b>${esc(p.name)}</b> <small>${esc(t('pve.p.' + p.name))}</small></span></label>${p.installed ? `<span class="tag tag--ok">${esc(t('pve.installed'))}</span>` : ''}</li>`).join('');
   $('#pvePackBtn').disabled = !pv.pack.some(p => !p.installed);
+  renderBp();
 }
+// Mochilas: tamaño para todos y para VIP, botón, recolección, conservar al morir
+const BP_SIZES = [6, 12, 18, 24, 30, 36, 42, 48, 96, 144];
+function renderBp() {
+  if (!pv.data) return;
+  const b = pv.data.settings.backpacks, f = $('#pveBp').elements;
+  const opts = BP_SIZES.map(n => `<option value="${n}">${esc(t(n > 48 ? 'bp.slotsPages' : 'bp.slots', { n, p: n / 48 }))}</option>`).join('');
+  f.size.innerHTML = opts; f.vipSize.innerHTML = opts;
+  f.size.value = String(b.size); f.vipSize.value = String(b.vipSize);
+  for (const k of ['manage', 'gui', 'gather', 'keepOnDeath', 'noSpoil']) f[k].checked = !!b[k];
+  const installed = !!pv.pack?.find(p => p.name === 'Backpacks')?.installed;
+  $('#bpMissing').hidden = installed;
+  bpToggle();
+}
+function bpToggle() { const f = $('#pveBp').elements; $$('#pveBp select, #pveBp input:not([name="manage"])').forEach(el => { el.disabled = !f.manage.checked; }); }
+$('#pveBp').elements.manage.addEventListener('change', bpToggle);
+$('#pveBp').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget.elements;
+  const backpacks = { manage: f.manage.checked, size: +f.size.value, vipSize: +f.vipSize.value, gui: f.gui.checked, gather: f.gather.checked, keepOnDeath: f.keepOnDeath.checked, noSpoil: f.noSpoil.checked };
+  const r = await act(() => api('/pve', { method: 'PUT', body: { backpacks } }), t('bp.saved'));
+  if (r) { pv.data = r; renderBp(); }
+});
 $('#pvePackBtn').onclick = async (e) => {
   const names = $$('#pvePackList input:checked:not(:disabled)').map(i => i.value);
   if (!names.length) return;

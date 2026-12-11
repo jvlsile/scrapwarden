@@ -83,6 +83,7 @@ const dyn = {
   'wz.sz.': ['auto', 'small', 'medium', 'large'],
   'wz.a.': ['wipe', 'dashboard'],
   'wz.': ['create'],
+  'bp.': ['slots', 'slotsPages'],
   'ipk.c.': ['Weapon', 'Ammunition', 'Attire', 'Medical', 'Tool', 'Construction', 'Items', 'Resources', 'Component', 'Food', 'Traps', 'Electrical', 'Fun', 'Misc'],
   'ipk.': ['stack', 'amount', 'asText', 'asList'],
   'wz.n.': ['friendsEmpty', 'lowspec', 'needOxide', 'needBridge', 'mapWipe', 'restart', 'install', 'customMap'],

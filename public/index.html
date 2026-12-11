@@ -1307,6 +1307,22 @@
                 <p class="field-hint" data-i18n="pve.packHint"></p>
                 <ul class="pve-pack" id="pvePackList"></ul>
                 <div class="savebar savebar--inline"><button type="button" class="btn btn-primary" id="pvePackBtn" data-perm="plugins"><svg class="i"><use href="#i-download"/></svg><span data-i18n="pve.packInstall"></span></button></div>
+                <form class="bp" id="pveBp" data-perm-form="server.config">
+                  <h4 class="pve-sub"><svg class="i"><use href="#i-backpack"/></svg><span data-i18n="bp.title"></span></h4>
+                  <p class="field-hint" data-i18n="bp.hint"></p>
+                  <p class="callout callout--warn bp-missing" id="bpMissing" hidden data-i18n="bp.missing"></p>
+                  <label class="switch"><input type="checkbox" name="manage"><span class="switch-ui"></span><span><span data-i18n="bp.manage"></span><small class="field-hint" data-i18n="bp.manageHint"></small></span></label>
+                  <div class="bp-grid">
+                    <label class="field"><span data-i18n="bp.size"></span><select name="size"></select></label>
+                    <label class="field"><span data-i18n="bp.vipSize"></span><select name="vipSize"></select><small class="field-hint" data-i18n="bp.vipHint"></small></label>
+                  </div>
+                  <label class="switch"><input type="checkbox" name="gui"><span class="switch-ui"></span><span><span data-i18n="bp.gui"></span><small class="field-hint" data-i18n="bp.guiHint"></small></span></label>
+                  <label class="switch"><input type="checkbox" name="gather"><span class="switch-ui"></span><span><span data-i18n="bp.gather"></span><small class="field-hint" data-i18n="bp.gatherHint"></small></span></label>
+                  <label class="switch"><input type="checkbox" name="keepOnDeath"><span class="switch-ui"></span><span><span data-i18n="bp.keep"></span><small class="field-hint" data-i18n="bp.keepHint"></small></span></label>
+                  <label class="switch"><input type="checkbox" name="noSpoil"><span class="switch-ui"></span><span><span data-i18n="bp.noSpoil"></span></span></label>
+                  <p class="field-hint" data-i18n="bp.howto"></p>
+                  <div class="savebar savebar--inline"><button class="btn btn-primary"><svg class="i"><use href="#i-save"/></svg><span data-i18n="common.save"></span></button></div>
+                </form>
               </div>
             </div>
           </div>
