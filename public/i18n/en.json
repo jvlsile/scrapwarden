@@ -3111,7 +3111,7 @@
     "sk.curve": "Level 1: {a} XP · level 10: {b} XP · reaching 10: {c} XP total · reaching {m}: {d} XP.",
     "sk.xp": "Experience per action",
     "sk.nodes": "Upgrades",
-    "sk.nodesHint": "Tier: tier 2 upgrades unlock after spending the points set above in that tree. Value: what each upgrade level gives.",
+    "sk.nodesHint": "Tier: tier 2 upgrades unlock after spending the points set above in that tree. Value: what each upgrade level gives. The icon is a Rust item icon (short name, for example hatchet): you can change it in the table.",
     "sk.h.node": "Upgrade",
     "sk.h.tree": "Tree",
     "sk.h.tier": "Tier",
@@ -3148,7 +3148,8 @@
     "log.skills_xp_player": "Gave {n} XP to {name}",
     "err.bridge_bad_skills": "Invalid skill settings.",
     "audit.a.skills_settings": "Change skills",
-    "audit.a.skills_player": "Give XP to or reset a player"
+    "audit.a.skills_player": "Give XP to or reset a player",
+    "sk.h.icon": "Icon"
   },
   "wiki": [
     {

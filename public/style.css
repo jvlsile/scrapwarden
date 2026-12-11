@@ -1408,3 +1408,6 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .qs-current small, .qs-top small { color: var(--text-2); margin-left: 6px; }
 .sk-xp { display: grid; gap: 8px; }
 #skNodes input[type=number] { width: 70px; }
+.sk-icon { display: flex; align-items: center; gap: 8px; }
+.sk-icon img { width: 36px; height: 36px; object-fit: contain; background: var(--steel-800); border-radius: 6px; padding: 3px; flex: none; }
+.sk-icon input { width: 130px; font-size: 12.5px; }

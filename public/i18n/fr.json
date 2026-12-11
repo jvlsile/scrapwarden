@@ -3111,7 +3111,7 @@
     "sk.curve": "Niveau 1 : {a} XP · niveau 10 : {b} XP · atteindre 10 : {c} XP au total · atteindre {m} : {d} XP.",
     "sk.xp": "Expérience par action",
     "sk.nodes": "Améliorations",
-    "sk.nodesHint": "Palier : celles du palier 2 se débloquent après avoir dépensé dans cet arbre les points indiqués ci-dessus. Valeur : ce que donne chaque niveau de l'amélioration.",
+    "sk.nodesHint": "Palier : celles du palier 2 se débloquent après avoir dépensé dans cet arbre les points indiqués ci-dessus. Valeur : ce que donne chaque niveau de l'amélioration. L'icône est celle d'un objet de Rust (nom court, par exemple hatchet) : vous pouvez la changer dans le tableau.",
     "sk.h.node": "Amélioration",
     "sk.h.tree": "Arbre",
     "sk.h.tier": "Palier",
@@ -3148,7 +3148,8 @@
     "log.skills_xp_player": "{n} XP donnés à {name}",
     "err.bridge_bad_skills": "Configuration des compétences invalide.",
     "audit.a.skills_settings": "Modifier les compétences",
-    "audit.a.skills_player": "Donner de l'XP ou réinitialiser un joueur"
+    "audit.a.skills_player": "Donner de l'XP ou réinitialiser un joueur",
+    "sk.h.icon": "Icône"
   },
   "wiki": [
     {

@@ -3111,7 +3111,7 @@
     "sk.curve": "Nivel 1: {a} XP · nivel 10: {b} XP · llegar al 10: {c} XP en total · llegar al {m}: {d} XP.",
     "sk.xp": "Experiencia por acción",
     "sk.nodes": "Mejoras",
-    "sk.nodesHint": "Escalón: los del escalón 2 se desbloquean al gastar en ese árbol los puntos indicados arriba. Valor: lo que da cada nivel de la mejora.",
+    "sk.nodesHint": "Escalón: los del escalón 2 se desbloquean al gastar en ese árbol los puntos indicados arriba. Valor: lo que da cada nivel de la mejora. El icono es el de un objeto de Rust (nombre corto, por ejemplo hatchet): puedes cambiarlo en la tabla.",
     "sk.h.node": "Mejora",
     "sk.h.tree": "Árbol",
     "sk.h.tier": "Escalón",
@@ -3148,7 +3148,8 @@
     "log.skills_xp_player": "Dados {n} de XP a {name}",
     "err.bridge_bad_skills": "Configuración de habilidades no válida.",
     "audit.a.skills_settings": "Cambiar las habilidades",
-    "audit.a.skills_player": "Dar XP o reiniciar a un jugador"
+    "audit.a.skills_player": "Dar XP o reiniciar a un jugador",
+    "sk.h.icon": "Icono"
   },
   "wiki": [
     {

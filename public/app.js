@@ -3180,7 +3180,7 @@ function renderSkills() {
   else if (d.bridgeInfo?.outdated) note = t('rt.bridgeOutdated', { v: d.bridgeInfo.version, b: d.bridgeInfo.bundled });
   $('#skNote').hidden = !note; $('#skNoteText').textContent = note;
   $('#skXp').innerHTML = d.xpKeys.map(k => `<label class="field field--inline"><span>${esc(t('sk.x.' + k))}</span><input type="number" min="0" step="0.5" data-xp="${k}" value="${st.xp[k]}"></label>`).join('');
-  $('#skNodes tbody').innerHTML = st.nodes.map(n => `<tr data-node="${n.id}"><td><b>${esc(t('sk.n.' + n.id))}</b><div class="field-hint">${esc(t('sk.d.' + n.id))}</div></td><td>${esc(t('sk.t.' + n.tree))}</td>
+  $('#skNodes tbody').innerHTML = st.nodes.map(n => `<tr data-node="${n.id}"><td class="sk-icon"><img src="${esc(iconUrl(n.icon))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><input data-k="icon" value="${esc(n.icon || '')}" list="qsItemsHint" spellcheck="false" aria-label="${esc(t('sk.h.icon'))}"></td><td><b>${esc(t('sk.n.' + n.id))}</b><div class="field-hint">${esc(t('sk.d.' + n.id))}</div></td><td>${esc(t('sk.t.' + n.tree))}</td>
     <td class="num"><input type="number" min="1" max="4" data-k="tier" value="${n.tier}"></td><td class="num"><input type="number" min="1" max="20" data-k="max" value="${n.max}"></td>
     <td class="num"><input type="number" min="0.1" max="100" step="0.1" data-k="per" value="${n.per}"></td><td class="num"><input type="number" min="1" max="10" data-k="cost" value="${n.cost}"></td>
     <td><label class="check"><input type="checkbox" data-k="on" ${n.on ? 'checked' : ''}></label></td></tr>`).join('');
@@ -3192,11 +3192,16 @@ function renderSkills() {
   applyPerms($('[data-section="skills"]'));
 }
 ['baseXp', 'growth', 'maxLevel'].forEach(k => $('#skForm').elements[k].addEventListener('input', skCurve));
+$('#skNodes').addEventListener('change', (e) => {
+  if (e.target.dataset.k !== 'icon') return;
+  const img = e.target.parentElement.querySelector('img');
+  img.style.visibility = ''; img.src = iconUrl(e.target.value.trim());
+});
 $('#skForm').onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target.elements, xp = {}, nodes = {};
   $$('#skXp [data-xp]').forEach(i => { xp[i.dataset.xp] = +i.value; });
-  $$('#skNodes [data-node]').forEach(tr => { const g = (k) => tr.querySelector(`[data-k="${k}"]`); nodes[tr.dataset.node] = { on: g('on').checked, tier: +g('tier').value, max: +g('max').value, per: +g('per').value, cost: +g('cost').value }; });
+  $$('#skNodes [data-node]').forEach(tr => { const g = (k) => tr.querySelector(`[data-k="${k}"]`); nodes[tr.dataset.node] = { on: g('on').checked, tier: +g('tier').value, max: +g('max').value, per: +g('per').value, cost: +g('cost').value, icon: g('icon').value.trim() }; });
   const body = { enabled: f.enabled.checked, resetOnWipe: f.resetOnWipe.checked, xp, nodes };
   for (const k of ['maxLevel', 'baseXp', 'growth', 'pointsPerLevel', 'tierPoints', 'resetCost', 'extraScrap']) body[k] = +f[k].value;
   const r = await act(() => api('/skills', { method: 'PUT', body }));

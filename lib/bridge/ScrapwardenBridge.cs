@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.15.0")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.15.1")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -2689,7 +2689,7 @@ namespace Oxide.Plugins
 
         #region Habilidades: experiencia, niveles y árboles de mejoras
 
-        private class SkNode { public string id; public string tree; public int tier = 1; public int max = 5; public float per = 5f; public int cost = 1; public bool on = true; }
+        private class SkNode { public string id; public string tree; public int tier = 1; public int max = 5; public float per = 5f; public int cost = 1; public bool on = true; public string icon = ""; }
         private class SkXpCfg
         {
             public float gatherPer100 = 1f, craft = 2f, npc = 10f, zombie = 6f, animal = 6f, boss = 150f, heli = 300f, bradley = 300f, crate = 3f, barrel = 1f, questPerPoint = 2f;
@@ -2712,6 +2712,22 @@ namespace Oxide.Plugins
         private class SkillsData { public Dictionary<ulong, SkPlayer> players = new Dictionary<ulong, SkPlayer>(); }
 
         private static readonly string[] SkTrees = { "gather", "craft", "combat", "survival", "loot" };
+        private static readonly Dictionary<string, string> SkTreeIcons = new Dictionary<string, string> { { "gather", "hatchet" }, { "craft", "workbench1" }, { "combat", "rifle.ak" }, { "survival", "syringe.medical" }, { "loot", "box.wooden.large" } };
+        private static readonly Dictionary<string, string> SkNodeIcons = new Dictionary<string, string>
+        {
+            { "wood", "hatchet" }, { "ore", "pickaxe" }, { "double", "jackhammer" }, { "speed", "workbench2" }, { "refund", "box.repair.bench" },
+            { "dmg", "rifle.ak" }, { "armor", "metal.plate.torso" }, { "bleed", "bandage" }, { "food", "apple" }, { "rad", "hazmatsuit" }, { "fall", "parachute" },
+            { "scrap", "scrap" }, { "skin", "knife.bone" },
+        };
+        private string SkIcon(SkNode n) { string d; return !string.IsNullOrEmpty(n.icon) ? n.icon : SkNodeIcons.TryGetValue(n.id, out d) ? d : "scrap"; }
+
+        // Icono de un objeto de Rust (el mismo que en el inventario); si no existe, no se dibuja nada
+        private static void UiIcon(CuiElementContainer c, string parent, string shortname, float x0, float y0, float x1, float y1, string tint = "1 1 1 1")
+        {
+            var def = ItemManager.FindItemDefinition(shortname ?? "");
+            if (def == null) return;
+            c.Add(new CuiElement { Parent = parent, Components = { new CuiImageComponent { ItemId = def.itemid, Color = tint }, new CuiRectTransformComponent { AnchorMin = A(x0, y0), AnchorMax = A(x1, y1) } } });
+        }
         private static List<SkNode> SkDefaultNodes()
         {
             return new List<SkNode>
@@ -2941,7 +2957,8 @@ namespace Oxide.Plugins
             for (var i = 0; i < SkTrees.Length; i++)
             {
                 var t = SkTrees[i];
-                UiBtn(c, "swk.win", KM("tree_" + t) + " (" + TreeSpent(sp, t) + ")", "swk.ui tree " + t, t == tree ? CPatina : CSteel, 0.03f + i * 0.19f, 0.81f, 0.2f + i * 0.19f, 0.865f, 12);
+                UiBtn(c, "swk.win", "      " + KM("tree_" + t) + " (" + TreeSpent(sp, t) + ")", "swk.ui tree " + t, t == tree ? CPatina : CSteel, 0.03f + i * 0.19f, 0.81f, 0.2f + i * 0.19f, 0.865f, 12);
+                string ti; if (SkTreeIcons.TryGetValue(t, out ti)) UiIcon(c, "swk.win", ti, 0.036f + i * 0.19f, 0.815f, 0.062f + i * 0.19f, 0.86f);
             }
             var nodes = _sk.nodes.Where(n => n.tree == tree && n.on).OrderBy(n => n.tier).ToList();
             for (var i = 0; i < nodes.Count && i < 6; i++)
@@ -2950,8 +2967,10 @@ namespace Oxide.Plugins
                 var unlocked = Unlocked(sp, n);
                 float y1 = 0.78f - i * 0.115f, y0 = y1 - 0.1f;
                 UiBox(c, "swk.win", "swk.n" + i, unlocked ? CRow : "0.11 0.12 0.14 1", 0.03f, y0, 0.97f, y1);
-                UiText(c, "swk.n" + i, "<b>" + KM("n_" + n.id) + "</b>  <size=11><color=#9aa4ad>" + KM("ui_tier", n.tier) + "</color></size>", 14, unlocked ? CText : CMuted, TextAnchor.UpperLeft, 0.02f, 0.45f, 0.62f, 0.95f);
-                UiText(c, "swk.n" + i, KM("d_" + n.id, n.per, n.per * Math.Min(r, n.max)), 11, CMuted, TextAnchor.LowerLeft, 0.02f, 0.06f, 0.7f, 0.5f);
+                UiBox(c, "swk.n" + i, "swk.ni" + i, r > 0 ? "0.22 0.33 0.32 1" : CPanel, 0.008f, 0.1f, 0.068f, 0.9f);
+                UiIcon(c, "swk.ni" + i, SkIcon(n), 0.08f, 0.08f, 0.92f, 0.92f, unlocked ? "1 1 1 1" : "1 1 1 0.35");
+                UiText(c, "swk.n" + i, "<b>" + KM("n_" + n.id) + "</b>  <size=11><color=#9aa4ad>" + KM("ui_tier", n.tier) + "</color></size>", 14, unlocked ? CText : CMuted, TextAnchor.UpperLeft, 0.085f, 0.45f, 0.66f, 0.95f);
+                UiText(c, "swk.n" + i, KM("d_" + n.id, n.per, n.per * Math.Min(r, n.max)), 11, CMuted, TextAnchor.LowerLeft, 0.085f, 0.06f, 0.7f, 0.5f);
                 UiText(c, "swk.n" + i, r + " / " + n.max, 13, "0.88 0.66 0.23 1", TextAnchor.MiddleCenter, 0.68f, 0f, 0.79f, 1f);
                 if (r < n.max) UiBtn(c, "swk.n" + i, unlocked ? KM("ui_upgrade", n.cost) : KM("ui_locked"), "swk.ui up " + n.id, unlocked && sp.points >= n.cost ? CPatina : CSteel, 0.8f, 0.18f, 0.98f, 0.82f);
             }
