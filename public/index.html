@@ -455,6 +455,15 @@
             <button class="tab" data-ptab="installed" aria-selected="true"><span data-i18n="plg.tabInstalled"></span> <span class="count" id="pluginCount"></span></button>
             <button class="tab" data-ptab="browse" aria-selected="false" data-i18n="plg.tabBrowse"></button>
             <button class="tab" data-ptab="upload" aria-selected="false" data-i18n="plg.tabUpload" data-perm="plugins"></button>
+            <button class="tab" data-ptab="scan" aria-selected="false" data-i18n="psc.tab" data-perm="plugins"></button>
+          </div>
+          <div class="panel" data-ptab-panel="scan" hidden>
+            <div class="panel-head"><h3 data-i18n="psc.title"></h3><span class="tag" id="pscSummary"></span></div>
+            <div class="panel-body form-stack">
+              <p class="field-hint" data-i18n-html="psc.intro"></p>
+              <div><button type="button" class="btn btn-primary" id="pscRun"><svg class="i"><use href="#i-shield"/></svg><span data-i18n="psc.run"></span></button></div>
+              <div class="psc-list" id="pscList"></div>
+            </div>
           </div>
           <div class="panel" data-ptab-panel="installed">
             <div class="panel-head">

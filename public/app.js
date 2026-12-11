@@ -838,6 +838,26 @@ function setPluginTab(tab) {
 }
 $$('#pluginTabs .tab').forEach(x => x.onclick = () => setPluginTab(x.dataset.ptab));
 
+// ---------- Analizador de plugins ----------
+const PSC_ORDER = ['high', 'medium', 'low', 'ok'];
+$('#pscRun').onclick = async (e) => {
+  const btn = e.currentTarget; btn.disabled = true;
+  $('#pscList').innerHTML = `<p class="muted">${esc(t('psc.running'))}</p>`;
+  let r; try { r = await api('/plugins/scan', { body: {} }); } catch (err) { toast(err.message, true); $('#pscList').innerHTML = ''; btn.disabled = false; return; }
+  btn.disabled = false;
+  const c = r.counts || {};
+  $('#pscSummary').textContent = t('psc.summary', { n: r.plugins.length, h: c.high || 0, m: c.medium || 0 });
+  $('#pscSummary').className = 'tag' + (c.high ? ' tag--err' : c.medium ? ' tag--busy' : ' tag--ok');
+  if (!r.plugins.length) { $('#pscList').innerHTML = `<p class="muted">${esc(t('psc.none'))}</p>`; return; }
+  $('#pscList').innerHTML = r.plugins.map(p => {
+    const head = `<div class="psc-head"><span class="psc-risk psc-${p.risk}">${esc(t('psc.r.' + p.risk))}</span><b>${esc(p.name)}</b><small>${esc([p.version, p.author].filter(Boolean).join(' · '))}${p.enabled ? '' : ' · ' + esc(t('psc.disabled'))}${p.trusted ? ' · ' + esc(t('psc.trusted')) : ''}</small></div>`;
+    if (!p.findings.length) return `<div class="psc-item">${head}</div>`;
+    const rows = p.findings.map(f => `<li class="psc-f psc-${f.sev}"><b>${esc(t('psc.c.' + f.code))}</b>${f.line ? ` <small>${esc(t('psc.line', { n: f.line }))}</small>` : ''}<div class="field-hint">${esc(t('psc.d.' + f.code))}</div>${f.snippet ? `<code>${esc(f.snippet)}</code>` : ''}</li>`).join('');
+    return `<details class="psc-item"${p.risk === 'high' ? ' open' : ''}><summary>${head}</summary><ul class="psc-findings">${rows}</ul>${p.risk === 'high' ? `<p class="psc-advice">${esc(t('psc.advice'))}</p>` : ''}</details>`;
+  }).join('');
+};
+
+
 async function loadPlugins() {
   const noFw = !['oxide', 'carbon'].includes(state.status.framework);
   $('#pluginsNoFw').hidden = !noFw;

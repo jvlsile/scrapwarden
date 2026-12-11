@@ -1387,3 +1387,16 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .fr-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
 .fr-add { display: flex; gap: 8px; } .fr-add input { flex: 1; }
 .fr-cands { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.psc-list { display: grid; gap: 8px; }
+.psc-item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--steel-800); }
+.psc-item summary { cursor: pointer; list-style: none; }
+.psc-item summary::-webkit-details-marker { display: none; }
+.psc-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.psc-head small { color: var(--text-2); }
+.psc-risk { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--patina-wash); color: var(--patina-hi); }
+.psc-risk.psc-high { background: var(--oxide-wash); color: #E8844C; } .psc-risk.psc-medium { background: var(--amber-wash); color: var(--amber); } .psc-risk.psc-low { background: rgba(255,255,255,.06); color: var(--text-2); }
+.psc-findings { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.psc-f { border-left: 3px solid var(--line); padding-left: 10px; }
+.psc-f.psc-high { border-color: #E8844C; } .psc-f.psc-medium { border-color: var(--amber); }
+.psc-f code { display: block; margin-top: 4px; font-size: 12.5px; white-space: pre-wrap; word-break: break-all; background: rgba(0,0,0,.25); padding: 4px 8px; border-radius: 6px; }
+.psc-advice { margin: 10px 0 0; color: #E8844C; font-size: 14px; }

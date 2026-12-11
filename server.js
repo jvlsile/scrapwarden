@@ -22,6 +22,7 @@ const moderation = require('./lib/moderation');
 const rates = require('./lib/rates');
 const pve = require('./lib/pve');
 const friends = require('./lib/friends');
+const pluginscan = require('./lib/pluginscan');
 const world = require('./lib/world');
 const stats = require('./lib/stats');
 const wipes = require('./lib/wipes');
@@ -154,6 +155,7 @@ const ACL = [
   ['DELETE', /^\/api\/friends\/\d{17}$/, 'server.config', 'friends_remove'],
   ['PUT', /^\/api\/friends\/enabled$/, 'server.config', 'friends_toggle'],
   ['POST', /^\/api\/friends\/check$/, 'view'],
+  ['POST', /^\/api\/plugins\/scan$/, 'plugins'],
   ['POST', /^\/api\/friends\/upnp$/, 'server.config', 'friends_upnp'],
   ['POST', /^\/api\/pve\/events\/boss\/(start|stop)$/, 'server.control', 'pve_boss'],
   ['POST', /^\/api\/world\/(time|weather|event)$/, 'server.control', 'world_$1'],
@@ -724,6 +726,7 @@ app.get('/api/map/positions', h(() => liveMap.positions()));
 app.get('/api/plugins', h(() => plugins.list()));
 app.get('/api/plugins/search', h((req) => plugins.searchUmod(req.query.q || '', parseInt(req.query.page, 10) || 1, req.query.sort || 'downloads')));
 app.get('/api/plugins/updates', h(() => plugins.checkUpdates()));
+app.post('/api/plugins/scan', h(() => pluginscan.scan()));
 app.post('/api/plugins/install', h((req) => plugins.installFromUmod(req.body.name, req.body.downloadUrl)));
 app.post('/api/plugins/upload', h((req) => {
   const name = path.basename(String(req.body.filename || ''), '.cs');
