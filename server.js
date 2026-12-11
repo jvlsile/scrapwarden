@@ -24,6 +24,7 @@ const pve = require('./lib/pve');
 const friends = require('./lib/friends');
 const pluginscan = require('./lib/pluginscan');
 const quests = require('./lib/quests');
+const skills = require('./lib/skills');
 const world = require('./lib/world');
 const stats = require('./lib/stats');
 const wipes = require('./lib/wipes');
@@ -160,6 +161,8 @@ const ACL = [
   ['PUT', /^\/api\/quests$/, 'server.config', 'quests_settings'],
   ['POST', /^\/api\/quests\/(house|regenerate)$/, 'server.config', 'quests_$1'],
   ['POST', /^\/api\/quests\/points$/, 'server.config', 'quests_points'],
+  ['PUT', /^\/api\/skills$/, 'server.config', 'skills_settings'],
+  ['POST', /^\/api\/skills\/player$/, 'server.config', 'skills_player'],
   ['POST', /^\/api\/friends\/upnp$/, 'server.config', 'friends_upnp'],
   ['POST', /^\/api\/pve\/events\/boss\/(start|stop)$/, 'server.control', 'pve_boss'],
   ['POST', /^\/api\/world\/(time|weather|event)$/, 'server.control', 'world_$1'],
@@ -315,6 +318,9 @@ app.post('/api/pve/pack', h((req) => pve.installPack(req.body?.names)));
 app.get('/api/pve/events', h(() => pve.eventsStatus()));
 app.get('/api/friends', h(() => friends.view()));
 app.get('/api/quests', h(() => quests.view()));
+app.get('/api/skills', h(() => skills.view()));
+app.put('/api/skills', h((req) => skills.update(req.body || {})));
+app.post('/api/skills/player', h((req) => skills.playerAction(req.body?.steamid, req.body?.action, req.body?.amount)));
 app.put('/api/quests', h((req) => quests.update(req.body || {})));
 app.post('/api/quests/house', h((req) => quests.addHereHouse(req.body?.steamid, req.body?.name)));
 app.post('/api/quests/regenerate', h(() => quests.regenerate()));
@@ -834,6 +840,7 @@ httpServer.listen(port, () => {
   pve.start();
   friends.start();
   quests.start();
+  skills.start();
   stats.start();
   wipes.start();
   perf.start();

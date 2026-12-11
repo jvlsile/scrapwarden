@@ -248,7 +248,7 @@ $('#logoutBtn').onclick = async () => { await api('/logout', { body: {} }).catch
 // ======================================================================
 // Navegación
 // ======================================================================
-const VIEWS = ['dashboard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'friends', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
+const VIEWS = ['dashboard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'friends', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
 function go(view) {
   if (!VIEWS.includes(view) || (view === 'admins' && !can('users') && !can('audit'))) view = 'dashboard';
   if (state.view === 'map' && view !== 'map') mapStop();
@@ -258,7 +258,7 @@ function go(view) {
   document.title = `${t('nav.' + view)} | Scrapwarden`;
   history.replaceState(null, '', '#' + view);
   $('#rail').classList.remove('open');
-  const loaders = { dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, quests: loadQuests, friends: loadFriends, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
+  const loaders = { dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, quests: loadQuests, skills: loadSkills, friends: loadFriends, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
   loaders[view]?.();
 }
 $$('.rail a[data-view]').forEach(a => { a.href = '#' + a.dataset.view; a.onclick = (e) => { e.preventDefault(); go(a.dataset.view); }; });
@@ -3158,6 +3158,62 @@ $('#qsHouses').onclick = async (e) => {
   qsSave({ houses });
 };
 
+// ---------- Habilidades: experiencia, niveles y árboles ----------
+const sk = { data: null };
+async function loadSkills() {
+  try { sk.data = await api('/skills'); } catch (e) { toast(e.message, true); return; }
+  renderSkills();
+}
+function skCurve() {
+  const f = $('#skForm').elements, base = +f.baseXp.value || 100, g = +f.growth.value || 1.2, max = +f.maxLevel.value || 50;
+  const total = (n) => { let s = 0; for (let i = 0; i < n; i++) s += base * Math.pow(g, i); return Math.round(s); };
+  $('#skCurve').textContent = t('sk.curve', { a: fmtNum(Math.round(base)), b: fmtNum(Math.round(base * Math.pow(g, 9))), c: fmtNum(total(10)), d: fmtNum(total(Math.min(max, 30))), m: Math.min(max, 30) });
+}
+function renderSkills() {
+  const d = sk.data, st = d.settings, f = $('#skForm').elements;
+  f.enabled.checked = st.enabled; f.resetOnWipe.checked = st.resetOnWipe;
+  for (const k of ['maxLevel', 'baseXp', 'growth', 'pointsPerLevel', 'tierPoints', 'resetCost', 'extraScrap']) f[k].value = st[k];
+  $('#skState').textContent = t(st.enabled ? 'pve.stOn' : 'pve.stOff'); $('#skState').className = 'tag' + (st.enabled ? ' tag--ok' : '');
+  let note = '';
+  if (d.framework === 'none') note = t('rt.needFw');
+  else if (!d.bridge) note = t(d.online ? 'pve.needBridge' : 'pve.offline');
+  else if (d.bridgeInfo?.outdated) note = t('rt.bridgeOutdated', { v: d.bridgeInfo.version, b: d.bridgeInfo.bundled });
+  $('#skNote').hidden = !note; $('#skNoteText').textContent = note;
+  $('#skXp').innerHTML = d.xpKeys.map(k => `<label class="field field--inline"><span>${esc(t('sk.x.' + k))}</span><input type="number" min="0" step="0.5" data-xp="${k}" value="${st.xp[k]}"></label>`).join('');
+  $('#skNodes tbody').innerHTML = st.nodes.map(n => `<tr data-node="${n.id}"><td><b>${esc(t('sk.n.' + n.id))}</b><div class="field-hint">${esc(t('sk.d.' + n.id))}</div></td><td>${esc(t('sk.t.' + n.tree))}</td>
+    <td class="num"><input type="number" min="1" max="4" data-k="tier" value="${n.tier}"></td><td class="num"><input type="number" min="1" max="20" data-k="max" value="${n.max}"></td>
+    <td class="num"><input type="number" min="0.1" max="100" step="0.1" data-k="per" value="${n.per}"></td><td class="num"><input type="number" min="1" max="10" data-k="cost" value="${n.cost}"></td>
+    <td><label class="check"><input type="checkbox" data-k="on" ${n.on ? 'checked' : ''}></label></td></tr>`).join('');
+  skCurve();
+  const top = d.stats?.top || [];
+  $('#skTop').innerHTML = top.length ? top.map(p => `<li><b>${esc(p.name)}</b> <small>${esc(t('sk.topLine', { l: p.level, s: p.spent, p: p.points }))}</small></li>`).join('') : `<li class="muted">${esc(t('sk.noTop'))}</li>`;
+  $('#skPlayer').innerHTML = d.players.length ? d.players.map(p => `<option value="${esc(p.steamid)}">${esc(p.name)}</option>`).join('') : `<option value="">${esc(t('qs.noPlayers'))}</option>`;
+  $('#skGive').disabled = $('#skResetPlayer').disabled = !d.players.length;
+  applyPerms($('[data-section="skills"]'));
+}
+['baseXp', 'growth', 'maxLevel'].forEach(k => $('#skForm').elements[k].addEventListener('input', skCurve));
+$('#skForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target.elements, xp = {}, nodes = {};
+  $$('#skXp [data-xp]').forEach(i => { xp[i.dataset.xp] = +i.value; });
+  $$('#skNodes [data-node]').forEach(tr => { const g = (k) => tr.querySelector(`[data-k="${k}"]`); nodes[tr.dataset.node] = { on: g('on').checked, tier: +g('tier').value, max: +g('max').value, per: +g('per').value, cost: +g('cost').value }; });
+  const body = { enabled: f.enabled.checked, resetOnWipe: f.resetOnWipe.checked, xp, nodes };
+  for (const k of ['maxLevel', 'baseXp', 'growth', 'pointsPerLevel', 'tierPoints', 'resetCost', 'extraScrap']) body[k] = +f[k].value;
+  const r = await act(() => api('/skills', { method: 'PUT', body }));
+  if (r) { sk.data = r; toast(t(r.applied ? 'pve.savedLive' : 'pve.savedLater')); renderSkills(); }
+};
+$('#skGive').onclick = async () => {
+  const id = $('#skPlayer').value; if (!id) return;
+  const r = await act(() => api('/skills/player', { body: { steamid: id, action: 'xp', amount: +$('#skXpAmount').value } }), t('sk.given'));
+  if (r) { sk.data = r; renderSkills(); }
+};
+$('#skResetPlayer').onclick = async () => {
+  const id = $('#skPlayer').value; if (!id) return;
+  if (!await confirmDialog({ title: t('sk.resetTitle'), body: t('sk.resetBody', { name: $('#skPlayer').selectedOptions[0]?.textContent || id }), confirm: t('sk.resetPlayer'), danger: true })) return;
+  const r = await act(() => api('/skills/player', { body: { steamid: id, action: 'reset' } }), t('sk.resetDone'));
+  if (r) { sk.data = r; renderSkills(); }
+};
+
 const rt = { data: null, world: null };
 const fmtX = (n) => `${String(n).replace('.', LANG === 'en' ? '.' : ',')}x`;
 
@@ -4384,8 +4440,8 @@ $('#msRefresh').onclick = () => structLoad();
 // (los permisos siguen mandando); se guarda por usuario en este navegador.
 // ======================================================================
 const LEVELS = {
-  basic: ['dashboard', 'friends', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'quests', 'maps', 'backups', 'install', 'wiki', 'settings'],
-  medium: ['dashboard', 'friends', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
+  basic: ['dashboard', 'friends', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'quests', 'skills', 'maps', 'backups', 'install', 'wiki', 'settings'],
+  medium: ['dashboard', 'friends', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
 };
 const levelKey = () => 'sw_level_' + (state.me?.username || '');
 const getLevel = () => { const v = store.get(levelKey()); return LEVELS[v] || v === 'pro' ? v : 'pro'; };

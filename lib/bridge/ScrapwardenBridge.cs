@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.14.0")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.15.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -499,6 +499,7 @@ namespace Oxide.Plugins
             LoadEvents();
             LoadFriends();
             LoadQuests();
+            LoadSkills();
         }
 
         private void Unload()
@@ -507,6 +508,7 @@ namespace Oxide.Plugins
             RestoreStacks();
             UnloadEvents();
             UnloadQuests();
+            UnloadSkills();
             if (_exDirty) SaveExtrasData();
             // Deja los tiempos de crafteo como estaban
             foreach (var bp in ItemManager.bpList)
@@ -539,6 +541,7 @@ namespace Oxide.Plugins
             var p = entity as BasePlayer;
             if (p == null || !IsRealPlayer(p)) return;
             Scale(item, _rates.gather);
+            SkGather(p, dispenser, item);
             QProgress(p, "gather", item.info.shortname, item.amount);
         }
 
@@ -546,6 +549,7 @@ namespace Oxide.Plugins
         {
             if (!IsRealPlayer(player)) return;
             Scale(item, _rates.gather);
+            SkGather(player, dispenser, item);
             QProgress(player, "gather", item.info.shortname, item.amount);
         }
 
@@ -992,7 +996,7 @@ namespace Oxide.Plugins
 
         private static string Clip(string s, int n) { s = s ?? ""; return s.Length <= n ? s : s.Substring(0, n - 1) + "…"; }
 
-        private void OnPlayerDisconnected(BasePlayer player, string reason) { if (player != null) { _ui.Remove(player.userID); _qUi.Remove(player.userID); } }
+        private void OnPlayerDisconnected(BasePlayer player, string reason) { if (player != null) { _ui.Remove(player.userID); _qUi.Remove(player.userID); _skUi.Remove(player.userID); _skCraftSeen.Remove(player.userID); } }
 
         #endregion
 
@@ -1114,6 +1118,7 @@ namespace Oxide.Plugins
             // Al wipear: casas, usos de kits y esperas se borran (las bases ya no existen)
             _exd = new ExtrasData(); SaveExtrasData();
             foreach (var qp in _qd.players.Values) { qp.active.Clear(); qp.looted.Clear(); }
+            if (_sk.resetOnWipe) { _skd = new SkillsData(); _skDirty = true; }
             _qDirty = true;
             Pastes().items.Clear();
             SavePastes();
@@ -1191,6 +1196,7 @@ namespace Oxide.Plugins
 
         private object OnEntityTakeDamage(BaseCombatEntity entity, HitInfo info)
         {
+            SkTakeDamage(entity, info);
             var evBlock = EventsTakeDamage(entity, info);
             if (evBlock != null) return evBlock;
             return PveTakeDamage(entity, info);
@@ -2394,7 +2400,7 @@ namespace Oxide.Plugins
         private void OnItemCraftFinished(ItemCraftTask task, Item item, ItemCrafter crafter)
         {
             var p = crafter?.owner;
-            if (p != null && item != null && IsRealPlayer(p)) QProgress(p, "craft", item.info.shortname, item.amount);
+            if (p != null && item != null && IsRealPlayer(p)) { QProgress(p, "craft", item.info.shortname, item.amount); SkCrafted(p, task); }
         }
 
         private void OnLootEntity(BasePlayer player, BaseEntity entity)
@@ -2405,6 +2411,7 @@ namespace Oxide.Plugins
             if (!pq.looted.Add(lc.net.ID.Value)) return;
             if (pq.looted.Count > 3000) pq.looted.Clear();
             QProgress(player, "loot", "crate", 1);
+            SkLooted(player, lc);
         }
 
         private void QKill(BaseCombatEntity entity, HitInfo info)
@@ -2414,18 +2421,19 @@ namespace Oxide.Plugins
             if (entity is PatrolHelicopter || entity is BradleyAPC)
             {
                 if (p == null && entity.lastAttacker is BasePlayer) p = (BasePlayer)entity.lastAttacker;
-                if (p != null && IsRealPlayer(p)) QProgress(p, "kill", entity is BradleyAPC ? "bradley" : "heli", 1);
+                if (p != null && IsRealPlayer(p)) { QProgress(p, "kill", entity is BradleyAPC ? "bradley" : "heli", 1); SkXp(p, entity is BradleyAPC ? _sk.xp.bradley : _sk.xp.heli, null); }
                 return;
             }
             if (p == null || !IsRealPlayer(p) || entity == p) return;
             string kind = null;
             var lc = entity as LootContainer;
-            if (lc != null) { if (lc.ShortPrefabName.Contains("barrel")) QProgress(p, "loot", "barrel", 1); return; }
+            if (lc != null) { if (lc.ShortPrefabName.Contains("barrel")) { QProgress(p, "loot", "barrel", 1); SkXp(p, _sk.xp.barrel, null); } return; }
             if (_boss != null && entity == _boss.boss) kind = "boss";
             else if (_zombies.Contains(entity) || entity is ScarecrowNPC) kind = "zombie";
             else if (entity is BaseAnimalNPC || entity.GetType().Name.EndsWith("Animal") || entity is BaseNpc) kind = "animal";
             else if (entity is BasePlayer && ((BasePlayer)entity).IsNpc) kind = "npc";
             if (kind == null) return;
+            SkXp(p, kind == "boss" ? _sk.xp.boss : kind == "zombie" ? _sk.xp.zombie : kind == "animal" ? _sk.xp.animal : _sk.xp.npc, null);
             QProgress(p, "kill", kind, 1);
             if (kind == "zombie" || kind == "boss") QProgress(p, "kill", "npc", 1);
         }
@@ -2494,6 +2502,7 @@ namespace Oxide.Plugins
             foreach (var it in q.items) { var item = ItemManager.CreateByName(it.s, Math.Max(1, it.a)); if (item != null) p.GiveItem(item); }
             if (!string.IsNullOrEmpty(q.kit)) { var k = _ex.kits.FirstOrDefault(x => string.Equals(x.name, q.kit, StringComparison.OrdinalIgnoreCase)); if (k != null) GiveKit(p, k); }
             p.ChatMessage(QM("q_done", q.title, q.points));
+            SkXp(p, q.points * _sk.xp.questPerPoint, null);
             Emit("quest_done", new Dictionary<string, object> { { "steamid", p.UserIDString }, { "name", p.displayName }, { "quest", q.title }, { "qid", q.id }, { "points", q.points }, { "group", q.group ?? "" }, { "groupDays", q.groupDays } });
         }
 
@@ -2673,6 +2682,342 @@ namespace Oxide.Plugins
                 .Concat(_q.shop.Select(x => x.s)).Where(sn => ItemManager.FindItemDefinition(sn) == null).Distinct().ToList();
             var top = _qd.players.OrderByDescending(kv => kv.Value.points).Take(10).Select(kv => new { steamid = kv.Key.ToString(), points = kv.Value.points, done = kv.Value.done.Count, active = kv.Value.active.Count }).ToList();
             arg.ReplyWith(Reply(new { ok = true, houses = _qNpcList.Count(e => e != null && !e.IsDestroyed), players = _qd.players.Count, completed = _qd.players.Values.Sum(x => x.done.Count), top, unknown }));
+        }
+
+        #endregion
+
+
+        #region Habilidades: experiencia, niveles y árboles de mejoras
+
+        private class SkNode { public string id; public string tree; public int tier = 1; public int max = 5; public float per = 5f; public int cost = 1; public bool on = true; }
+        private class SkXpCfg
+        {
+            public float gatherPer100 = 1f, craft = 2f, npc = 10f, zombie = 6f, animal = 6f, boss = 150f, heli = 300f, bradley = 300f, crate = 3f, barrel = 1f, questPerPoint = 2f;
+        }
+        private class SkillsConfig
+        {
+            public bool enabled = false;
+            public int maxLevel = 50;
+            public float baseXp = 100f, growth = 1.2f;
+            public int pointsPerLevel = 1;
+            public int tierPoints = 5;          // puntos en el árbol para desbloquear el siguiente nivel de nodos
+            public int resetCost = 100;         // chatarra para reiniciar los puntos
+            public bool resetOnWipe = true;
+            public int extraScrap = 10;         // chatarra extra que da «Ojo para la chatarra»
+            public SkXpCfg xp = new SkXpCfg();
+            public List<SkNode> nodes = new List<SkNode>();
+            public Dictionary<string, string> msg = new Dictionary<string, string>();
+        }
+        private class SkPlayer { public float xp; public int level = 0; public int points; public Dictionary<string, int> ranks = new Dictionary<string, int>(); }
+        private class SkillsData { public Dictionary<ulong, SkPlayer> players = new Dictionary<ulong, SkPlayer>(); }
+
+        private static readonly string[] SkTrees = { "gather", "craft", "combat", "survival", "loot" };
+        private static List<SkNode> SkDefaultNodes()
+        {
+            return new List<SkNode>
+            {
+                new SkNode { id = "wood", tree = "gather", per = 5 }, new SkNode { id = "ore", tree = "gather", per = 5 }, new SkNode { id = "double", tree = "gather", tier = 2, per = 2 },
+                new SkNode { id = "speed", tree = "craft", per = 6 }, new SkNode { id = "refund", tree = "craft", tier = 2, per = 3 },
+                new SkNode { id = "dmg", tree = "combat", per = 4 }, new SkNode { id = "armor", tree = "combat", per = 3 }, new SkNode { id = "bleed", tree = "combat", tier = 2, max = 3, per = 15 },
+                new SkNode { id = "food", tree = "survival", per = 2 }, new SkNode { id = "rad", tree = "survival", per = 8 }, new SkNode { id = "fall", tree = "survival", tier = 2, per = 10 },
+                new SkNode { id = "scrap", tree = "loot", per = 4 }, new SkNode { id = "skin", tree = "loot", per = 6 },
+            };
+        }
+
+        private const string SkillsFile = "ScrapwardenBridge_skills";
+        private const string SkillsDataFile = "ScrapwardenBridge_skills_data";
+        private const string SkRoot = "swk.root";
+        private SkillsConfig _sk = new SkillsConfig();
+        private SkillsData _skd = new SkillsData();
+        private readonly HashSet<ulong> _skBoosted = new HashSet<ulong>();
+        private readonly Dictionary<ulong, string> _skCraftSeen = new Dictionary<ulong, string>();
+        private readonly Dictionary<ulong, string> _skUi = new Dictionary<ulong, string>();
+        private bool _skDirty;
+
+        private string KM(string key, params object[] args)
+        {
+            string t;
+            if (_sk.msg == null || !_sk.msg.TryGetValue(key, out t) || string.IsNullOrEmpty(t)) t = key;
+            for (var i = 0; i < args.Length; i++) t = t.Replace("{" + i + "}", Convert.ToString(args[i]));
+            return t;
+        }
+
+        private void LoadSkills()
+        {
+            try { _sk = Interface.Oxide.DataFileSystem.ReadObject<SkillsConfig>(SkillsFile) ?? new SkillsConfig(); } catch { _sk = new SkillsConfig(); }
+            try { _skd = Interface.Oxide.DataFileSystem.ReadObject<SkillsData>(SkillsDataFile) ?? new SkillsData(); } catch { _skd = new SkillsData(); }
+            FixSkills(_sk);
+            if (_skd.players == null) _skd.players = new Dictionary<ulong, SkPlayer>();
+            timer.Every(1f, SkCraftTick);
+            timer.Every(60f, SkMinuteTick);
+        }
+        private static void FixSkills(SkillsConfig c)
+        {
+            if (c.xp == null) c.xp = new SkXpCfg();
+            if (c.msg == null) c.msg = new Dictionary<string, string>();
+            if (c.nodes == null || c.nodes.Count == 0) c.nodes = SkDefaultNodes();
+        }
+        private void SaveSkillsData() { _skDirty = false; Interface.Oxide.DataFileSystem.WriteObject(SkillsDataFile, _skd); }
+
+        private SkPlayer SP(ulong id)
+        {
+            SkPlayer sp;
+            if (!_skd.players.TryGetValue(id, out sp)) { sp = new SkPlayer(); _skd.players[id] = sp; }
+            if (sp.ranks == null) sp.ranks = new Dictionary<string, int>();
+            return sp;
+        }
+        private SkNode SkFind(string id) { return _sk.nodes.FirstOrDefault(n => n.id == id && n.on); }
+        // Valor total de una mejora para un jugador (porcentaje)
+        private float Sk(BasePlayer p, string id)
+        {
+            if (!_sk.enabled || p == null) return 0f;
+            SkPlayer sp; int r;
+            if (!_skd.players.TryGetValue(p.userID, out sp) || !sp.ranks.TryGetValue(id, out r) || r <= 0) return 0f;
+            var n = SkFind(id);
+            return n == null ? 0f : n.per * Math.Min(r, n.max);
+        }
+        private float XpFor(int level) { return _sk.baseXp * (float)Math.Pow(Math.Max(1.01f, _sk.growth), Math.Max(0, level)); }
+
+        private void SkXp(BasePlayer p, float amount, string why)
+        {
+            if (!_sk.enabled || p == null || amount <= 0 || !IsRealPlayer(p)) return;
+            var sp = SP(p.userID);
+            if (sp.level >= _sk.maxLevel) return;
+            sp.xp += amount; _skDirty = true;
+            while (sp.level < _sk.maxLevel && sp.xp >= XpFor(sp.level))
+            {
+                sp.xp -= XpFor(sp.level); sp.level++; sp.points += Math.Max(1, _sk.pointsPerLevel);
+                p.ChatMessage(KM("sk_levelup", sp.level, sp.points));
+                if (sp.level % 10 == 0) Emit("skill_level", new Dictionary<string, object> { { "steamid", p.UserIDString }, { "name", p.displayName }, { "level", sp.level } });
+            }
+        }
+
+        // ---- Efectos ----
+        private static readonly HashSet<string> OreNames = new HashSet<string> { "stones", "metal.ore", "sulfur.ore", "hq.metal.ore" };
+        private void SkGather(BasePlayer p, ResourceDispenser d, Item item)
+        {
+            if (!_sk.enabled || p == null || item == null) return;
+            var sn = item.info.shortname; float pct = 0;
+            var flesh = d != null && d.gatherType == ResourceDispenser.GatherType.Flesh;
+            if (sn == "wood") pct = Sk(p, "wood");
+            else if (OreNames.Contains(sn)) pct = Sk(p, "ore");
+            if (flesh) pct += Sk(p, "skin");
+            if (pct > 0) item.amount += Mathf.Max(0, Mathf.RoundToInt(item.amount * pct / 100f));
+            var dbl = Sk(p, "double");
+            if (dbl > 0 && !flesh && UnityEngine.Random.value * 100f < dbl) item.amount *= 2;
+            SkXp(p, item.amount * _sk.xp.gatherPer100 / 100f, null);
+        }
+
+        private void SkTakeDamage(BaseCombatEntity entity, HitInfo info)
+        {
+            if (!_sk.enabled || entity == null || info == null) return;
+            var attacker = info.InitiatorPlayer;
+            var victim = entity as BasePlayer;
+            // Daño que hacen los jugadores a NPC, zombis, animales, jefes, helicóptero y Bradley
+            if (attacker != null && IsRealPlayer(attacker) && entity != attacker && (victim == null || !IsRealPlayer(victim)) && entity.OwnerID == 0UL)
+            {
+                var dmg = Sk(attacker, "dmg");
+                if (dmg > 0) info.damageTypes.ScaleAll(1f + dmg / 100f);
+            }
+            if (victim == null || !IsRealPlayer(victim)) return;
+            // Daño recibido de lo que no es un jugador
+            if (attacker == null || !IsRealPlayer(attacker))
+            {
+                var arm = Sk(victim, "armor");
+                if (arm > 0 && info.Initiator != null && !(info.Initiator is BasePlayer && IsRealPlayer((BasePlayer)info.Initiator))) info.damageTypes.ScaleAll(1f - Mathf.Clamp(arm, 0, 75) / 100f);
+            }
+            var rad = Sk(victim, "rad"); if (rad > 0) info.damageTypes.Scale(Rust.DamageType.Radiation, 1f - Mathf.Clamp(rad, 0, 90) / 100f);
+            var fall = Sk(victim, "fall"); if (fall > 0) info.damageTypes.Scale(Rust.DamageType.Fall, 1f - Mathf.Clamp(fall, 0, 90) / 100f);
+            var bleed = Sk(victim, "bleed"); if (bleed > 0) info.damageTypes.Scale(Rust.DamageType.Bleeding, 1f - Mathf.Clamp(bleed, 0, 90) / 100f);
+        }
+
+        // Fabricar más rápido: se acorta la tarea en curso de cada jugador con la mejora
+        private void SkCraftTick()
+        {
+            if (!_sk.enabled) return;
+            foreach (var p in BasePlayer.activePlayerList)
+            {
+                var sp = Sk(p, "speed");
+                if (sp <= 0) continue;
+                var q = p.inventory?.crafting?.queue;
+                if (q == null || q.Count == 0) continue;
+                var task = q.First.Value;
+                if (task.endTime <= 0) continue;
+                var key = task.taskUID + ":" + task.numCrafted;
+                string seen;
+                if (_skCraftSeen.TryGetValue(p.userID, out seen) && seen == key) continue;
+                _skCraftSeen[p.userID] = key;
+                var left = task.endTime - Time.realtimeSinceStartup;
+                if (left > 0.2f) task.endTime = Time.realtimeSinceStartup + left * (1f - Mathf.Clamp(sp, 0, 90) / 100f);
+            }
+        }
+
+        private void SkCrafted(BasePlayer p, ItemCraftTask task)
+        {
+            SkXp(p, _sk.xp.craft, null);
+            var r = Sk(p, "refund");
+            if (r <= 0 || task?.blueprint?.ingredients == null || UnityEngine.Random.value * 100f >= r) return;
+            var ing = task.blueprint.ingredients.Where(i => i.itemDef != null && i.amount > 0).ToList();
+            if (ing.Count == 0) return;
+            var pick = ing[UnityEngine.Random.Range(0, ing.Count)];
+            var back = ItemManager.Create(pick.itemDef, Mathf.Max(1, Mathf.RoundToInt(pick.amount)));
+            if (back != null) { p.GiveItem(back); p.ChatMessage(KM("sk_refund", pick.itemDef.displayName.english)); }
+        }
+
+        private void SkLooted(BasePlayer p, LootContainer lc)
+        {
+            SkXp(p, _sk.xp.crate, null);
+            var chance = Sk(p, "scrap");
+            if (chance <= 0 || lc.inventory == null || !_skBoosted.Add(lc.net.ID.Value)) return;
+            if (_skBoosted.Count > 20000) _skBoosted.Clear();
+            if (UnityEngine.Random.value * 100f >= chance) return;
+            var scrap = ItemManager.CreateByName("scrap", Math.Max(1, _sk.extraScrap));
+            if (scrap != null && !scrap.MoveToContainer(lc.inventory)) scrap.Remove();
+        }
+
+        // Cada minuto: «Metabolismo» devuelve comida y agua
+        private void SkMinuteTick()
+        {
+            if (!_sk.enabled) return;
+            foreach (var p in BasePlayer.activePlayerList)
+            {
+                var f = Sk(p, "food");
+                if (f <= 0 || p.IsDead() || p.metabolism == null) continue;
+                p.metabolism.calories.Add(f); p.metabolism.hydration.Add(f);
+            }
+            if (_skDirty) SaveSkillsData();
+        }
+
+        // ---- Acciones ----
+        private int TreeSpent(SkPlayer sp, string tree)
+        {
+            var sum = 0;
+            foreach (var kv in sp.ranks) { var n = _sk.nodes.FirstOrDefault(x => x.id == kv.Key); if (n != null && n.tree == tree) sum += kv.Value * Math.Max(1, n.cost); }
+            return sum;
+        }
+        private bool Unlocked(SkPlayer sp, SkNode n) { return TreeSpent(sp, n.tree) >= (n.tier - 1) * Math.Max(1, _sk.tierPoints); }
+
+        private void SkUpgrade(BasePlayer p, string id)
+        {
+            var n = SkFind(id); if (n == null) return;
+            var sp = SP(p.userID); int r; sp.ranks.TryGetValue(id, out r);
+            if (r >= n.max) return;
+            if (!Unlocked(sp, n)) { p.ChatMessage(KM("sk_locked", (n.tier - 1) * _sk.tierPoints)); return; }
+            if (sp.points < n.cost) { p.ChatMessage(KM("sk_no_points")); return; }
+            sp.points -= n.cost; sp.ranks[id] = r + 1; _skDirty = true;
+        }
+
+        private void SkReset(BasePlayer p)
+        {
+            var sp = SP(p.userID);
+            var spent = sp.ranks.Sum(kv => { var n = _sk.nodes.FirstOrDefault(x => x.id == kv.Key); return kv.Value * (n != null ? Math.Max(1, n.cost) : 1); });
+            if (spent == 0) return;
+            if (_sk.resetCost > 0)
+            {
+                var have = p.inventory.GetAmount(ItemManager.FindItemDefinition("scrap").itemid);
+                if (have < _sk.resetCost) { p.ChatMessage(KM("sk_reset_cost", _sk.resetCost)); return; }
+                p.inventory.Take(null, ItemManager.FindItemDefinition("scrap").itemid, _sk.resetCost);
+            }
+            sp.ranks.Clear(); sp.points += spent; _skDirty = true;
+            p.ChatMessage(KM("sk_reset_done", spent));
+        }
+
+        // ---- Ventana ----
+        private void SkDraw(BasePlayer p)
+        {
+            string tree; if (!_skUi.TryGetValue(p.userID, out tree)) return;
+            var sp = SP(p.userID);
+            CuiHelper.DestroyUi(p, SkRoot);
+            var c = new CuiElementContainer();
+            c.Add(new CuiPanel { Image = { Color = "0 0 0 0.55" }, RectTransform = { AnchorMin = "0 0", AnchorMax = "1 1" }, CursorEnabled = true }, "Overlay", SkRoot);
+            UiBox(c, SkRoot, "swk.win", CBg, 0.18f, 0.12f, 0.82f, 0.88f);
+            UiText(c, "swk.win", KM("ui_title"), 20, CText, TextAnchor.MiddleLeft, 0.03f, 0.91f, 0.4f, 0.98f);
+            var need = sp.level >= _sk.maxLevel ? 0 : XpFor(sp.level);
+            UiText(c, "swk.win", KM("ui_level", sp.level, need > 0 ? Mathf.FloorToInt(sp.xp) + " / " + Mathf.CeilToInt(need) : "MAX", sp.points), 13, "0.88 0.66 0.23 1", TextAnchor.MiddleRight, 0.35f, 0.91f, 0.88f, 0.98f);
+            UiBtn(c, "swk.win", "✕", "swk.ui close", COxide, 0.92f, 0.925f, 0.975f, 0.975f, 14);
+            // Barra de experiencia
+            UiBox(c, "swk.win", "swk.bar", CRow, 0.03f, 0.885f, 0.97f, 0.9f);
+            if (need > 0) UiBox(c, "swk.bar", "swk.barfill", CPatina, 0f, 0f, Mathf.Clamp01(sp.xp / need), 1f);
+            for (var i = 0; i < SkTrees.Length; i++)
+            {
+                var t = SkTrees[i];
+                UiBtn(c, "swk.win", KM("tree_" + t) + " (" + TreeSpent(sp, t) + ")", "swk.ui tree " + t, t == tree ? CPatina : CSteel, 0.03f + i * 0.19f, 0.81f, 0.2f + i * 0.19f, 0.865f, 12);
+            }
+            var nodes = _sk.nodes.Where(n => n.tree == tree && n.on).OrderBy(n => n.tier).ToList();
+            for (var i = 0; i < nodes.Count && i < 6; i++)
+            {
+                var n = nodes[i]; int r; sp.ranks.TryGetValue(n.id, out r);
+                var unlocked = Unlocked(sp, n);
+                float y1 = 0.78f - i * 0.115f, y0 = y1 - 0.1f;
+                UiBox(c, "swk.win", "swk.n" + i, unlocked ? CRow : "0.11 0.12 0.14 1", 0.03f, y0, 0.97f, y1);
+                UiText(c, "swk.n" + i, "<b>" + KM("n_" + n.id) + "</b>  <size=11><color=#9aa4ad>" + KM("ui_tier", n.tier) + "</color></size>", 14, unlocked ? CText : CMuted, TextAnchor.UpperLeft, 0.02f, 0.45f, 0.62f, 0.95f);
+                UiText(c, "swk.n" + i, KM("d_" + n.id, n.per, n.per * Math.Min(r, n.max)), 11, CMuted, TextAnchor.LowerLeft, 0.02f, 0.06f, 0.7f, 0.5f);
+                UiText(c, "swk.n" + i, r + " / " + n.max, 13, "0.88 0.66 0.23 1", TextAnchor.MiddleCenter, 0.68f, 0f, 0.79f, 1f);
+                if (r < n.max) UiBtn(c, "swk.n" + i, unlocked ? KM("ui_upgrade", n.cost) : KM("ui_locked"), "swk.ui up " + n.id, unlocked && sp.points >= n.cost ? CPatina : CSteel, 0.8f, 0.18f, 0.98f, 0.82f);
+            }
+            UiBtn(c, "swk.win", KM("ui_reset", _sk.resetCost), "swk.ui reset", COxide, 0.03f, 0.03f, 0.26f, 0.08f, 11);
+            UiText(c, "swk.win", KM("ui_hint", _sk.tierPoints), 11, CMuted, TextAnchor.MiddleRight, 0.3f, 0.03f, 0.97f, 0.08f);
+            CuiHelper.AddUi(p, c);
+        }
+
+        [ConsoleCommand("swk.ui")]
+        private void CmdSkillsUi(ConsoleSystem.Arg arg)
+        {
+            var p = arg.Player(); if (p == null || !_sk.enabled) return;
+            string tree; if (!_skUi.TryGetValue(p.userID, out tree)) tree = "gather";
+            var a = arg.GetString(0); var v = arg.GetString(1);
+            if (a == "close") { CuiHelper.DestroyUi(p, SkRoot); _skUi.Remove(p.userID); return; }
+            if (a == "tree" && SkTrees.Contains(v)) tree = v;
+            else if (a == "up") SkUpgrade(p, v);
+            else if (a == "reset") SkReset(p);
+            _skUi[p.userID] = tree;
+            SkDraw(p);
+        }
+
+        [ChatCommand("skills")]
+        private void ChatSkills(BasePlayer player, string command, string[] args)
+        {
+            if (!_sk.enabled) { player.ChatMessage(M("off")); return; }
+            _skUi[player.userID] = "gather";
+            SkDraw(player);
+        }
+
+        private void UnloadSkills()
+        {
+            foreach (var p in BasePlayer.activePlayerList) CuiHelper.DestroyUi(p, SkRoot);
+            if (_skDirty) SaveSkillsData();
+        }
+
+        // scrapwarden.skills <json base64> | stats | xp <steamid> <n> | resetplayer <steamid>
+        [ConsoleCommand("scrapwarden.skills")]
+        private void CmdSkills(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            var a = arg.GetString(0);
+            if (a == "xp" || a == "resetplayer")
+            {
+                ulong id;
+                if (!ulong.TryParse(arg.GetString(1), out id)) { arg.ReplyWith(Reply(new { error = "bad_id" })); return; }
+                var sp = SP(id);
+                if (a == "resetplayer") { _skd.players.Remove(id); _skDirty = true; arg.ReplyWith(Reply(new { ok = true })); return; }
+                var bp = BasePlayer.FindByID(id);
+                var n = (float)arg.GetFloat(2);
+                if (bp != null) SkXp(bp, n, null); else { sp.xp += n; _skDirty = true; }
+                arg.ReplyWith(Reply(new { ok = true, level = sp.level }));
+                return;
+            }
+            if (!string.IsNullOrEmpty(a) && a != "stats")
+            {
+                SkillsConfig c;
+                try { c = JsonConvert.DeserializeObject<SkillsConfig>(FromB64(a)); } catch { c = null; }
+                if (c == null) { arg.ReplyWith(Reply(new { error = "bad_skills" })); return; }
+                FixSkills(c);
+                _sk = c;
+                Interface.Oxide.DataFileSystem.WriteObject(SkillsFile, _sk);
+            }
+            var top = _skd.players.OrderByDescending(kv => kv.Value.level).ThenByDescending(kv => kv.Value.xp).Take(10)
+                .Select(kv => new { steamid = kv.Key.ToString(), level = kv.Value.level, points = kv.Value.points, spent = kv.Value.ranks.Values.Sum() }).ToList();
+            arg.ReplyWith(Reply(new { ok = true, players = _skd.players.Count, top }));
         }
 
         #endregion

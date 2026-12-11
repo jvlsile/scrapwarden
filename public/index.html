@@ -152,6 +152,7 @@
         <a data-view="rates"><svg class="i"><use href="#i-gauge"/></svg><span data-i18n="nav.rates"></span></a>
         <a data-view="pve"><svg class="i"><use href="#i-shield"/></svg><span data-i18n="nav.pve"></span></a>
         <a data-view="quests"><svg class="i"><use href="#i-flag"/></svg><span data-i18n="nav.quests"></span></a>
+        <a data-view="skills"><svg class="i"><use href="#i-swords"/></svg><span data-i18n="nav.skills"></span></a>
         <a data-view="schedule"><svg class="i"><use href="#i-clock"/></svg><span data-i18n="nav.schedule"></span></a>
         <a data-view="discord"><svg class="i"><use href="#i-bot"/></svg><span data-i18n="nav.discord"></span><span class="nav-count" id="navDiscord"></span></a>
         <a data-view="public"><svg class="i"><use href="#i-web"/></svg><span data-i18n="nav.public"></span></a>
@@ -1167,6 +1168,52 @@
             </div>
           </form>
           <datalist id="qsItemsHint"><option value="wood"><option value="stones"><option value="metal.ore"><option value="sulfur.ore"><option value="metal.fragments"><option value="scrap"><option value="cloth"><option value="leather"><option value="lowgradefuel"><option value="gunpowder"><option value="bandage"><option value="syringe.medical"><option value="ammo.pistol"><option value="ammo.rifle"><option value="arrow.wooden"><option value="any"></datalist>
+        </section>
+
+        <!-- HABILIDADES -->
+        <section data-section="skills" hidden>
+          <div class="callout callout--warn" id="skNote" hidden><svg class="i"><use href="#i-alert"/></svg><div class="callout-body" id="skNoteText"></div></div>
+          <form class="panel" id="skForm" data-perm-form="server.config">
+            <div class="panel-head"><h3 data-i18n="sk.title"></h3><span class="tag" id="skState"></span></div>
+            <div class="panel-body form-stack">
+              <p class="field-hint" data-i18n-html="sk.intro"></p>
+              <label class="switch switch--big"><input type="checkbox" name="enabled"><span class="switch-ui"></span><span><b data-i18n="sk.enabled"></b><small class="field-hint" data-i18n-html="sk.enabledHint"></small></span></label>
+              <div class="pvx-grid">
+                <fieldset class="pvx-box">
+                  <legend data-i18n="sk.levels"></legend>
+                  <label class="field field--inline"><span data-i18n="sk.maxLevel"></span><input type="number" name="maxLevel" min="5" max="200"></label>
+                  <label class="field field--inline"><span data-i18n="sk.baseXp"></span><input type="number" name="baseXp" min="10"></label>
+                  <label class="field field--inline"><span data-i18n="sk.growth"></span><input type="number" name="growth" min="1.01" max="2" step="0.01"></label>
+                  <label class="field field--inline"><span data-i18n="sk.pointsPerLevel"></span><input type="number" name="pointsPerLevel" min="1" max="5"></label>
+                  <label class="field field--inline"><span data-i18n="sk.tierPoints"></span><input type="number" name="tierPoints" min="0" max="50"></label>
+                  <label class="field field--inline"><span data-i18n="sk.resetCost"></span><input type="number" name="resetCost" min="0"></label>
+                  <label class="field field--inline"><span data-i18n="sk.extraScrap"></span><input type="number" name="extraScrap" min="1"></label>
+                  <label class="switch"><input type="checkbox" name="resetOnWipe"><span class="switch-ui"></span><span data-i18n="sk.resetOnWipe"></span></label>
+                  <p class="field-hint" id="skCurve"></p>
+                </fieldset>
+                <fieldset class="pvx-box">
+                  <legend data-i18n="sk.xp"></legend>
+                  <div class="sk-xp" id="skXp"></div>
+                </fieldset>
+              </div>
+              <h4 class="pve-sub" data-i18n="sk.nodes"></h4>
+              <p class="field-hint" data-i18n="sk.nodesHint"></p>
+              <div class="table-wrap"><table class="table" id="skNodes"><thead><tr><th data-i18n="sk.h.node"></th><th data-i18n="sk.h.tree"></th><th class="num" data-i18n="sk.h.tier"></th><th class="num" data-i18n="sk.h.max"></th><th class="num" data-i18n="sk.h.per"></th><th class="num" data-i18n="sk.h.cost"></th><th data-i18n="sk.h.on"></th></tr></thead><tbody></tbody></table></div>
+              <div class="savebar savebar--inline"><button class="btn btn-primary"><svg class="i"><use href="#i-save"/></svg><span data-i18n="common.save"></span></button></div>
+            </div>
+          </form>
+          <div class="panel">
+            <div class="panel-head"><h3 data-i18n="sk.top"></h3></div>
+            <div class="panel-body form-stack">
+              <ol class="qs-top" id="skTop"></ol>
+              <div class="pve-addzone" data-perm-form="server.config">
+                <select id="skPlayer"></select>
+                <input type="number" id="skXpAmount" min="1" value="500">
+                <button type="button" class="btn btn-sm" id="skGive"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="sk.give"></span></button>
+                <button type="button" class="btn btn-sm btn-danger" id="skResetPlayer"><span data-i18n="sk.resetPlayer"></span></button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- PVE -->

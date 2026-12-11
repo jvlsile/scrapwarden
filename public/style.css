@@ -1406,3 +1406,5 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .qs-current, .qs-top { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
 .qs-top { padding-left: 20px; list-style: decimal; }
 .qs-current small, .qs-top small { color: var(--text-2); margin-left: 6px; }
+.sk-xp { display: grid; gap: 8px; }
+#skNodes input[type=number] { width: 70px; }
