@@ -151,6 +151,7 @@
         <a data-view="config"><svg class="i"><use href="#i-sliders"/></svg><span data-i18n="nav.config"></span></a>
         <a data-view="rates"><svg class="i"><use href="#i-gauge"/></svg><span data-i18n="nav.rates"></span></a>
         <a data-view="pve"><svg class="i"><use href="#i-shield"/></svg><span data-i18n="nav.pve"></span></a>
+        <a data-view="quests"><svg class="i"><use href="#i-flag"/></svg><span data-i18n="nav.quests"></span></a>
         <a data-view="schedule"><svg class="i"><use href="#i-clock"/></svg><span data-i18n="nav.schedule"></span></a>
         <a data-view="discord"><svg class="i"><use href="#i-bot"/></svg><span data-i18n="nav.discord"></span><span class="nav-count" id="navDiscord"></span></a>
         <a data-view="public"><svg class="i"><use href="#i-web"/></svg><span data-i18n="nav.public"></span></a>
@@ -1100,6 +1101,72 @@
               </div>
             </div>
           </div>
+        </section>
+
+        <!-- MISIONES -->
+        <section data-section="quests" hidden>
+          <div class="callout callout--warn" id="qsNote" hidden><svg class="i"><use href="#i-alert"/></svg><div class="callout-body" id="qsNoteText"></div></div>
+          <div class="cols">
+            <form class="panel" id="qsForm" data-perm-form="server.config">
+              <div class="panel-head"><h3 data-i18n="qs.title"></h3><span class="tag" id="qsState"></span></div>
+              <div class="panel-body form-stack">
+                <p class="field-hint" data-i18n-html="qs.intro"></p>
+                <label class="switch switch--big"><input type="checkbox" name="enabled"><span class="switch-ui"></span><span><b data-i18n="qs.enabled"></b><small class="field-hint" data-i18n-html="qs.enabledHint"></small></span></label>
+                <label class="field field--inline"><span data-i18n="qs.maxActive"></span><input type="number" name="maxActive" min="1" max="10"></label>
+                <label class="switch"><input type="checkbox" name="claimAtHouse"><span class="switch-ui"></span><span><span data-i18n="qs.claimAtHouse"></span><small class="field-hint" data-i18n="qs.claimAtHouseHint"></small></span></label>
+                <fieldset class="pvx-box">
+                  <legend data-i18n="qs.gen"></legend>
+                  <label class="switch"><input type="checkbox" name="g_enabled"><span class="switch-ui"></span><span><span data-i18n="qs.genOn"></span><small class="field-hint" data-i18n="qs.genHint"></small></span></label>
+                  <div class="pev-row">
+                    <label class="field field--inline"><span data-i18n="qs.daily"></span><input type="number" name="g_daily" min="0" max="10"></label>
+                    <label class="field field--inline"><span data-i18n="qs.weekly"></span><input type="number" name="g_weekly" min="0" max="6"></label>
+                  </div>
+                  <label class="field field--inline"><span data-i18n="qs.difficulty"></span><select name="g_difficulty"><option value="easy" data-i18n="qs.d.easy"></option><option value="normal" data-i18n="qs.d.normal"></option><option value="hard" data-i18n="qs.d.hard"></option></select></label>
+                  <label class="field field--inline"><span data-i18n="qs.hour"></span><input type="number" name="g_hour" min="0" max="23"></label>
+                  <div class="qs-types" id="qsTypes"></div>
+                  <label class="switch"><input type="checkbox" name="g_scrap"><span class="switch-ui"></span><span data-i18n="qs.scrap"></span></label>
+                </fieldset>
+                <div class="savebar savebar--inline">
+                  <button type="button" class="btn" id="qsRegen"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="qs.regen"></span></button>
+                  <button class="btn btn-primary"><svg class="i"><use href="#i-save"/></svg><span data-i18n="common.save"></span></button>
+                </div>
+              </div>
+            </form>
+            <div class="panel">
+              <div class="panel-head"><h3 data-i18n="qs.houses"></h3></div>
+              <div class="panel-body form-stack">
+                <p class="field-hint" data-i18n-html="qs.housesHint"></p>
+                <ul class="pve-zones" id="qsHouses"></ul>
+                <div class="pve-addzone" data-perm-form="server.config">
+                  <select id="qsHousePlayer"></select>
+                  <input id="qsHouseName" maxlength="32" data-i18n-ph="qs.houseNamePh">
+                  <button type="button" class="btn btn-sm btn-primary" id="qsHouseAdd"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="qs.houseAdd"></span></button>
+                </div>
+                <h4 class="pve-sub" data-i18n="qs.now"></h4>
+                <ul class="qs-current" id="qsCurrent"></ul>
+                <h4 class="pve-sub" data-i18n="qs.top"></h4>
+                <ol class="qs-top" id="qsTop"></ol>
+              </div>
+            </div>
+          </div>
+          <form class="panel" id="qsCustomForm" data-perm-form="server.config">
+            <div class="panel-head"><h3 data-i18n="qs.custom"></h3></div>
+            <div class="panel-body form-stack">
+              <p class="field-hint" data-i18n-html="qs.customHint"></p>
+              <div class="pvx-kits" id="qsCustom"></div>
+              <div><button type="button" class="btn btn-sm" id="qsAddQuest"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="qs.addQuest"></span></button></div>
+              <div class="savebar savebar--inline"><button class="btn btn-primary"><svg class="i"><use href="#i-save"/></svg><span data-i18n="common.save"></span></button></div>
+            </div>
+          </form>
+          <form class="panel" id="qsShopForm" data-perm-form="server.config">
+            <div class="panel-head"><h3 data-i18n="qs.shop"></h3></div>
+            <div class="panel-body form-stack">
+              <p class="field-hint" data-i18n-html="qs.shopHint"></p>
+              <textarea name="shop" rows="6" spellcheck="false" placeholder="rifle.ak 1 300&#10;ammo.rifle 128 40&#10;scrap 500 50"></textarea>
+              <div class="savebar savebar--inline"><button class="btn btn-primary"><svg class="i"><use href="#i-save"/></svg><span data-i18n="common.save"></span></button></div>
+            </div>
+          </form>
+          <datalist id="qsItemsHint"><option value="wood"><option value="stones"><option value="metal.ore"><option value="sulfur.ore"><option value="metal.fragments"><option value="scrap"><option value="cloth"><option value="leather"><option value="lowgradefuel"><option value="gunpowder"><option value="bandage"><option value="syringe.medical"><option value="ammo.pistol"><option value="ammo.rifle"><option value="arrow.wooden"><option value="any"></datalist>
         </section>
 
         <!-- PVE -->

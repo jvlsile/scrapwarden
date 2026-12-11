@@ -248,7 +248,7 @@ $('#logoutBtn').onclick = async () => { await api('/logout', { body: {} }).catch
 // ======================================================================
 // Navegación
 // ======================================================================
-const VIEWS = ['dashboard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'friends', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
+const VIEWS = ['dashboard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'friends', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
 function go(view) {
   if (!VIEWS.includes(view) || (view === 'admins' && !can('users') && !can('audit'))) view = 'dashboard';
   if (state.view === 'map' && view !== 'map') mapStop();
@@ -258,7 +258,7 @@ function go(view) {
   document.title = `${t('nav.' + view)} | Scrapwarden`;
   history.replaceState(null, '', '#' + view);
   $('#rail').classList.remove('open');
-  const loaders = { dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, friends: loadFriends, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
+  const loaders = { dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, quests: loadQuests, friends: loadFriends, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
   loaders[view]?.();
 }
 $$('.rail a[data-view]').forEach(a => { a.href = '#' + a.dataset.view; a.onclick = (e) => { e.preventDefault(); go(a.dataset.view); }; });
@@ -3036,6 +3036,128 @@ $('#frHelp').addEventListener('click', async (e) => {
   if (r.ok) setTimeout(() => $('#frCheck').click(), 1500);
 });
 
+// ---------- Misiones: Quest Houses, generador, misiones propias y tienda de puntos ----------
+const qs = { data: null, custom: [] };
+const QS_TYPES = ['gather', 'craft', 'kill', 'loot', 'visit', 'deliver'];
+async function loadQuests() {
+  try { qs.data = await api('/quests'); } catch (e) { toast(e.message, true); return; }
+  renderQuests();
+}
+function qsTarget(q) {
+  if (q.type === 'kill') return t('qg.k.' + q.target);
+  if (q.type === 'loot') return t('qg.l.' + q.target);
+  return q.target;
+}
+function renderQuests() {
+  const d = qs.data, st = d.settings, f = $('#qsForm').elements, g = st.generator;
+  f.enabled.checked = st.enabled; f.maxActive.value = st.maxActive; f.claimAtHouse.checked = st.claimAtHouse;
+  f.g_enabled.checked = g.enabled; f.g_daily.value = g.daily; f.g_weekly.value = g.weekly; f.g_difficulty.value = g.difficulty; f.g_hour.value = g.hour; f.g_scrap.checked = g.scrap;
+  $('#qsTypes').innerHTML = QS_TYPES.map(k => `<label class="check"><input type="checkbox" data-qtype="${k}" ${g.types[k] ? 'checked' : ''}><span>${esc(t('qs.type.' + k))}</span></label>`).join('');
+  $('#qsState').textContent = t(st.enabled ? 'pve.stOn' : 'pve.stOff'); $('#qsState').className = 'tag' + (st.enabled ? ' tag--ok' : '');
+  let note = '';
+  if (d.framework === 'none') note = t('rt.needFw');
+  else if (!d.bridge) note = t(d.online ? 'pve.needBridge' : 'pve.offline');
+  else if (d.bridgeInfo?.outdated) note = t('rt.bridgeOutdated', { v: d.bridgeInfo.version, b: d.bridgeInfo.bundled });
+  else if (d.status?.unknown?.length) note = t('pvx.unknown', { list: d.status.unknown.join(', ') });
+  $('#qsNote').hidden = !note; $('#qsNoteText').textContent = note;
+  const canEdit = can('server.config');
+  $('#qsHouses').innerHTML = st.houses.length ? st.houses.map((h, i) => `<li><span>${esc(h.name)}</span><small>${esc(h.grid || `${Math.round(h.x)}, ${Math.round(h.z)}`)}</small>${canEdit ? `<button type="button" class="btn btn-sm btn-quiet" data-qhdel="${i}" aria-label="${esc(t('common.delete'))}"><svg class="i"><use href="#i-trash"/></svg></button>` : ''}</li>`).join('')
+    : `<li class="muted">${esc(t('qs.noHouses'))}</li>`;
+  $('#qsHousePlayer').innerHTML = d.players.length ? d.players.map(p => `<option value="${esc(p.steamid)}">${esc(p.name)}</option>`).join('') : `<option value="">${esc(t('qs.noPlayers'))}</option>`;
+  $('#qsHouseAdd').disabled = !d.players.length;
+  const cur = [...(d.current.daily || []).map(q => ({ ...q, k: 'daily' })), ...(d.current.weekly || []).map(q => ({ ...q, k: 'weekly' }))];
+  $('#qsCurrent').innerHTML = cur.length ? cur.map(q => `<li><span class="tag${q.k === 'weekly' ? ' tag--busy' : ''}">${esc(t('qs.' + q.k))}</span> ${esc(q.title)} <small>${fmtNum(q.points)} pts</small></li>`).join('')
+    : `<li class="muted">${esc(t('qs.noCurrent'))}</li>`;
+  const top = d.status?.top || [];
+  $('#qsTop').innerHTML = top.length ? top.map(p => `<li><b>${esc(p.name)}</b> <small>${esc(t('qs.topLine', { p: fmtNum(p.points), d: p.done }))}</small></li>`).join('') : `<li class="muted">${esc(t('qs.noTop'))}</li>`;
+  qs.custom = (st.custom || []).map(q => ({ ...q, items: (q.items || []).map(i => ({ ...i })) }));
+  renderQsCustom();
+  $('#qsShopForm').elements.shop.value = (st.shop || []).map(x => `${x.s} ${x.a} ${x.price}`).join('\n');
+  applyPerms($('[data-section="quests"]'));
+}
+function qsTargetInput(q) {
+  if (q.type === 'kill' || q.type === 'loot') {
+    const opts = (q.type === 'kill' ? qs.data.options.kill : qs.data.options.loot);
+    return `<select data-f="target">${opts.map(o => `<option value="${o}" ${o === q.target ? 'selected' : ''}>${esc(t((q.type === 'kill' ? 'qg.k.' : 'qg.l.') + o))}</option>`).join('')}</select>`;
+  }
+  const list = q.type === 'visit' ? 'qsMonList' : 'qsItemsHint';
+  return `<input data-f="target" list="${list}" value="${esc(q.target || '')}" placeholder="${esc(t(q.type === 'visit' ? 'qs.ph.visit' : 'qs.ph.item'))}">`;
+}
+function renderQsCustom() {
+  const kits = qs.data.kits || [], groups = qs.data.vipGroups || [];
+  $('#qsCustom').innerHTML = (qs.custom.length ? qs.custom.map((q, i) => `
+    <div class="pvx-kit" data-q="${i}">
+      <div class="qs-row">
+        <label class="field"><span>${esc(t('qs.f.title'))}</span><input data-f="title" maxlength="60" value="${esc(q.title || '')}"></label>
+        <label class="field"><span>${esc(t('qs.f.type'))}</span><select data-f="type">${QS_TYPES.map(k => `<option value="${k}" ${k === q.type ? 'selected' : ''}>${esc(t('qs.type.' + k))}</option>`).join('')}</select></label>
+        <label class="field"><span>${esc(t('qs.f.target'))}</span>${qsTargetInput(q)}</label>
+        <label class="field"><span>${esc(t('qs.f.amount'))}</span><input data-f="amount" type="number" min="1" value="${q.amount || 1}"></label>
+        <label class="check qs-on"><input type="checkbox" data-f="enabled" ${q.enabled !== false ? 'checked' : ''}><span>${esc(t('qs.f.on'))}</span></label>
+        <button type="button" class="btn btn-sm btn-quiet" data-qdel="${i}" aria-label="${esc(t('common.delete'))}"><svg class="i"><use href="#i-trash"/></svg></button>
+      </div>
+      <label class="field"><span>${esc(t('qs.f.desc'))}</span><input data-f="desc" maxlength="140" value="${esc(q.desc || '')}"></label>
+      <div class="qs-row">
+        <label class="field"><span>${esc(t('qs.f.points'))}</span><input data-f="points" type="number" min="0" value="${q.points || 0}"></label>
+        <label class="field"><span>${esc(t('qs.f.period'))}</span><select data-f="period"><option value="once" ${q.period !== 'repeat' ? 'selected' : ''}>${esc(t('qs.p.once'))}</option><option value="repeat" ${q.period === 'repeat' ? 'selected' : ''}>${esc(t('qs.p.repeat'))}</option></select></label>
+        <label class="field"><span>${esc(t('qs.f.cooldown'))}</span><input data-f="cooldownH" type="number" min="1" value="${q.cooldownH || 24}"></label>
+        <label class="field"><span>${esc(t('qs.f.kit'))}</span><input data-f="kit" list="qsKitList" value="${esc(q.kit || '')}"></label>
+        <label class="field"><span>${esc(t('qs.f.group'))}</span><input data-f="group" list="qsGroupList" value="${esc(q.group || '')}"></label>
+        <label class="field"><span>${esc(t('qs.f.days'))}</span><input data-f="groupDays" type="number" min="0" value="${q.groupDays || 0}"></label>
+      </div>
+      <label class="field"><span>${esc(t('qs.f.items'))}</span><textarea data-f="items" rows="2" spellcheck="false" placeholder="scrap 200&#10;ammo.rifle 64">${esc((q.items || []).map(it => `${it.s} ${it.a}`).join('\n'))}</textarea></label>
+    </div>`).join('') : `<p class="muted">${esc(t('qs.noCustom'))}</p>`)
+    + `<datalist id="qsKitList">${kits.map(k => `<option value="${esc(k)}">`).join('')}</datalist><datalist id="qsGroupList">${groups.map(k => `<option value="${esc(k)}">`).join('')}</datalist><datalist id="qsMonList">${(qs.data.monuments || []).map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
+}
+function readQsCustom() {
+  return $$('#qsCustom .pvx-kit').map((el, i) => {
+    const g = (k) => el.querySelector(`[data-f="${k}"]`);
+    return { id: qs.custom[i]?.id, enabled: g('enabled').checked, title: g('title').value, desc: g('desc').value, type: g('type').value, target: g('target').value, amount: +g('amount').value,
+      points: +g('points').value, period: g('period').value, cooldownH: +g('cooldownH').value, kit: g('kit').value, group: g('group').value, groupDays: +g('groupDays').value,
+      items: parseLines(g('items').value).map(([s, a]) => ({ s, a: +a || 1 })) };
+  });
+}
+$('#qsCustom').addEventListener('change', (e) => {
+  if (e.target.dataset.f !== 'type') return;
+  qs.custom = readQsCustom();
+  const i = +e.target.closest('[data-q]').dataset.q;
+  qs.custom[i].target = qs.custom[i].type === 'kill' ? 'npc' : qs.custom[i].type === 'loot' ? 'crate' : '';
+  renderQsCustom();
+});
+$('#qsCustom').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-qdel]'); if (!b) return;
+  qs.custom = readQsCustom(); qs.custom.splice(+b.dataset.qdel, 1); renderQsCustom();
+});
+$('#qsAddQuest').onclick = () => { qs.custom = readQsCustom(); qs.custom.push({ title: '', type: 'gather', target: 'wood', amount: 1000, points: 20, period: 'once', cooldownH: 24, items: [], enabled: true }); renderQsCustom(); };
+async function qsSave(body, msg) {
+  const r = await act(() => api('/quests', { method: 'PUT', body }));
+  if (!r) return;
+  qs.data = r; toast(msg || t(r.applied ? 'pve.savedLive' : 'pve.savedLater')); renderQuests();
+}
+$('#qsForm').onsubmit = (e) => {
+  e.preventDefault();
+  const f = e.target.elements, types = {};
+  $$('#qsTypes [data-qtype]').forEach(c => { types[c.dataset.qtype] = c.checked; });
+  qsSave({ enabled: f.enabled.checked, maxActive: +f.maxActive.value, claimAtHouse: f.claimAtHouse.checked,
+    generator: { enabled: f.g_enabled.checked, daily: +f.g_daily.value, weekly: +f.g_weekly.value, difficulty: f.g_difficulty.value, hour: +f.g_hour.value, scrap: f.g_scrap.checked, types } });
+};
+$('#qsCustomForm').onsubmit = (e) => { e.preventDefault(); qsSave({ custom: readQsCustom() }); };
+$('#qsShopForm').onsubmit = (e) => { e.preventDefault(); qsSave({ shop: parseLines(e.target.elements.shop.value).map(([s, a, p]) => ({ s, a: +a || 1, price: +p || 10 })) }); };
+$('#qsRegen').onclick = async () => {
+  if (!await confirmDialog({ title: t('qs.regenTitle'), body: t('qs.regenBody'), confirm: t('qs.regen') })) return;
+  const r = await act(() => api('/quests/regenerate', { body: {} }), t('qs.regenDone'));
+  if (r) { qs.data = r; renderQuests(); }
+};
+$('#qsHouseAdd').onclick = async () => {
+  const id = $('#qsHousePlayer').value; if (!id) return;
+  const r = await act(() => api('/quests/house', { body: { steamid: id, name: $('#qsHouseName').value } }), t('qs.houseAdded'));
+  if (r) { qs.data = r; $('#qsHouseName').value = ''; renderQuests(); }
+};
+$('#qsHouses').onclick = async (e) => {
+  const b = e.target.closest('[data-qhdel]'); if (!b) return;
+  const houses = qs.data.settings.houses.filter((_, i) => i !== +b.dataset.qhdel);
+  qsSave({ houses });
+};
+
 const rt = { data: null, world: null };
 const fmtX = (n) => `${String(n).replace('.', LANG === 'en' ? '.' : ',')}x`;
 
@@ -4262,8 +4384,8 @@ $('#msRefresh').onclick = () => structLoad();
 // (los permisos siguen mandando); se guarda por usuario en este navegador.
 // ======================================================================
 const LEVELS = {
-  basic: ['dashboard', 'friends', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'maps', 'backups', 'install', 'wiki', 'settings'],
-  medium: ['dashboard', 'friends', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
+  basic: ['dashboard', 'friends', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'quests', 'maps', 'backups', 'install', 'wiki', 'settings'],
+  medium: ['dashboard', 'friends', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
 };
 const levelKey = () => 'sw_level_' + (state.me?.username || '');
 const getLevel = () => { const v = store.get(levelKey()); return LEVELS[v] || v === 'pro' ? v : 'pro'; };

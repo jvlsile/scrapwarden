@@ -1400,3 +1400,9 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .psc-f.psc-high { border-color: #E8844C; } .psc-f.psc-medium { border-color: var(--amber); }
 .psc-f code { display: block; margin-top: 4px; font-size: 12.5px; white-space: pre-wrap; word-break: break-all; background: rgba(0,0,0,.25); padding: 4px 8px; border-radius: 6px; }
 .psc-advice { margin: 10px 0 0; color: #E8844C; font-size: 14px; }
+.qs-types { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.qs-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; align-items: end; }
+.qs-row .qs-on { align-self: center; }
+.qs-current, .qs-top { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.qs-top { padding-left: 20px; list-style: decimal; }
+.qs-current small, .qs-top small { color: var(--text-2); margin-left: 6px; }

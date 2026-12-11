@@ -23,6 +23,7 @@ const rates = require('./lib/rates');
 const pve = require('./lib/pve');
 const friends = require('./lib/friends');
 const pluginscan = require('./lib/pluginscan');
+const quests = require('./lib/quests');
 const world = require('./lib/world');
 const stats = require('./lib/stats');
 const wipes = require('./lib/wipes');
@@ -156,6 +157,9 @@ const ACL = [
   ['PUT', /^\/api\/friends\/enabled$/, 'server.config', 'friends_toggle'],
   ['POST', /^\/api\/friends\/check$/, 'view'],
   ['POST', /^\/api\/plugins\/scan$/, 'plugins'],
+  ['PUT', /^\/api\/quests$/, 'server.config', 'quests_settings'],
+  ['POST', /^\/api\/quests\/(house|regenerate)$/, 'server.config', 'quests_$1'],
+  ['POST', /^\/api\/quests\/points$/, 'server.config', 'quests_points'],
   ['POST', /^\/api\/friends\/upnp$/, 'server.config', 'friends_upnp'],
   ['POST', /^\/api\/pve\/events\/boss\/(start|stop)$/, 'server.control', 'pve_boss'],
   ['POST', /^\/api\/world\/(time|weather|event)$/, 'server.control', 'world_$1'],
@@ -310,6 +314,11 @@ app.get('/api/pve/pack', h(() => pve.packStatus()));
 app.post('/api/pve/pack', h((req) => pve.installPack(req.body?.names)));
 app.get('/api/pve/events', h(() => pve.eventsStatus()));
 app.get('/api/friends', h(() => friends.view()));
+app.get('/api/quests', h(() => quests.view()));
+app.put('/api/quests', h((req) => quests.update(req.body || {})));
+app.post('/api/quests/house', h((req) => quests.addHereHouse(req.body?.steamid, req.body?.name)));
+app.post('/api/quests/regenerate', h(() => quests.regenerate()));
+app.post('/api/quests/points', h((req) => quests.addPoints(req.body?.steamid, req.body?.n)));
 app.post('/api/friends', h((req) => friends.add(req.body?.id, req.body?.name)));
 app.delete('/api/friends/:id', h((req) => friends.remove(req.params.id)));
 app.put('/api/friends/enabled', h((req) => friends.setEnabled(req.body?.on === true)));
@@ -824,6 +833,7 @@ httpServer.listen(port, () => {
   rates.start();
   pve.start();
   friends.start();
+  quests.start();
   stats.start();
   wipes.start();
   perf.start();

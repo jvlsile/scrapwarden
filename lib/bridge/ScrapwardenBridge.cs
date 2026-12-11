@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.13.0")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.14.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -498,6 +498,7 @@ namespace Oxide.Plugins
             LoadExtras();
             LoadEvents();
             LoadFriends();
+            LoadQuests();
         }
 
         private void Unload()
@@ -505,6 +506,7 @@ namespace Oxide.Plugins
             foreach (var p in BasePlayer.activePlayerList) CuiHelper.DestroyUi(p, UiRoot);
             RestoreStacks();
             UnloadEvents();
+            UnloadQuests();
             if (_exDirty) SaveExtrasData();
             // Deja los tiempos de crafteo como estaban
             foreach (var bp in ItemManager.bpList)
@@ -537,18 +539,22 @@ namespace Oxide.Plugins
             var p = entity as BasePlayer;
             if (p == null || !IsRealPlayer(p)) return;
             Scale(item, _rates.gather);
+            QProgress(p, "gather", item.info.shortname, item.amount);
         }
 
         private void OnDispenserBonus(ResourceDispenser dispenser, BasePlayer player, Item item)
         {
             if (!IsRealPlayer(player)) return;
             Scale(item, _rates.gather);
+            QProgress(player, "gather", item.info.shortname, item.amount);
         }
 
         // Objetos que se recogen del suelo (cáñamo, setas, piedras y madera sueltas…)
         private void OnCollectiblePickup(CollectibleEntity collectible, BasePlayer player)
         {
-            if (collectible?.itemList == null || !IsRealPlayer(player) || Math.Abs(_rates.pickup - 1f) < 0.001f) return;
+            if (collectible?.itemList == null || !IsRealPlayer(player)) return;
+            foreach (var qa in collectible.itemList) if (qa.itemDef != null) QProgress(player, "gather", qa.itemDef.shortname, (int)(qa.amount * Math.Max(1f, _rates.pickup)));
+            if (Math.Abs(_rates.pickup - 1f) < 0.001f) return;
             foreach (var ia in collectible.itemList)
                 if (ia != null) ia.amount = Math.Max(1f, (float)Math.Round(ia.amount * _rates.pickup));
         }
@@ -986,7 +992,7 @@ namespace Oxide.Plugins
 
         private static string Clip(string s, int n) { s = s ?? ""; return s.Length <= n ? s : s.Substring(0, n - 1) + "…"; }
 
-        private void OnPlayerDisconnected(BasePlayer player, string reason) { if (player != null) _ui.Remove(player.userID); }
+        private void OnPlayerDisconnected(BasePlayer player, string reason) { if (player != null) { _ui.Remove(player.userID); _qUi.Remove(player.userID); } }
 
         #endregion
 
@@ -1107,6 +1113,8 @@ namespace Oxide.Plugins
         {
             // Al wipear: casas, usos de kits y esperas se borran (las bases ya no existen)
             _exd = new ExtrasData(); SaveExtrasData();
+            foreach (var qp in _qd.players.Values) { qp.active.Clear(); qp.looted.Clear(); }
+            _qDirty = true;
             Pastes().items.Clear();
             SavePastes();
         }
@@ -1902,6 +1910,7 @@ namespace Oxide.Plugins
         private object EventsTakeDamage(BaseCombatEntity entity, HitInfo info)
         {
             if (info == null || entity == null) return null;
+            if (entity.net != null && _qNpcs.ContainsKey(entity.net.ID.Value)) { info.damageTypes.ScaleAll(0f); return true; }
             var init = info.Initiator;
             // Las granadas del jefe no rompen bases
             if (init != null && init.net != null && _bossExplosives.Contains(init.net.ID.Value) && !(entity is BasePlayer)) { info.damageTypes.ScaleAll(0f); return true; }
@@ -2030,6 +2039,7 @@ namespace Oxide.Plugins
         private void OnEntityDeath(BaseCombatEntity entity, HitInfo info)
         {
             if (entity == null) return;
+            QKill(entity, info);
             var z = entity as BaseCombatEntity;
             if (_zombies.Remove(z)) return;
             if (_boss == null) return;
@@ -2077,7 +2087,12 @@ namespace Oxide.Plugins
             return false;
         }
         private object CanLootEntity(BasePlayer player, LootContainer container) { return ReservedFor(player, container); }
-        private object CanHackCrate(BasePlayer player, HackableLockedCrate crate) { return ReservedFor(player, crate); }
+        private object CanHackCrate(BasePlayer player, HackableLockedCrate crate)
+        {
+            var r = ReservedFor(player, crate);
+            if (r == null && IsRealPlayer(player)) QProgress(player, "loot", "hackable", 1);
+            return r;
+        }
 
         // ---- Zombis nocturnos ----
         private void ZombiesTick()
@@ -2234,6 +2249,430 @@ namespace Oxide.Plugins
                         if (IsRealPlayer(p) && !Invited(p.userID)) { p.Kick(string.IsNullOrEmpty(_friends.msg) ? "Private game" : _friends.msg); kicked++; }
             }
             arg.ReplyWith(Reply(new { ok = true, enabled = _friends.enabled, count = _friendIds.Count, kicked }));
+        }
+
+        #endregion
+
+
+        #region Misiones: Quest House, progreso, recompensas y tienda de puntos
+
+        private class QuestDef
+        {
+            public string id, title, desc = "", type, target = "", period = "daily";   // type: gather craft kill loot visit deliver
+            public int amount = 1, points = 0, cooldownH = 24;
+            public List<LootItem> items = new List<LootItem>();
+            public string kit = "", group = ""; public int groupDays = 0;
+            public double ends;      // unix s; 0 = no caduca
+        }
+        private class QuestHouse { public string name = "Quest House"; public float x, y, z, ry; }
+        private class QuestShopItem { public string s; public int a = 1; public int price = 10; }
+        private class QuestsConfig
+        {
+            public bool enabled = false;
+            public int maxActive = 3;
+            public bool claimAtHouse = true;
+            public List<QuestHouse> houses = new List<QuestHouse>();
+            public List<QuestDef> list = new List<QuestDef>();
+            public List<QuestShopItem> shop = new List<QuestShopItem>();
+            public Dictionary<string, string> msg = new Dictionary<string, string>();
+        }
+        private class PlayerQuests
+        {
+            public int points;
+            public Dictionary<string, int> active = new Dictionary<string, int>();    // id -> progreso
+            public Dictionary<string, double> done = new Dictionary<string, double>(); // id -> cuándo se reclamó
+            public HashSet<ulong> looted = new HashSet<ulong>();                       // cajas ya contadas
+        }
+        private class QuestsData { public Dictionary<ulong, PlayerQuests> players = new Dictionary<ulong, PlayerQuests>(); }
+        private class QUi { public string tab = "quests"; public int page; }
+
+        private const string QuestsFile = "ScrapwardenBridge_quests";
+        private const string QuestsDataFile = "ScrapwardenBridge_quests_data";
+        private const string QRoot = "swq.root";
+        private const string PrefabQuestNpc = "assets/prefabs/npc/bandit/shopkeepers/bandit_conversationalist.prefab";
+        private QuestsConfig _q = new QuestsConfig();
+        private QuestsData _qd = new QuestsData();
+        private readonly Dictionary<ulong, int> _qNpcs = new Dictionary<ulong, int>();   // net id -> índice de la casa
+        private readonly List<BaseEntity> _qNpcList = new List<BaseEntity>();
+        private readonly Dictionary<ulong, QUi> _qUi = new Dictionary<ulong, QUi>();
+        private bool _qDirty;
+
+        private string QM(string key, params object[] args)
+        {
+            string t;
+            if (_q.msg == null || !_q.msg.TryGetValue(key, out t) || string.IsNullOrEmpty(t)) t = key;
+            for (var i = 0; i < args.Length; i++) t = t.Replace("{" + i + "}", Convert.ToString(args[i]));
+            return t;
+        }
+
+        private void LoadQuests()
+        {
+            try { _q = Interface.Oxide.DataFileSystem.ReadObject<QuestsConfig>(QuestsFile) ?? new QuestsConfig(); } catch { _q = new QuestsConfig(); }
+            try { _qd = Interface.Oxide.DataFileSystem.ReadObject<QuestsData>(QuestsDataFile) ?? new QuestsData(); } catch { _qd = new QuestsData(); }
+            FixQuests(_q);
+            if (_qd.players == null) _qd.players = new Dictionary<ulong, PlayerQuests>();
+            SpawnHouses();
+            timer.Every(5f, QVisitTick);
+            timer.Every(60f, () => { if (_qDirty) SaveQuestsData(); });
+        }
+        private static void FixQuests(QuestsConfig c)
+        {
+            if (c.houses == null) c.houses = new List<QuestHouse>();
+            if (c.list == null) c.list = new List<QuestDef>();
+            if (c.shop == null) c.shop = new List<QuestShopItem>();
+            if (c.msg == null) c.msg = new Dictionary<string, string>();
+            foreach (var q in c.list) { if (q.items == null) q.items = new List<LootItem>(); if (q.target == null) q.target = ""; }
+        }
+        private void SaveQuestsData() { _qDirty = false; Interface.Oxide.DataFileSystem.WriteObject(QuestsDataFile, _qd); }
+
+        private PlayerQuests PQ(ulong id)
+        {
+            PlayerQuests pq;
+            if (!_qd.players.TryGetValue(id, out pq)) { pq = new PlayerQuests(); _qd.players[id] = pq; }
+            if (pq.active == null) pq.active = new Dictionary<string, int>();
+            if (pq.done == null) pq.done = new Dictionary<string, double>();
+            if (pq.looted == null) pq.looted = new HashSet<ulong>();
+            return pq;
+        }
+
+        private QuestDef QFind(string id) { return _q.list.FirstOrDefault(x => x.id == id && (x.ends <= 0 || x.ends > Now())); }
+        private List<QuestDef> QAvailable() { return _q.list.Where(x => x.ends <= 0 || x.ends > Now()).ToList(); }
+
+        // ---- Encargados de la Quest House ----
+        private void SpawnHouses()
+        {
+            foreach (var e in _qNpcList) if (e != null && !e.IsDestroyed) e.Kill();
+            _qNpcList.Clear(); _qNpcs.Clear();
+            if (!_q.enabled) return;
+            for (var i = 0; i < _q.houses.Count; i++)
+            {
+                var h = _q.houses[i];
+                var npc = GameManager.server.CreateEntity(PrefabQuestNpc, new Vector3(h.x, h.y, h.z), Quaternion.Euler(0, h.ry, 0)) as BasePlayer;
+                if (npc == null) continue;
+                npc.enableSaving = false;
+                npc.Spawn();
+                npc.displayName = string.IsNullOrEmpty(h.name) ? "Quest House" : h.name;
+                npc.SendNetworkUpdate();
+                _qNpcs[npc.net.ID.Value] = i; _qNpcList.Add(npc);
+            }
+        }
+
+        private object OnNpcConversationStart(NPCTalking npc, BasePlayer player, ConversationData data)
+        {
+            if (npc == null || npc.net == null || !_qNpcs.ContainsKey(npc.net.ID.Value)) return null;
+            NextTick(() => QOpen(player));
+            return false;
+        }
+
+        private bool AtHouse(BasePlayer p)
+        {
+            if (_q.houses.Count == 0) return true;
+            foreach (var h in _q.houses) if (Vector3.Distance(p.transform.position, new Vector3(h.x, h.y, h.z)) <= 10f) return true;
+            return false;
+        }
+
+        // ---- Progreso ----
+        private void QProgress(BasePlayer p, string type, string target, int amount)
+        {
+            if (!_q.enabled || p == null || amount <= 0) return;
+            PlayerQuests pq;
+            if (!_qd.players.TryGetValue(p.userID, out pq) || pq.active.Count == 0) return;
+            foreach (var id in pq.active.Keys.ToList())
+            {
+                var q = QFind(id);
+                if (q == null || q.type != type) continue;
+                if (!string.IsNullOrEmpty(q.target) && q.target != "any" && !string.Equals(q.target, target, StringComparison.OrdinalIgnoreCase)) continue;
+                var before = pq.active[id];
+                if (before >= q.amount) continue;
+                var now = Math.Min(q.amount, before + amount);
+                pq.active[id] = now; _qDirty = true;
+                if (now >= q.amount) p.ChatMessage(QM("q_ready", q.title));
+                else if (q.amount >= 10 && (now * 4 / q.amount) > (before * 4 / q.amount)) p.ChatMessage(QM("q_progress", q.title, now, q.amount));
+            }
+        }
+
+        private void OnItemCraftFinished(ItemCraftTask task, Item item, ItemCrafter crafter)
+        {
+            var p = crafter?.owner;
+            if (p != null && item != null && IsRealPlayer(p)) QProgress(p, "craft", item.info.shortname, item.amount);
+        }
+
+        private void OnLootEntity(BasePlayer player, BaseEntity entity)
+        {
+            var lc = entity as LootContainer;
+            if (lc == null || lc.net == null || !IsRealPlayer(player) || lc is HackableLockedCrate) return;
+            var pq = PQ(player.userID);
+            if (!pq.looted.Add(lc.net.ID.Value)) return;
+            if (pq.looted.Count > 3000) pq.looted.Clear();
+            QProgress(player, "loot", "crate", 1);
+        }
+
+        private void QKill(BaseCombatEntity entity, HitInfo info)
+        {
+            if (!_q.enabled) return;
+            var p = info?.InitiatorPlayer;
+            if (entity is PatrolHelicopter || entity is BradleyAPC)
+            {
+                if (p == null && entity.lastAttacker is BasePlayer) p = (BasePlayer)entity.lastAttacker;
+                if (p != null && IsRealPlayer(p)) QProgress(p, "kill", entity is BradleyAPC ? "bradley" : "heli", 1);
+                return;
+            }
+            if (p == null || !IsRealPlayer(p) || entity == p) return;
+            string kind = null;
+            var lc = entity as LootContainer;
+            if (lc != null) { if (lc.ShortPrefabName.Contains("barrel")) QProgress(p, "loot", "barrel", 1); return; }
+            if (_boss != null && entity == _boss.boss) kind = "boss";
+            else if (_zombies.Contains(entity) || entity is ScarecrowNPC) kind = "zombie";
+            else if (entity is BaseAnimalNPC || entity.GetType().Name.EndsWith("Animal") || entity is BaseNpc) kind = "animal";
+            else if (entity is BasePlayer && ((BasePlayer)entity).IsNpc) kind = "npc";
+            if (kind == null) return;
+            QProgress(p, "kill", kind, 1);
+            if (kind == "zombie" || kind == "boss") QProgress(p, "kill", "npc", 1);
+        }
+
+        // Visitar monumentos: se comprueba cada 5 s la posición de quien tenga misiones de visita
+        private void QVisitTick()
+        {
+            if (!_q.enabled || TerrainMeta.Path == null) return;
+            foreach (var p in BasePlayer.activePlayerList)
+            {
+                PlayerQuests pq;
+                if (!_qd.players.TryGetValue(p.userID, out pq) || pq.active.Count == 0) continue;
+                foreach (var id in pq.active.Keys.ToList())
+                {
+                    var q = QFind(id);
+                    if (q == null || q.type != "visit" || pq.active[id] >= q.amount) continue;
+                    foreach (var m in TerrainMeta.Path.Monuments)
+                    {
+                        if (m == null) continue;
+                        var nm = m.displayPhrase?.english ?? m.name;
+                        if (nm.IndexOf(q.target, StringComparison.OrdinalIgnoreCase) < 0 && m.name.IndexOf(q.target, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        if (Vector3.Distance(p.transform.position, m.transform.position) < 90f) { QProgress(p, "visit", q.target, q.amount); break; }
+                    }
+                }
+            }
+        }
+
+        // ---- Acciones ----
+        private string QState(PlayerQuests pq, QuestDef q)
+        {
+            int prog;
+            if (pq.active.TryGetValue(q.id, out prog)) return q.type == "deliver" ? "deliver" : prog >= q.amount ? "ready" : "active";
+            double done;
+            if (pq.done.TryGetValue(q.id, out done))
+            {
+                if (q.period != "repeat" || Now() - done < Math.Max(1, q.cooldownH) * 3600) return "done";
+            }
+            return "open";
+        }
+
+        private void QAccept(BasePlayer p, QuestDef q)
+        {
+            var pq = PQ(p.userID);
+            if (_q.claimAtHouse && !AtHouse(p)) { p.ChatMessage(QM("q_go_house")); return; }
+            if (QState(pq, q) != "open") return;
+            if (pq.active.Count >= Math.Max(1, _q.maxActive)) { p.ChatMessage(QM("q_max", _q.maxActive)); return; }
+            pq.active[q.id] = 0; _qDirty = true;
+            p.ChatMessage(QM("q_accepted", q.title));
+        }
+
+        private void QClaim(BasePlayer p, QuestDef q)
+        {
+            var pq = PQ(p.userID);
+            if (_q.claimAtHouse && !AtHouse(p)) { p.ChatMessage(QM("q_go_house")); return; }
+            var st = QState(pq, q);
+            if (st == "deliver")
+            {
+                var def = ItemManager.FindItemDefinition(q.target);
+                if (def == null) return;
+                var have = p.inventory.GetAmount(def.itemid);
+                if (have < q.amount) { p.ChatMessage(QM("q_need", q.amount - have, def.displayName.english)); return; }
+                p.inventory.Take(null, def.itemid, q.amount);
+            }
+            else if (st != "ready") return;
+            pq.active.Remove(q.id); pq.done[q.id] = Now(); pq.points += Math.Max(0, q.points); _qDirty = true;
+            foreach (var it in q.items) { var item = ItemManager.CreateByName(it.s, Math.Max(1, it.a)); if (item != null) p.GiveItem(item); }
+            if (!string.IsNullOrEmpty(q.kit)) { var k = _ex.kits.FirstOrDefault(x => string.Equals(x.name, q.kit, StringComparison.OrdinalIgnoreCase)); if (k != null) GiveKit(p, k); }
+            p.ChatMessage(QM("q_done", q.title, q.points));
+            Emit("quest_done", new Dictionary<string, object> { { "steamid", p.UserIDString }, { "name", p.displayName }, { "quest", q.title }, { "qid", q.id }, { "points", q.points }, { "group", q.group ?? "" }, { "groupDays", q.groupDays } });
+        }
+
+        private void QBuy(BasePlayer p, int idx)
+        {
+            if (idx < 0 || idx >= _q.shop.Count) return;
+            if (_q.claimAtHouse && !AtHouse(p)) { p.ChatMessage(QM("q_go_house")); return; }
+            var it = _q.shop[idx]; var pq = PQ(p.userID);
+            if (pq.points < it.price) { p.ChatMessage(QM("q_no_points", it.price - pq.points)); return; }
+            var item = ItemManager.CreateByName(it.s, Math.Max(1, it.a));
+            if (item == null) return;
+            pq.points -= it.price; _qDirty = true;
+            p.GiveItem(item);
+            p.ChatMessage(QM("q_bought", item.info.displayName.english, it.a, pq.points));
+        }
+
+        // ---- Ventana del juego ----
+        private string QTypeLabel(QuestDef q) { return QM("t_" + q.type); }
+        private string QTargetLabel(QuestDef q)
+        {
+            if (q.type == "kill" || q.type == "loot") return QM("k_" + q.target);
+            if (q.type == "visit") return q.target;
+            var def = ItemManager.FindItemDefinition(q.target);
+            return def != null ? def.displayName.english : q.target;
+        }
+
+        private void QOpen(BasePlayer p)
+        {
+            if (p == null || !_q.enabled) return;
+            if (!_qUi.ContainsKey(p.userID)) _qUi[p.userID] = new QUi();
+            QDraw(p);
+        }
+
+        private void QDraw(BasePlayer p)
+        {
+            QUi ui; if (!_qUi.TryGetValue(p.userID, out ui)) return;
+            var pq = PQ(p.userID); var here = AtHouse(p);
+            CuiHelper.DestroyUi(p, QRoot);
+            var c = new CuiElementContainer();
+            c.Add(new CuiPanel { Image = { Color = "0 0 0 0.55" }, RectTransform = { AnchorMin = "0 0", AnchorMax = "1 1" }, CursorEnabled = true }, "Overlay", QRoot);
+            UiBox(c, QRoot, "swq.win", CBg, 0.2f, 0.14f, 0.8f, 0.86f);
+            UiText(c, "swq.win", QM("ui_title"), 20, CText, TextAnchor.MiddleLeft, 0.03f, 0.91f, 0.5f, 0.98f);
+            UiText(c, "swq.win", QM("ui_points", pq.points), 14, "0.88 0.66 0.23 1", TextAnchor.MiddleRight, 0.5f, 0.91f, 0.86f, 0.98f);
+            UiBtn(c, "swq.win", "✕", "swq.ui close", COxide, 0.92f, 0.925f, 0.975f, 0.975f, 14);
+            UiBtn(c, "swq.win", QM("ui_tab_quests"), "swq.ui tab quests", ui.tab == "quests" ? CPatina : CSteel, 0.03f, 0.84f, 0.2f, 0.895f);
+            if (_q.shop.Count > 0) UiBtn(c, "swq.win", QM("ui_tab_shop"), "swq.ui tab shop", ui.tab == "shop" ? CPatina : CSteel, 0.21f, 0.84f, 0.38f, 0.895f);
+            if (!here) UiText(c, "swq.win", QM("ui_far"), 11, CMuted, TextAnchor.MiddleRight, 0.4f, 0.84f, 0.97f, 0.895f);
+            const int per = 6;
+            if (ui.tab == "shop")
+            {
+                var items = _q.shop;
+                ui.page = Mathf.Clamp(ui.page, 0, Math.Max(0, (items.Count - 1) / per));
+                for (var i = 0; i < per && ui.page * per + i < items.Count; i++)
+                {
+                    var idx = ui.page * per + i; var it = items[idx];
+                    var def = ItemManager.FindItemDefinition(it.s);
+                    float y1 = 0.82f - i * 0.12f, y0 = y1 - 0.105f;
+                    UiBox(c, "swq.win", "swq.r" + i, CRow, 0.03f, y0, 0.97f, y1);
+                    UiText(c, "swq.r" + i, (def != null ? def.displayName.english : it.s) + "  x" + it.a, 14, CText, TextAnchor.MiddleLeft, 0.02f, 0f, 0.6f, 1f);
+                    UiText(c, "swq.r" + i, QM("ui_price", it.price), 13, "0.88 0.66 0.23 1", TextAnchor.MiddleRight, 0.6f, 0f, 0.78f, 1f);
+                    UiBtn(c, "swq.r" + i, QM("ui_buy"), "swq.ui buy " + idx, pq.points >= it.price && here ? CPatina : CSteel, 0.8f, 0.18f, 0.98f, 0.82f);
+                }
+                QPager(c, ui, items.Count, per);
+            }
+            else
+            {
+                var list = QAvailable().OrderBy(q => QState(pq, q) == "ready" || QState(pq, q) == "deliver" ? 0 : QState(pq, q) == "active" ? 1 : QState(pq, q) == "open" ? 2 : 3).ToList();
+                ui.page = Mathf.Clamp(ui.page, 0, Math.Max(0, (list.Count - 1) / per));
+                if (list.Count == 0) UiText(c, "swq.win", QM("ui_empty"), 14, CMuted, TextAnchor.MiddleCenter, 0.05f, 0.4f, 0.95f, 0.6f);
+                for (var i = 0; i < per && ui.page * per + i < list.Count; i++)
+                {
+                    var q = list[ui.page * per + i]; var st = QState(pq, q);
+                    float y1 = 0.82f - i * 0.12f, y0 = y1 - 0.105f;
+                    UiBox(c, "swq.win", "swq.r" + i, st == "ready" || st == "deliver" ? CRowSel : CRow, 0.03f, y0, 0.97f, y1);
+                    var tag = q.period == "weekly" ? QM("ui_weekly") : q.period == "daily" ? QM("ui_daily") : "";
+                    UiText(c, "swq.r" + i, "<b>" + q.title + "</b>  <size=11><color=#9aa4ad>" + tag + "</color></size>", 14, CText, TextAnchor.UpperLeft, 0.02f, 0.45f, 0.62f, 0.95f);
+                    var goal = QTypeLabel(q) + ": " + QTargetLabel(q) + " x" + q.amount;
+                    int prog; pq.active.TryGetValue(q.id, out prog);
+                    if (st == "active" || st == "ready") goal += "   (" + prog + "/" + q.amount + ")";
+                    UiText(c, "swq.r" + i, goal, 11, CMuted, TextAnchor.LowerLeft, 0.02f, 0.06f, 0.62f, 0.5f);
+                    var reward = (q.points > 0 ? q.points + " pts" : "") + (q.items.Count > 0 ? (q.points > 0 ? " + " : "") + string.Join(", ", q.items.Take(2).Select(x => x.a + " " + (ItemManager.FindItemDefinition(x.s)?.displayName.english ?? x.s)).ToArray()) : "") + (string.IsNullOrEmpty(q.kit) ? "" : " + kit " + q.kit) + (string.IsNullOrEmpty(q.group) ? "" : " + " + q.group.ToUpperInvariant() + (q.groupDays > 0 ? " " + q.groupDays + "d" : ""));
+                    UiText(c, "swq.r" + i, reward, 11, "0.88 0.66 0.23 1", TextAnchor.MiddleRight, 0.6f, 0f, 0.78f, 1f);
+                    if (st == "open") UiBtn(c, "swq.r" + i, QM("ui_accept"), "swq.ui accept " + q.id, here ? CPatina : CSteel, 0.8f, 0.18f, 0.98f, 0.82f);
+                    else if (st == "ready" || st == "deliver") UiBtn(c, "swq.r" + i, QM(st == "deliver" ? "ui_deliver" : "ui_claim"), "swq.ui claim " + q.id, here ? CAmber : CSteel, 0.8f, 0.18f, 0.98f, 0.82f);
+                    else if (st == "active") UiBtn(c, "swq.r" + i, QM("ui_abandon"), "swq.ui abandon " + q.id, CSteel, 0.8f, 0.18f, 0.98f, 0.82f);
+                    else UiText(c, "swq.r" + i, QM("ui_done"), 12, CMuted, TextAnchor.MiddleCenter, 0.8f, 0f, 0.98f, 1f);
+                }
+                QPager(c, ui, list.Count, per);
+            }
+            CuiHelper.AddUi(p, c);
+        }
+
+        private void QPager(CuiElementContainer c, QUi ui, int total, int per)
+        {
+            var pages = Math.Max(1, (total + per - 1) / per);
+            if (pages <= 1) return;
+            UiBtn(c, "swq.win", "‹", "swq.ui page " + (ui.page - 1), CSteel, 0.38f, 0.035f, 0.45f, 0.085f, 14);
+            UiText(c, "swq.win", (ui.page + 1) + " / " + pages, 12, CMuted, TextAnchor.MiddleCenter, 0.45f, 0.035f, 0.55f, 0.085f);
+            UiBtn(c, "swq.win", "›", "swq.ui page " + (ui.page + 1), CSteel, 0.55f, 0.035f, 0.62f, 0.085f, 14);
+        }
+
+        [ConsoleCommand("swq.ui")]
+        private void CmdQuestUi(ConsoleSystem.Arg arg)
+        {
+            var p = arg.Player();
+            if (p == null || !_q.enabled) return;
+            QUi ui; if (!_qUi.TryGetValue(p.userID, out ui)) { ui = new QUi(); _qUi[p.userID] = ui; }
+            var a = arg.GetString(0); var v = arg.GetString(1);
+            switch (a)
+            {
+                case "close": CuiHelper.DestroyUi(p, QRoot); _qUi.Remove(p.userID); return;
+                case "tab": ui.tab = v == "shop" ? "shop" : "quests"; ui.page = 0; break;
+                case "page": int pg; if (int.TryParse(v, out pg)) ui.page = pg; break;
+                case "accept": { var q = QFind(v); if (q != null) QAccept(p, q); break; }
+                case "claim": { var q = QFind(v); if (q != null) QClaim(p, q); break; }
+                case "abandon": { var pq = PQ(p.userID); if (pq.active.Remove(v)) { _qDirty = true; p.ChatMessage(QM("q_abandoned")); } break; }
+                case "buy": int idx; if (int.TryParse(v, out idx)) QBuy(p, idx); break;
+            }
+            QDraw(p);
+        }
+
+        [ChatCommand("quest")]
+        private void ChatQuest(BasePlayer player, string command, string[] args)
+        {
+            if (!_q.enabled) { player.ChatMessage(M("off")); return; }
+            QOpen(player);
+        }
+
+        private void UnloadQuests()
+        {
+            foreach (var p in BasePlayer.activePlayerList) CuiHelper.DestroyUi(p, QRoot);
+            foreach (var e in _qNpcList) if (e != null && !e.IsDestroyed) e.Kill();
+            if (_qDirty) SaveQuestsData();
+        }
+
+        // ---- Desde el panel ----
+        // scrapwarden.quests <json base64>             configuración (casas, misiones, tienda, textos)
+        // scrapwarden.quests house.here <steamid> <nombre en base64>   pone una Quest House donde está ese jugador
+        // scrapwarden.quests stats                     puntos y misiones hechas
+        // scrapwarden.quests points <steamid> <n>      suma o resta puntos
+        [ConsoleCommand("scrapwarden.quests")]
+        private void CmdQuests(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            var a = arg.GetString(0);
+            if (a == "house.here")
+            {
+                var bp = BasePlayer.Find(arg.GetString(1));
+                if (bp == null) { arg.ReplyWith(Reply(new { error = "player_not_found" })); return; }
+                var pos = bp.transform.position;
+                arg.ReplyWith(Reply(new { ok = true, house = new { x = Math.Round(pos.x, 2), y = Math.Round(pos.y, 2), z = Math.Round(pos.z, 2), ry = Math.Round(bp.eyes.rotation.eulerAngles.y + 180f, 1), grid = Grid(pos) } }));
+                return;
+            }
+            if (a == "points")
+            {
+                ulong id; int n;
+                if (!ulong.TryParse(arg.GetString(1), out id) || !int.TryParse(arg.GetString(2), out n)) { arg.ReplyWith(Reply(new { error = "bad_id" })); return; }
+                var pq = PQ(id); pq.points = Math.Max(0, pq.points + n); _qDirty = true;
+                arg.ReplyWith(Reply(new { ok = true, points = pq.points }));
+                return;
+            }
+            if (!string.IsNullOrEmpty(a) && a != "stats")
+            {
+                QuestsConfig c;
+                try { c = JsonConvert.DeserializeObject<QuestsConfig>(FromB64(a)); } catch { c = null; }
+                if (c == null) { arg.ReplyWith(Reply(new { error = "bad_quests" })); return; }
+                FixQuests(c);
+                var housesChanged = JsonConvert.SerializeObject(c.houses) != JsonConvert.SerializeObject(_q.houses) || c.enabled != _q.enabled;
+                _q = c;
+                Interface.Oxide.DataFileSystem.WriteObject(QuestsFile, _q);
+                // Misiones que ya no existen se quitan de las activas
+                var ids = new HashSet<string>(_q.list.Select(x => x.id));
+                foreach (var pq in _qd.players.Values) foreach (var k in pq.active.Keys.Where(k => !ids.Contains(k)).ToList()) { pq.active.Remove(k); _qDirty = true; }
+                if (housesChanged) SpawnHouses();
+            }
+            var unknown = _q.list.SelectMany(q => q.items.Select(i => i.s).Concat((q.type == "gather" || q.type == "craft" || q.type == "deliver") && !string.IsNullOrEmpty(q.target) && q.target != "any" ? new[] { q.target } : new string[0]))
+                .Concat(_q.shop.Select(x => x.s)).Where(sn => ItemManager.FindItemDefinition(sn) == null).Distinct().ToList();
+            var top = _qd.players.OrderByDescending(kv => kv.Value.points).Take(10).Select(kv => new { steamid = kv.Key.ToString(), points = kv.Value.points, done = kv.Value.done.Count, active = kv.Value.active.Count }).ToList();
+            arg.ReplyWith(Reply(new { ok = true, houses = _qNpcList.Count(e => e != null && !e.IsDestroyed), players = _qd.players.Count, completed = _qd.players.Values.Sum(x => x.done.Count), top, unknown }));
         }
 
         #endregion
