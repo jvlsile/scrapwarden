@@ -1158,6 +1158,31 @@
                   <div class="pve-addzone"><select id="pevMon"></select><button type="button" class="btn btn-sm" id="pevAddPlace"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="pve.addZone"></span></button></div>
                 </fieldset>
                 <fieldset class="pvx-box">
+                  <legend data-i18n="pev.abilities"></legend>
+                  <label class="switch"><input type="checkbox" name="a_rage"><span class="switch-ui"></span><span><span data-i18n="pev.ab.rage"></span><small class="field-hint" data-i18n="pev.ab.rageHint"></small></span></label>
+                  <div class="pev-row"><label class="field field--inline"><span data-i18n="pev.ab.below"></span><input type="number" name="a_rageBelow" min="1" max="99"></label><label class="field field--inline"><span data-i18n="pev.ab.dmg"></span><input type="number" name="a_rageDamage" min="1" max="5" step="0.1"></label></div>
+                  <label class="switch"><input type="checkbox" name="a_summon"><span class="switch-ui"></span><span><span data-i18n="pev.ab.summon"></span><small class="field-hint" data-i18n="pev.ab.summonHint"></small></span></label>
+                  <label class="field field--inline"><span data-i18n="pev.ab.count"></span><input type="number" name="a_summonCount" min="1" max="6"></label>
+                  <label class="switch"><input type="checkbox" name="a_heal"><span class="switch-ui"></span><span><span data-i18n="pev.ab.heal"></span><small class="field-hint" data-i18n="pev.ab.healHint"></small></span></label>
+                  <div class="pev-row"><label class="field field--inline"><span data-i18n="pev.ab.below"></span><input type="number" name="a_healBelow" min="1" max="99"></label><label class="field field--inline"><span data-i18n="pev.ab.healPct"></span><input type="number" name="a_healPct" min="1" max="100"></label></div>
+                  <label class="switch"><input type="checkbox" name="a_shield"><span class="switch-ui"></span><span><span data-i18n="pev.ab.shield"></span><small class="field-hint" data-i18n="pev.ab.shieldHint"></small></span></label>
+                  <label class="field field--inline"><span data-i18n="pev.ab.shieldPct"></span><input type="number" name="a_shieldPct" min="0" max="90"></label>
+                  <label class="switch"><input type="checkbox" name="a_grenades"><span class="switch-ui"></span><span><span data-i18n="pev.ab.grenades"></span><small class="field-hint" data-i18n="pev.ab.grenadesHint"></small></span></label>
+                  <label class="field field--inline"><span data-i18n="pev.ab.every"></span><input type="number" name="a_grenadeEvery" min="5" max="300"></label>
+                  <label class="switch"><input type="checkbox" name="a_bleed"><span class="switch-ui"></span><span><span data-i18n="pev.ab.bleed"></span><small class="field-hint" data-i18n="pev.ab.bleedHint"></small></span></label>
+                  <label class="field field--inline"><span data-i18n="pev.ab.bleedAmount"></span><input type="number" name="a_bleedAmount" min="1" max="50"></label>
+                </fieldset>
+                <fieldset class="pvx-box">
+                  <legend data-i18n="pev.scale"></legend>
+                  <label class="switch"><input type="checkbox" name="s_enabled"><span class="switch-ui"></span><span><span data-i18n="pev.sc.on"></span><small class="field-hint" data-i18n="pev.sc.hint"></small></span></label>
+                  <label class="field field--inline"><span data-i18n="pev.sc.perPlayer"></span><input type="number" name="s_perPlayer" min="0" max="300"></label>
+                  <label class="field field--inline"><span data-i18n="pev.sc.perArmor"></span><input type="number" name="s_perArmor" min="0" max="200"></label>
+                  <label class="field field--inline"><span data-i18n="pev.sc.damageShare"></span><input type="number" name="s_damageShare" min="0" max="100"></label>
+                  <label class="field field--inline"><span data-i18n="pev.sc.max"></span><input type="number" name="s_max" min="1" max="20" step="0.5"></label>
+                  <label class="field field--inline"><span data-i18n="pev.sc.range"></span><input type="number" name="s_range" min="20" max="300"></label>
+                  <p class="field-hint" data-i18n-html="pev.sc.example"></p>
+                </fieldset>
+                <fieldset class="pvx-box">
                   <legend data-i18n="pev.zombies"></legend>
                   <label class="switch"><input type="checkbox" name="z_enabled"><span class="switch-ui"></span><span><span data-i18n="pev.zombiesOn"></span><small class="field-hint" data-i18n="pev.zombiesHint"></small></span></label>
                   <label class="field field--inline"><span data-i18n="pev.perPlayer"></span><input type="number" name="z_perPlayer" min="1" max="10"></label>

@@ -33,7 +33,7 @@ const dyn = {
   'alert.pve_cleanup.': ['title', 'detail'],
   'game.pve_': ['blocked'],
   'err.bridge_boss_': ['active', 'no_spot', 'spawn_failed'],
-  'game.ev.': ['boss_default', 'boss_start', 'boss_escaped', 'boss_killed', 'crate_reserved'],
+  'game.ev.': ['boss_default', 'boss_start', 'boss_escaped', 'boss_killed', 'crate_reserved', 'boss_scaled', 'boss_rage', 'boss_heal', 'boss_summon', 'boss_grenade'],
   'log.ev_': ['boss_start', 'boss_killed', 'boss_escaped', 'boss_manual', 'boss_stopped'],
   'alert.ev_': ['boss_start.title', 'boss_start.detail', 'boss_killed.title', 'boss_killed.detail', 'boss_escaped.title', 'boss_escaped.detail'],
   'game.ex.': ['off',  'door_on',  'door_off',  'kit_list',  'kit_unknown',  'kit_given',  'kit_group',  'kit_used',  'kit_wait',  'tp_dead',  'tp_combat',  'tp_blocked',  'tp_mounted',  'tp_pending',  'tp_wait',  'tp_countdown',  'tp_cancel_hurt',  'tp_cancelled',  'home_need_tc',  'home_max',  'home_set',  'home_usage',  'home_deleted',  'home_unknown',  'home_none',  'home_list',  'tpr_usage',  'tpr_notfound',  'tpr_sent',  'tpr_got',  'tpa_none',  'tpa_failed',  'tpa_ok'],

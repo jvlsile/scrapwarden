@@ -1367,3 +1367,4 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .field-label { font-size: 13.5px; color: var(--text-2); }
 .pev-status { display: flex; flex-wrap: wrap; gap: 8px; }
 .pev-status .tag { font-size: 13px; }
+.pev-row { display: flex; gap: 12px; flex-wrap: wrap; }
