@@ -48,6 +48,20 @@ const sayT = (key, params) => rcon.say(i18n.tr(config.get().panel.notifyLang || 
 
 const app = express();
 app.disable('x-powered-by');
+// Cabeceras de seguridad. El panel no se puede meter en un iframe de otra web (clickjacking);
+// la página pública del servidor sí, para que los dueños puedan incrustarla en su web.
+const EMBEDDABLE = /^\/(server\.html|public-api\/|custommaps\/|mapshared\.js|style\.css|fonts\/|i18n\/)/;
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (!EMBEDDABLE.test(req.path)) {
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
+  }
+  next();
+});
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
