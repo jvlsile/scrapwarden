@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix:** ScrapwardenBridge did not compile on current Rust builds (`cannot convert from 'Facepunch.StringView' to 'string'`): console arguments are now `StringView`. Bridge 1.8.2 is checked against the real Rust and Oxide assemblies.
+
 ## 1.0.0-beta.6
 
 - **Fix:** the ScrapwardenBridge plugin (1.8.0) did not compile on Oxide (`The type or namespace name 'Plugin' could not be found`) because of a missing `using Oxide.Core.Plugins;`. Bridge 1.8.1 fixes it; the panel replaces it automatically when it starts.

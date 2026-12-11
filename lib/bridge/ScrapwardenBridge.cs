@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.8.1")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.8.2")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -289,7 +289,7 @@ namespace Oxide.Plugins
             // El render tarda 1-3 s en el hilo principal: se guarda y solo se repite si cambia el mundo
             // o el panel lo pide con "scrapwarden.map refresh"
             var key = World.Seed + ":" + World.Size;
-            var refresh = arg.Args != null && arg.Args.Any(a => a == "refresh");
+            var refresh = arg.Args != null && arg.Args.Any(a => a.ToString() == "refresh");
             byte[] bytes;
             if (!refresh && mapCache != null && mapCacheKey == key)
             {
@@ -717,7 +717,7 @@ namespace Oxide.Plugins
                 case "page": st.page = Math.Max(0, arg.GetInt(1, 0)); break;
                 case "sel": st.sel = arg.GetString(1); st.confirm = ""; break;
                 case "reason":
-                    st.reason = arg.Args != null && arg.Args.Length > 1 ? string.Join(" ", arg.Args.Skip(1).ToArray()) : "";
+                    st.reason = arg.Args != null && arg.Args.Length > 1 ? string.Join(" ", arg.Args.Skip(1).Select(a => a.ToString()).ToArray()) : "";
                     if (st.reason.Length > 100) st.reason = st.reason.Substring(0, 100);
                     return; // no se redibuja para no perder el foco del campo
                 case "act": StaffAct(player, st, arg.GetString(1), arg.GetString(2)); break;
@@ -1038,7 +1038,7 @@ namespace Oxide.Plugins
             var flat = new Vector3(x, 0f, z);
             var y = Mathf.Max(TerrainMeta.HeightMap.GetHeight(flat), TerrainMeta.WaterMap.GetHeight(flat)) + lift;
             var extra = new List<string>();
-            if (arg.Args != null) for (var i = 5; i < arg.Args.Length; i++) extra.Add(arg.Args[i]);
+            if (arg.Args != null) for (var i = 5; i < arg.Args.Length; i++) extra.Add(arg.Args[i].ToString());
             var rec = new PasteRecord { id = Pastes().next, file = file, x = x, z = z, rot = rot, at = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
             _pendingPaste = rec;
             object res;
