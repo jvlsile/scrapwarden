@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix:** gather, pickup, quarry and craft rates were not applied if the ScrapwardenBridge plugin loaded after the panel connected by RCON (for example after fixing or updating the plugin). They are now sent again as soon as the plugin is loaded.
+
 ## 1.0.0-beta.7
 
 - **Fix:** ScrapwardenBridge did not compile on current Rust builds (`cannot convert from 'Facepunch.StringView' to 'string'`): console arguments are now `StringView`. Bridge 1.8.2 is checked against the real Rust and Oxide assemblies.

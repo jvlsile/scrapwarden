@@ -2482,7 +2482,8 @@
     "pf.tip.fastboot.title": "Loading game files took {s} s",
     "pf.tip.fastboot.body": "Try enabling “Fast boot” (below) and compare the next boot in the history.",
     "log.update_skipped": "Update skipped: the server is already on the latest version (build {build})",
-    "log.update_new_build": "A new server version is available (build {from} → {to}): updating"
+    "log.update_new_build": "A new server version is available (build {from} → {to}): updating",
+    "log.rates_applied": "Multipliers sent to the server plugin"
   },
   "wiki": [
     {

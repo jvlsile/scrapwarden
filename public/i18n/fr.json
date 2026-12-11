@@ -2482,7 +2482,8 @@
     "pf.tip.fastboot.title": "Le chargement des fichiers a pris {s} s",
     "pf.tip.fastboot.body": "Essayez d'activer le « Démarrage rapide » (ci-dessous) et comparez le prochain démarrage dans l'historique.",
     "log.update_skipped": "Mise à jour ignorée : le serveur est déjà à la dernière version (build {build})",
-    "log.update_new_build": "Nouvelle version du serveur disponible (build {from} → {to}) : mise à jour"
+    "log.update_new_build": "Nouvelle version du serveur disponible (build {from} → {to}) : mise à jour",
+    "log.rates_applied": "Multiplicateurs envoyés au plugin du serveur"
   },
   "wiki": [
     {

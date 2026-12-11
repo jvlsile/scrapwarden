@@ -2482,7 +2482,8 @@
     "pf.tip.fastboot.title": "Carregar os arquivos demorou {s} s",
     "pf.tip.fastboot.body": "Experimente ativar o “Arranque rápido” (abaixo) e compare o próximo arranque no histórico.",
     "log.update_skipped": "Atualização ignorada: o servidor já tem a última versão (build {build})",
-    "log.update_new_build": "Há uma nova versão do servidor (build {from} → {to}): a atualizar"
+    "log.update_new_build": "Há uma nova versão do servidor (build {from} → {to}): a atualizar",
+    "log.rates_applied": "Multiplicadores enviados ao complemento do servidor"
   },
   "wiki": [
     {
