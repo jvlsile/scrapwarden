@@ -1467,3 +1467,25 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .wz-page .switch { margin-top: 10px; }
 .wz-review li.wz-ok { justify-content: flex-start; align-items: center; color: var(--patina-hi); background: var(--patina-wash); }
 .wz-review li.wz-ok span { color: var(--text); }
+.ipk { display: grid; gap: 8px; }
+.ipk-list { display: grid; gap: 6px; }
+.ipk-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; background: var(--steel-900); border: 1px solid var(--line); }
+.ipk-row img { width: 40px; height: 40px; object-fit: contain; flex: none; background: var(--steel-800); border-radius: 6px; padding: 3px; }
+.ipk-name { flex: 1; min-width: 0; display: grid; }
+.ipk-name b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ipk-name small { color: var(--muted); font: 11.5px var(--font-mono); }
+.ipk-num { display: grid; gap: 2px; font-size: 11px; color: var(--muted); }
+.ipk-num input { width: 96px; padding: 5px 8px; }
+.ipk-empty { margin: 0; font-size: 13px; }
+.ipk-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+.ipk-dialog { height: min(760px, calc(100vh - 48px)); }
+.ipk-dialog .dialog-body { flex: 1; min-height: 0; }
+.ipk-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.ipk-cats .chip { border: 1px solid var(--line); background: var(--steel-900); color: var(--text-2); border-radius: 99px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.ipk-cats .chip.is-on { background: var(--patina-wash); color: var(--patina-hi); border-color: var(--patina); }
+.ipk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; overflow: auto; align-content: start; padding-bottom: 6px; }
+.ipk-tile { display: grid; justify-items: center; gap: 6px; padding: 10px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--steel-900); color: var(--text-2); font: inherit; font-size: 12px; line-height: 1.25; text-align: center; cursor: pointer; }
+.ipk-tile:hover { border-color: var(--steel-600, #3a424b); color: var(--text); }
+.ipk-tile.is-on { border-color: var(--patina-hi); background: var(--patina-wash); color: var(--text); }
+.ipk-tile img { width: 56px; height: 56px; object-fit: contain; }
+.ipk-count { margin-right: auto; align-self: center; font-size: 12.5px; }

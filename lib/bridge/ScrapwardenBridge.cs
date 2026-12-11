@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.17.0")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.17.1")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -233,6 +233,15 @@ namespace Oxide.Plugins
         #endregion
 
         #region Equipos y armarios
+
+        // Catálogo de objetos del juego (para el selector de objetos del panel cuando el servidor está en otra máquina)
+        [ConsoleCommand("scrapwarden.items")]
+        private void CmdItems(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            var items = ItemManager.itemList.Where(d => d != null && !d.hidden).Select(d => (object)new { s = d.shortname, n = d.displayName != null ? d.displayName.english : d.shortname, c = d.category.ToString(), st = d.stackable }).ToList();
+            arg.ReplyWith(Reply(new { ok = true, items }));
+        }
 
         [ConsoleCommand("scrapwarden.teams")]
         private void CmdTeams(ConsoleSystem.Arg arg)

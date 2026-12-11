@@ -1213,7 +1213,7 @@
             <div class="panel-head"><h3 data-i18n="qs.shop"></h3></div>
             <div class="panel-body form-stack">
               <p class="field-hint" data-i18n-html="qs.shopHint"></p>
-              <textarea name="shop" rows="6" spellcheck="false" placeholder="rifle.ak 1 300&#10;ammo.rifle 128 40&#10;scrap 500 50"></textarea>
+              <textarea name="shop" data-itempick="price" rows="6" spellcheck="false" placeholder="rifle.ak 1 300&#10;ammo.rifle 128 40&#10;scrap 500 50"></textarea>
               <div class="savebar savebar--inline"><button class="btn btn-primary"><svg class="i"><use href="#i-save"/></svg><span data-i18n="common.save"></span></button></div>
             </div>
           </form>
@@ -1320,7 +1320,7 @@
                   <legend data-i18n="pvx.stacks"></legend>
                   <label class="field"><span data-i18n="pvx.stackMult"></span>
                     <select name="stackMult"><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="5">5x</option><option value="10">10x</option><option value="20">20x</option><option value="50">50x</option><option value="100">100x</option></select></label>
-                  <label class="field"><span data-i18n="pvx.stackItems"></span><textarea name="stacks" rows="3" spellcheck="false" placeholder="wood 100000&#10;stones 100000"></textarea><small class="field-hint" data-i18n="pvx.stackItemsHint"></small></label>
+                  <label class="field"><span data-i18n="pvx.stackItems"></span><textarea name="stacks" data-itempick="stack" rows="3" spellcheck="false" placeholder="wood 100000&#10;stones 100000"></textarea><small class="field-hint" data-i18n="pvx.stackItemsHint"></small></label>
                 </fieldset>
                 <fieldset class="pvx-box">
                   <legend data-i18n="pvx.base"></legend>
@@ -1369,7 +1369,7 @@
                   <legend data-i18n="pev.reward"></legend>
                   <label class="field"><span data-i18n="pev.crate"></span><select name="b_crate"><option value="elite" data-i18n="pev.c.elite"></option><option value="hackable" data-i18n="pev.c.hackable"></option><option value="none" data-i18n="pev.c.none"></option></select></label>
                   <label class="field field--inline"><span data-i18n="pev.reserve"></span><input type="number" name="b_reserveMin" min="0" max="60"></label>
-                  <label class="field"><span data-i18n="pev.loot"></span><textarea name="b_loot" rows="4" spellcheck="false" placeholder="rifle.ak 1&#10;ammo.rifle 256&#10;scrap 500"></textarea><small class="field-hint" data-i18n="pev.lootHint"></small></label>
+                  <label class="field"><span data-i18n="pev.loot"></span><textarea name="b_loot" data-itempick="items" rows="4" spellcheck="false" placeholder="rifle.ak 1&#10;ammo.rifle 256&#10;scrap 500"></textarea><small class="field-hint" data-i18n="pev.lootHint"></small></label>
                   <span class="field-label" data-i18n="pev.places"></span>
                   <ul class="pve-zones" id="pevPlaces"></ul>
                   <div class="pve-addzone"><select id="pevMon"></select><button type="button" class="btn btn-sm" id="pevAddPlace"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="pve.addZone"></span></button></div>
@@ -1995,6 +1995,17 @@
       <div class="dialog-head"><h2 id="dialogTitle"></h2><button class="btn btn-quiet btn-icon" id="dialogClose" data-i18n-aria="common.close"><svg class="i"><use href="#i-x"/></svg></button></div>
       <div class="dialog-body" id="dialogBody"></div>
       <div class="dialog-foot" id="dialogFoot"></div>
+    </div>
+  </div>
+  <div id="ipkModal" class="dialog-backdrop" hidden>
+    <div class="dialog dialog--wide ipk-dialog" role="dialog" aria-modal="true" aria-labelledby="ipkTitle">
+      <div class="dialog-head"><h2 id="ipkTitle" data-i18n="ipk.title"></h2><button type="button" class="btn btn-quiet btn-icon" id="ipkClose" data-i18n-aria="common.close"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div class="dialog-body">
+        <input type="search" id="ipkSearch" data-i18n-ph="ipk.search" autocomplete="off" spellcheck="false">
+        <div class="ipk-cats" id="ipkCats"></div>
+        <div class="ipk-grid" id="ipkGrid"></div>
+      </div>
+      <div class="dialog-foot"><span class="muted ipk-count" id="ipkCount"></span><button type="button" class="btn btn-primary" id="ipkDone" data-i18n="ipk.done"></button></div>
     </div>
   </div>
   <div id="toasts" aria-live="polite"></div>

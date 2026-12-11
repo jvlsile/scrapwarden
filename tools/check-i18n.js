@@ -83,6 +83,8 @@ const dyn = {
   'wz.sz.': ['auto', 'small', 'medium', 'large'],
   'wz.a.': ['wipe', 'dashboard'],
   'wz.': ['create'],
+  'ipk.c.': ['Weapon', 'Ammunition', 'Attire', 'Medical', 'Tool', 'Construction', 'Items', 'Resources', 'Component', 'Food', 'Traps', 'Electrical', 'Fun', 'Misc'],
+  'ipk.': ['stack', 'amount', 'asText', 'asList'],
   'wz.n.': ['friendsEmpty', 'lowspec', 'needOxide', 'needBridge', 'mapWipe', 'restart', 'install', 'customMap'],
   'ls.t.': ['worldsize.title', 'worldsize.body', 'maxplayers.title', 'maxplayers.body', 'fps.title', 'fps.body', 'tickrate.title', 'tickrate.body', 'saveinterval.title', 'saveinterval.body', 'priority.title', 'priority.body', 'disk.title', 'disk.body', 'freeram.title', 'freeram.body', 'cpu.title', 'cpu.body', 'play.title', 'play.body', 'plugins.title', 'plugins.body'],
   'phase.': ['starting', 'steamcmd_dl', 'steamcmd_update', 'allocating', 'downloading', 'verifying', 'committing', 'framework_dl', 'framework_extract'],

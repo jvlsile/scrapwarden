@@ -1745,6 +1745,98 @@ function renderPerf() {
   $('#pfEvents').innerHTML = d.events.length ? d.events.map(e => `<li class="sev-${e.sev}"><time>${esc(dt(e.t))}</time><div><b>${esc(t('pf.ev.' + e.code + '.title', e.p))}</b><small>${esc(t('pf.ev.' + e.code + '.detail', e.p))}</small></div></li>`).join('') : `<li><span></span><span class="empty" style="color:var(--muted)">${esc(t('pf.noEvents'))}</span></li>`;
   applyPerms($('[data-section="perf"]'));
 }
+// ---------- Selector de objetos con imágenes (kits, recompensas, tienda, botín, pilas) ----------
+// Mejora cualquier <textarea data-itempick> de líneas «objeto cantidad [extra]»: se ve como una lista con
+// imagen, nombre y cantidad, y el texto sigue siendo lo que se guarda (se puede editar a mano con «Ver como texto»).
+const ipk = { items: null, by: new Map(), source: '', cat: '', field: null, loading: null };
+const ipkName = (s) => ipk.by.get(s)?.n || s;
+async function ipkCatalog() {
+  if (ipk.items) return ipk.items;
+  if (!ipk.loading) ipk.loading = api('/items').then(r => { ipk.items = r.items || []; ipk.source = r.source; ipk.by = new Map(ipk.items.map(i => [i.s, i])); return ipk.items; }).catch(() => { ipk.loading = null; return []; });
+  return ipk.loading;
+}
+const TA_VALUE = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+function enhanceItemFields(root = document) {
+  $$('textarea[data-itempick]', root).forEach(ta => {
+    if (ta._ipk) return;
+    const mode = ta.dataset.itempick;   // items: objeto cantidad [skin] · price: objeto cantidad precio · stack: objeto pila
+    const box = document.createElement('div');
+    box.className = 'ipk';
+    box.innerHTML = `<div class="ipk-list"></div><div class="ipk-bar"><button type="button" class="btn btn-sm" data-ipk-add>${ic('plus')}<span>${esc(t('ipk.add'))}</span></button><button type="button" class="btn btn-sm btn-quiet" data-ipk-text>${esc(t('ipk.asText'))}</button></div>`;
+    ta.after(box); ta.classList.add('ipk-ta'); ta.hidden = true;
+    const list = box.querySelector('.ipk-list');
+    const rows = () => parseLines(TA_VALUE.get.call(ta));
+    const write = (r) => { TA_VALUE.set.call(ta, r.map(x => x.filter(v => v !== undefined && v !== '').join(' ')).join('\n')); ta.dispatchEvent(new Event('input', { bubbles: true })); };
+    const render = () => {
+      const r = rows();
+      list.innerHTML = r.length ? r.map(([sn, a, extra], i) => `<div class="ipk-row" data-i="${i}">
+          <img src="${esc(iconUrl(sn))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+          <div class="ipk-name"><b>${esc(ipkName(sn))}</b><small>${esc(sn)}${ipk.items && ipk.items.length && !ipk.by.has(sn) ? ' · ' + esc(t('ipk.unknown')) : ''}</small></div>
+          <label class="ipk-num"><span>${esc(t(mode === 'stack' ? 'ipk.stack' : 'ipk.amount'))}</span><input type="number" min="1" data-k="a" value="${esc(a || 1)}"></label>
+          ${mode === 'price' ? `<label class="ipk-num"><span>${esc(t('ipk.price'))}</span><input type="number" min="0" data-k="p" value="${esc(extra || 0)}"></label>` : ''}
+          <button type="button" class="btn btn-quiet btn-icon btn-sm" data-ipk-del aria-label="${esc(t('common.delete'))}">${ic('trash')}</button></div>`).join('')
+        : `<p class="muted ipk-empty">${esc(t('ipk.empty'))}</p>`;
+    };
+    ta._ipk = { render, rows, write, mode, add(sn) {
+      const r = rows(), have = r.findIndex(x => x[0] === sn);
+      if (have >= 0) { r[have][1] = String((+r[have][1] || 1) + (mode === 'stack' ? 0 : 1)); }
+      else { const st = ipk.by.get(sn)?.st || 1; r.push(mode === 'stack' ? [sn, String(Math.max(st * 2, 100))] : mode === 'price' ? [sn, '1', '100'] : [sn, String(st > 1 ? Math.min(st, 100) : 1)]); }
+      write(r); render();
+    } };
+    // Cuando el código pone el texto (al cargar la sección), la lista se redibuja sola
+    Object.defineProperty(ta, 'value', { configurable: true, get() { return TA_VALUE.get.call(this); }, set(v) { TA_VALUE.set.call(this, v); render(); } });
+    list.addEventListener('change', (e) => {
+      const row = e.target.closest('.ipk-row'); if (!row) return;
+      const r = rows(), x = r[+row.dataset.i]; if (!x) return;
+      if (e.target.dataset.k === 'a') x[1] = String(Math.max(1, Math.round(+e.target.value || 1)));
+      if (e.target.dataset.k === 'p') x[2] = String(Math.max(0, Math.round(+e.target.value || 0)));
+      write(r);
+    });
+    box.addEventListener('click', (e) => {
+      if (e.target.closest('[data-ipk-del]')) { const r = rows(); r.splice(+e.target.closest('.ipk-row').dataset.i, 1); write(r); render(); }
+      else if (e.target.closest('[data-ipk-add]')) ipkOpen(ta);
+      else if (e.target.closest('[data-ipk-text]')) {
+        ta.hidden = !ta.hidden; list.hidden = !ta.hidden;
+        e.target.closest('[data-ipk-text]').textContent = t(ta.hidden ? 'ipk.asText' : 'ipk.asList');
+        if (ta.hidden) render(); else ta.focus();
+      }
+    });
+    render();
+    ipkCatalog().then(render);
+  });
+}
+async function ipkOpen(ta) {
+  ipk.field = ta;
+  $('#ipkModal').hidden = false; $('#ipkSearch').value = ''; ipk.cat = '';
+  $('#ipkGrid').innerHTML = `<p class="muted">${esc(t('common.loading'))}</p>`;
+  await ipkCatalog();
+  const cats = [...new Set(ipk.items.map(i => i.c))];
+  $('#ipkCats').innerHTML = [['', t('ipk.all')], ...cats.map(c => [c, t('ipk.c.' + c) === 'ipk.c.' + c ? c : t('ipk.c.' + c)])].map(([c, n]) => `<button type="button" class="chip${c === ipk.cat ? ' is-on' : ''}" data-cat="${esc(c)}">${esc(n)}</button>`).join('');
+  ipkGrid();
+  setTimeout(() => $('#ipkSearch').focus(), 30);
+}
+function ipkGrid() {
+  const q = $('#ipkSearch').value.trim().toLowerCase(), have = new Set(ipk.field?._ipk.rows().map(r => r[0]) || []);
+  if (!ipk.items.length) {
+    $('#ipkGrid').innerHTML = `<p class="muted">${esc(t('ipk.noCatalog'))}</p>`;
+    $('#ipkCount').textContent = ''; return;
+  }
+  const list = ipk.items.filter(i => (!ipk.cat || i.c === ipk.cat) && (!q || i.n.toLowerCase().includes(q) || i.s.includes(q)));
+  const shown = list.slice(0, 240);
+  $('#ipkGrid').innerHTML = shown.map(i => `<button type="button" class="ipk-tile${have.has(i.s) ? ' is-on' : ''}" data-s="${esc(i.s)}" title="${esc(i.s)}"><img src="${esc(iconUrl(i.s))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(i.n)}</span></button>`).join('')
+    || `<p class="muted">${esc(t('ipk.none'))}${/^[a-z0-9][a-z0-9._-]+$/.test(q) ? ` <button type="button" class="btn btn-sm" data-s="${esc(q)}">${esc(t('ipk.addRaw', { s: q }))}</button>` : ''}</p>`;
+  $('#ipkCount').textContent = t('ipk.count', { n: list.length, sel: have.size }) + (list.length > shown.length ? ' · ' + t('ipk.more') : '');
+}
+$('#ipkSearch').addEventListener('input', ipkGrid);
+$('#ipkSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#ipkGrid [data-s]')?.click(); } });
+$('#ipkCats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; ipk.cat = b.dataset.cat; $$('#ipkCats .chip').forEach(c => c.classList.toggle('is-on', c === b)); ipkGrid(); });
+$('#ipkGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (!b || !ipk.field) return; ipk.field._ipk.add(b.dataset.s); ipkGrid(); });
+const ipkClose = () => { $('#ipkModal').hidden = true; ipk.field = null; };
+$('#ipkDone').onclick = ipkClose; $('#ipkClose').onclick = ipkClose;
+$('#ipkModal').addEventListener('click', (e) => { if (e.target.id === 'ipkModal') ipkClose(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#ipkModal').hidden) ipkClose(); });
+setTimeout(() => enhanceItemFields(document), 0);   // cuando ya está cargado todo el script (parseLines va más abajo)
+
 // ---------- Asistente «Crear mi partida» ----------
 const wz = { data: null, step: 1, tpl: null, size: 'auto', result: null, promoChecked: false };
 const WZ_ICON = { vanilla: 'rock', friends: 'campfire', pve: 'hazmatsuit', creative: 'building.planner' };
@@ -2919,7 +3011,8 @@ $('#pvePackBtn').onclick = async (e) => {
 };
 
 // ---------- Extras PvE: pilas, puertas, hornos, casas/TP y kits ----------
-const parseLines = (txt) => String(txt || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split(/[\s,;:=x]+/).filter(Boolean));
+// «wood 100», «wood x100», «wood: 100»… (la x solo cuenta delante de un número: box.wooden lleva una x)
+const parseLines = (txt) => String(txt || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split(/[\s,;:=]+/).filter(w => w && w !== 'x' && w !== '×').map((w, i) => i ? w.replace(/^[x×](?=\d)/, '') : w));
 function renderExtras() {
   const x = pv.data.settings.extras, f = $('#pveExtras').elements;
   f.stackMult.value = String(x.stackMult || 1);
@@ -2945,10 +3038,11 @@ function renderKits() {
         <label class="field"><span>${esc(t('pvx.kitGroup'))}</span><input data-f="group" list="pvxGroups" value="${esc(k.group)}" placeholder="${esc(t('pvx.kitAll'))}"></label>
         <button type="button" class="btn btn-sm btn-quiet" data-kdel="${i}" aria-label="${esc(t('common.delete'))}"><svg class="i"><use href="#i-trash"/></svg></button>
       </div>
-      <label class="field"><span>${esc(t('pvx.kitItems'))}</span><textarea data-f="items" rows="3" spellcheck="false" placeholder="rifle.ak 1&#10;ammo.rifle 128&#10;bandage 5">${esc(k.items.map(it => `${it.s} ${it.a}${it.skin && it.skin !== '0' ? ' ' + it.skin : ''}`).join('\n'))}</textarea></label>
+      <label class="field"><span>${esc(t('pvx.kitItems'))}</span><textarea data-f="items" data-itempick="items" rows="3" spellcheck="false" placeholder="rifle.ak 1&#10;ammo.rifle 128&#10;bandage 5">${esc(k.items.map(it => `${it.s} ${it.a}${it.skin && it.skin !== '0' ? ' ' + it.skin : ''}`).join('\n'))}</textarea></label>
       <label class="check"><input type="checkbox" data-f="respawn" ${k.respawn ? 'checked' : ''}><span>${esc(t('pvx.kitRespawn'))}</span></label>
     </div>`).join('') + `<datalist id="pvxGroups">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist>`
     : `<p class="muted">${esc(t('pvx.noKits'))}</p>`;
+  enhanceItemFields($('#pvxKits'));
 }
 function readKits() {
   return $$('#pvxKits .pvx-kit').map(el => {
@@ -3220,9 +3314,10 @@ function renderQsCustom() {
         <label class="field"><span>${esc(t('qs.f.group'))}</span><input data-f="group" list="qsGroupList" value="${esc(q.group || '')}"></label>
         <label class="field"><span>${esc(t('qs.f.days'))}</span><input data-f="groupDays" type="number" min="0" value="${q.groupDays || 0}"></label>
       </div>
-      <label class="field"><span>${esc(t('qs.f.items'))}</span><textarea data-f="items" rows="2" spellcheck="false" placeholder="scrap 200&#10;ammo.rifle 64">${esc((q.items || []).map(it => `${it.s} ${it.a}`).join('\n'))}</textarea></label>
+      <label class="field"><span>${esc(t('qs.f.items'))}</span><textarea data-f="items" data-itempick="items" rows="2" spellcheck="false" placeholder="scrap 200&#10;ammo.rifle 64">${esc((q.items || []).map(it => `${it.s} ${it.a}`).join('\n'))}</textarea></label>
     </div>`).join('') : `<p class="muted">${esc(t('qs.noCustom'))}</p>`)
     + `<datalist id="qsKitList">${kits.map(k => `<option value="${esc(k)}">`).join('')}</datalist><datalist id="qsGroupList">${groups.map(k => `<option value="${esc(k)}">`).join('')}</datalist><datalist id="qsMonList">${(qs.data.monuments || []).map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
+  enhanceItemFields($('#qsCustom'));
 }
 function readQsCustom() {
   return $$('#qsCustom .pvx-kit').map((el, i) => {
