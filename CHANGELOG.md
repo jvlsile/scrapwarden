@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fix:** the ScrapwardenBridge plugin (1.8.0) did not compile on Oxide (`The type or namespace name 'Plugin' could not be found`) because of a missing `using Oxide.Core.Plugins;`. Bridge 1.8.1 fixes it; the panel replaces it automatically when it starts.
 - **Live demo** on the website (`/demo/`): the real panel with sample data from a simulated Rust server, so anyone can try it without installing. Nothing is saved.
 - The demo includes the **public server page** (Public page → open, or `demo/server.html`) and a connected **Tebex store** with sample purchases.
 - Ticket report counts use proper singular and plural ("1 report · 1 player").
