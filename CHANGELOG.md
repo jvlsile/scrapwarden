@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-beta.6
 
 - **Fix:** the ScrapwardenBridge plugin (1.8.0) did not compile on Oxide (`The type or namespace name 'Plugin' could not be found`) because of a missing `using Oxide.Core.Plugins;`. Bridge 1.8.1 fixes it; the panel replaces it automatically when it starts.
 - **Live demo** on the website (`/demo/`): the real panel with sample data from a simulated Rust server, so anyone can try it without installing. Nothing is saved.

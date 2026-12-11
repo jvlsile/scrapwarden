@@ -1,2 +1,4 @@
 docs/ export-ignore
 .github/ export-ignore
+tools/demo/ export-ignore
+tools/build-demo.js export-ignore
