@@ -28,10 +28,11 @@ for (const m of pubPage.matchAll(/t\([\w.]+ \? '([\w.]+)' : '([\w.]+)'/g)) { add
 
 // Claves dinámicas conocidas
 const dyn = {
-  'pve.p.': ['NTeleportation', 'RemoverTool', 'Backpacks', 'Kits', 'AutoDoors', 'FurnaceSplitter', 'StackSizeController'],
+  'pve.p.': ['RemoverTool', 'Backpacks'],
   'log.pve_': ['on', 'off'],
   'alert.pve_cleanup.': ['title', 'detail'],
   'game.pve_': ['blocked'],
+  'game.ex.': ['off',  'door_on',  'door_off',  'kit_list',  'kit_unknown',  'kit_given',  'kit_group',  'kit_used',  'kit_wait',  'tp_dead',  'tp_combat',  'tp_blocked',  'tp_mounted',  'tp_pending',  'tp_wait',  'tp_countdown',  'tp_cancel_hurt',  'tp_cancelled',  'home_need_tc',  'home_max',  'home_set',  'home_usage',  'home_deleted',  'home_unknown',  'home_none',  'home_list',  'tpr_usage',  'tpr_notfound',  'tpr_sent',  'tpr_got',  'tpa_none',  'tpa_failed',  'tpa_ok'],
   'st.opt.': ['autoheight', 'stability', 'deployables', 'inventories', 'vending', 'auth'],
   'tour.v.': ['dashboard', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'watch', 'tickets', 'bans', 'plugins', 'perms', 'vip', 'store', 'staff', 'config', 'rates', 'pve', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki'],
   'tour.g.': ['server', 'modding', 'maintenance', 'help'],

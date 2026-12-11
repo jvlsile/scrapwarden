@@ -1356,3 +1356,11 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .row-actions { white-space: nowrap; text-align: right; }
 .row-actions .btn + .btn { margin-left: 6px; }
 .muted { color: var(--muted); }
+.pvx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.pvx-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px; margin: 0; display: grid; gap: 10px; align-content: start; }
+.pvx-box legend { padding: 0 6px; font-weight: 600; font-size: 14px; }
+.pvx-box textarea, .pvx-kit textarea { font-family: var(--mono, ui-monospace, monospace); font-size: 13px; }
+.pvx-kits { display: grid; gap: 12px; }
+.pvx-kit { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; background: var(--steel-800); }
+.pvx-kit-row { display: grid; grid-template-columns: 1.3fr .8fr .8fr 1.1fr auto; gap: 10px; align-items: end; }
+@media (max-width: 720px) { .pvx-kit-row { grid-template-columns: 1fr 1fr; } }

@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.9.0")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.10.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -495,11 +495,14 @@ namespace Oxide.Plugins
             catch { _rates = new Rates(); }
             ApplyCraft();
             LoadPve();
+            LoadExtras();
         }
 
         private void Unload()
         {
             foreach (var p in BasePlayer.activePlayerList) CuiHelper.DestroyUi(p, UiRoot);
+            RestoreStacks();
+            if (_exDirty) SaveExtrasData();
             // Deja los tiempos de crafteo como estaban
             foreach (var bp in ItemManager.bpList)
             {
@@ -1099,6 +1102,8 @@ namespace Oxide.Plugins
         // Mapa nuevo (wipe): las entidades apuntadas ya no existen
         private void OnNewSave(string filename)
         {
+            // Al wipear: casas, usos de kits y esperas se borran (las bases ya no existen)
+            _exd = new ExtrasData(); SaveExtrasData();
             Pastes().items.Clear();
             SavePastes();
         }
@@ -1276,6 +1281,388 @@ namespace Oxide.Plugins
             if (!tc.IsDestroyed) { tc.Kill(BaseNetworkable.DestroyMode.None); count++; }
             arg.ReplyWith(Reply(new { ok = true, removed = count }));
         }
+
+        #endregion
+
+
+        #region Extras PvE: pilas, puertas automáticas, hornos, kits, casas y teletransporte
+
+        private class KitItem { public string s; public int a = 1; public ulong skin; }
+        private class Kit
+        {
+            public string name;
+            public List<KitItem> items = new List<KitItem>();
+            public int cooldown = 0;     // minutos entre usos (0 = sin espera)
+            public int uses = 0;         // usos máximos por wipe (0 = sin límite)
+            public string group = "";    // grupo de Oxide necesario (vacío = todos)
+            public bool respawn = false; // se entrega al reaparecer
+        }
+        private class ExtrasConfig
+        {
+            public float stackMult = 1f;
+            public Dictionary<string, int> stacks = new Dictionary<string, int>();
+            public bool doors = false;
+            public float doorSeconds = 5f;
+            public bool furnace = false;
+            public List<Kit> kits = new List<Kit>();
+            public bool homes = false;
+            public int maxHomes = 3;
+            public int homeCooldown = 300;   // segundos
+            public bool tpr = false;
+            public int tprCooldown = 300;
+            public int countdown = 10;       // segundos antes de teletransportar
+            public int combatBlock = 30;     // segundos sin recibir daño para poder teletransportarse
+            public Dictionary<string, string> msg = new Dictionary<string, string>();
+        }
+        private class Home { public string name; public float x, y, z; public ulong tc; }
+        private class ExtrasData
+        {
+            public Dictionary<ulong, List<Home>> homes = new Dictionary<ulong, List<Home>>();
+            public Dictionary<string, double> cool = new Dictionary<string, double>();   // "id:clave" -> unix s
+            public Dictionary<string, int> uses = new Dictionary<string, int>();         // "id:kit" -> usos
+            public List<ulong> noAutoDoor = new List<ulong>();
+        }
+        private class PendingTp { public Timer timer; public float started; public string what; }
+
+        private const string ExtrasFile = "ScrapwardenBridge_extras";
+        private const string ExtrasDataFile = "ScrapwardenBridge_extras_data";
+        private ExtrasConfig _ex = new ExtrasConfig();
+        private ExtrasData _exd = new ExtrasData();
+        private readonly Dictionary<int, int> _stackOrig = new Dictionary<int, int>();
+        private readonly Dictionary<ulong, PendingTp> _pendingTp = new Dictionary<ulong, PendingTp>();
+        private readonly Dictionary<ulong, ulong> _tpRequests = new Dictionary<ulong, ulong>();   // destino -> quien pide
+        private bool _splitting;
+        private bool _exDirty;
+
+        private static double Now() { return (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds; }
+
+        private string M(string key, params object[] args)
+        {
+            string t;
+            if (_ex.msg == null || !_ex.msg.TryGetValue(key, out t) || string.IsNullOrEmpty(t)) t = key;
+            for (var i = 0; i < args.Length; i++) t = t.Replace("{" + i + "}", Convert.ToString(args[i]));
+            return t;
+        }
+
+        private void LoadExtras()
+        {
+            try { _ex = Interface.Oxide.DataFileSystem.ReadObject<ExtrasConfig>(ExtrasFile) ?? new ExtrasConfig(); } catch { _ex = new ExtrasConfig(); }
+            try { _exd = Interface.Oxide.DataFileSystem.ReadObject<ExtrasData>(ExtrasDataFile) ?? new ExtrasData(); } catch { _exd = new ExtrasData(); }
+            if (_ex.kits == null) _ex.kits = new List<Kit>();
+            if (_ex.stacks == null) _ex.stacks = new Dictionary<string, int>();
+            if (_exd.homes == null) _exd.homes = new Dictionary<ulong, List<Home>>();
+            if (_exd.cool == null) _exd.cool = new Dictionary<string, double>();
+            if (_exd.uses == null) _exd.uses = new Dictionary<string, int>();
+            if (_exd.noAutoDoor == null) _exd.noAutoDoor = new List<ulong>();
+            ApplyStacks();
+            timer.Every(60f, () => { if (_exDirty) SaveExtrasData(); });
+        }
+        private void SaveExtrasData() { _exDirty = false; Interface.Oxide.DataFileSystem.WriteObject(ExtrasDataFile, _exd); }
+
+        private void ApplyStacks()
+        {
+            foreach (var def in ItemManager.itemList)
+            {
+                int orig;
+                if (!_stackOrig.TryGetValue(def.itemid, out orig)) { orig = def.stackable; _stackOrig[def.itemid] = orig; }
+                int v;
+                if (_ex.stacks.TryGetValue(def.shortname, out v) && v > 0) def.stackable = v;
+                else if (orig > 1 && _ex.stackMult > 1f) def.stackable = (int)Math.Min(int.MaxValue / 4, Math.Round(orig * _ex.stackMult));
+                else def.stackable = orig;
+            }
+        }
+        private void RestoreStacks()
+        {
+            foreach (var def in ItemManager.itemList) { int o; if (_stackOrig.TryGetValue(def.itemid, out o)) def.stackable = o; }
+        }
+
+        // scrapwarden.extras <json en base64>: configuración de pilas, puertas, hornos, kits, casas y TP
+        [ConsoleCommand("scrapwarden.extras")]
+        private void CmdExtras(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            if (arg.HasArgs(1))
+            {
+                ExtrasConfig c;
+                try { c = JsonConvert.DeserializeObject<ExtrasConfig>(FromB64(arg.GetString(0))); } catch { c = null; }
+                if (c == null) { arg.ReplyWith(Reply(new { error = "bad_extras" })); return; }
+                if (c.kits == null) c.kits = new List<Kit>();
+                if (c.stacks == null) c.stacks = new Dictionary<string, int>();
+                if (c.msg == null) c.msg = new Dictionary<string, string>();
+                _ex = c;
+                Interface.Oxide.DataFileSystem.WriteObject(ExtrasFile, _ex);
+                ApplyStacks();
+            }
+            var unknown = new List<string>();
+            foreach (var k in _ex.kits) foreach (var it in k.items) if (ItemManager.FindItemDefinition(it.s) == null) unknown.Add(it.s);
+            foreach (var kv in _ex.stacks) if (ItemManager.FindItemDefinition(kv.Key) == null) unknown.Add(kv.Key);
+            arg.ReplyWith(Reply(new { ok = true, unknown = unknown.Distinct().ToList(), homes = _exd.homes.Values.Sum(h => h.Count) }));
+        }
+
+        // ---- Puertas automáticas ----
+        private void OnDoorOpened(Door door, BasePlayer player)
+        {
+            if (!_ex.doors || door == null || player == null || door.OwnerID == 0UL) return;
+            if (_exd.noAutoDoor.Contains(player.userID)) return;
+            var d = door;
+            timer.Once(Mathf.Clamp(_ex.doorSeconds, 1f, 60f), () =>
+            {
+                if (d == null || d.IsDestroyed || !d.IsOpen()) return;
+                d.SetOpen(false, false);
+            });
+        }
+
+        [ChatCommand("autodoor")]
+        private void ChatAutoDoor(BasePlayer player, string command, string[] args)
+        {
+            if (!_ex.doors) { player.ChatMessage(M("off")); return; }
+            if (_exd.noAutoDoor.Remove(player.userID)) player.ChatMessage(M("door_on"));
+            else { _exd.noAutoDoor.Add(player.userID); player.ChatMessage(M("door_off")); }
+            _exDirty = true;
+        }
+
+        // ---- Hornos: reparte el mineral entre las casillas de entrada ----
+        private void OnItemAddedToContainer(ItemContainer container, Item item)
+        {
+            if (!_ex.furnace || _splitting || container == null || item == null) return;
+            var oven = container.entityOwner as BaseOven;
+            if (oven == null || oven.inputSlots < 2 || item.info.GetComponent<ItemModCookable>() == null) return;
+            var range = oven.GetAllowedSlots(item);
+            if (!range.HasValue || item.position < range.Value.Min || item.position > range.Value.Max) return;
+            var c = container; var def = item.info;
+            NextTick(() => SplitOven(c, def, range.Value.Min, range.Value.Max));
+        }
+
+        private void SplitOven(ItemContainer c, ItemDefinition def, int min, int max)
+        {
+            if (c == null || c.uid.Value == 0) return;
+            _splitting = true;
+            try
+            {
+                var same = new List<Item>(); var free = new List<int>();
+                for (var i = min; i <= max && i < c.capacity; i++)
+                {
+                    var it = c.GetSlot(i);
+                    if (it == null) free.Add(i);
+                    else if (it.info.itemid == def.itemid && it.skin == 0UL) same.Add(it);
+                }
+                var slots = same.Count + free.Count;
+                if (same.Count == 0 || slots < 2) return;
+                var total = same.Sum(it => it.amount);
+                if (total < slots) slots = total;
+                var per = total / slots; var rest = total % slots;
+                var idx = 0;
+                foreach (var it in same)
+                {
+                    if (idx < slots) { it.amount = per + (idx < rest ? 1 : 0); it.MarkDirty(); }
+                    else it.Remove();
+                    idx++;
+                }
+                foreach (var slot in free)
+                {
+                    if (idx >= slots) break;
+                    var n = ItemManager.Create(def, per + (idx < rest ? 1 : 0));
+                    if (n != null && !n.MoveToContainer(c, slot, false)) n.Remove();
+                    idx++;
+                }
+                c.MarkDirty();
+            }
+            catch (Exception e) { PrintWarning("Furnace split: " + e.Message); }
+            finally { _splitting = false; }
+        }
+
+        // ---- Kits ----
+        private bool InGroup(BasePlayer p, string g) { return string.IsNullOrEmpty(g) || permission.UserHasGroup(p.UserIDString, g); }
+
+        private string KitState(BasePlayer p, Kit k)
+        {
+            if (!InGroup(p, k.group)) return M("kit_group", k.group);
+            int used; _exd.uses.TryGetValue(p.UserIDString + ":" + k.name, out used);
+            if (k.uses > 0 && used >= k.uses) return M("kit_used");
+            double last; _exd.cool.TryGetValue(p.UserIDString + ":kit:" + k.name, out last);
+            var wait = last + k.cooldown * 60 - Now();
+            if (k.cooldown > 0 && wait > 0) return M("kit_wait", Fmt(wait));
+            return null;
+        }
+
+        private static string Fmt(double s)
+        {
+            var t = TimeSpan.FromSeconds(Math.Ceiling(s));
+            return t.TotalHours >= 1 ? string.Format("{0}h {1}m", (int)t.TotalHours, t.Minutes) : t.TotalMinutes >= 1 ? string.Format("{0}m {1}s", t.Minutes, t.Seconds) : string.Format("{0}s", t.Seconds);
+        }
+
+        private void GiveKit(BasePlayer p, Kit k)
+        {
+            foreach (var it in k.items)
+            {
+                var item = ItemManager.CreateByName(it.s, Math.Max(1, it.a), it.skin);
+                if (item != null) p.GiveItem(item);
+            }
+            var key = p.UserIDString + ":" + k.name; int used; _exd.uses.TryGetValue(key, out used);
+            _exd.uses[key] = used + 1;
+            _exd.cool[p.UserIDString + ":kit:" + k.name] = Now();
+            _exDirty = true;
+        }
+
+        [ChatCommand("kit")]
+        private void ChatKit(BasePlayer player, string command, string[] args)
+        {
+            var kits = _ex.kits.Where(k => !k.respawn || k.cooldown > 0).ToList();
+            if (kits.Count == 0) { player.ChatMessage(M("off")); return; }
+            if (args.Length == 0)
+            {
+                var lines = kits.Select(k => { var st = KitState(player, k); return "<color=#9CC069>" + k.name + "</color>" + (st == null ? "" : " — " + st); });
+                player.ChatMessage(M("kit_list") + "\n" + string.Join("\n", lines.ToArray()));
+                return;
+            }
+            var kit = kits.FirstOrDefault(k => string.Equals(k.name, args[0], StringComparison.OrdinalIgnoreCase));
+            if (kit == null) { player.ChatMessage(M("kit_unknown", args[0])); return; }
+            var why = KitState(player, kit);
+            if (why != null) { player.ChatMessage(why); return; }
+            GiveKit(player, kit);
+            player.ChatMessage(M("kit_given", kit.name));
+        }
+
+        private void OnPlayerRespawned(BasePlayer player)
+        {
+            if (player == null || !IsRealPlayer(player)) return;
+            foreach (var k in _ex.kits.Where(k => k.respawn))
+                if (KitState(player, k) == null) GiveKit(player, k);
+        }
+
+        // ---- Casas y teletransporte ----
+        private string CanTeleport(BasePlayer p)
+        {
+            if (p.IsDead() || p.IsWounded()) return M("tp_dead");
+            if (_ex.combatBlock > 0 && p.SecondsSinceAttacked < _ex.combatBlock) return M("tp_combat", Fmt(_ex.combatBlock - p.SecondsSinceAttacked));
+            if (p.IsBuildingBlocked()) return M("tp_blocked");
+            if (p.isMounted) return M("tp_mounted");
+            if (_pendingTp.ContainsKey(p.userID)) return M("tp_pending");
+            return null;
+        }
+
+        private string Cooldown(BasePlayer p, string key, int seconds)
+        {
+            double last; _exd.cool.TryGetValue(p.UserIDString + ":" + key, out last);
+            var wait = last + seconds - Now();
+            return seconds > 0 && wait > 0 ? M("tp_wait", Fmt(wait)) : null;
+        }
+
+        private void StartTp(BasePlayer p, string what, string coolKey, Func<Vector3?> target)
+        {
+            var start = Time.realtimeSinceStartup;
+            var attacked = p.lastAttackedTime;
+            var pend = new PendingTp { started = start, what = what };
+            _pendingTp[p.userID] = pend;
+            p.ChatMessage(M("tp_countdown", what, _ex.countdown));
+            pend.timer = timer.Once(Math.Max(0, _ex.countdown), () =>
+            {
+                _pendingTp.Remove(p.userID);
+                if (p == null || !p.IsConnected || p.IsDead()) return;
+                if (p.lastAttackedTime > attacked) { p.ChatMessage(M("tp_cancel_hurt")); return; }
+                var pos = target();
+                if (!pos.HasValue) return;
+                if (p.isMounted) p.EnsureDismounted();
+                p.Teleport(pos.Value);
+                _exd.cool[p.UserIDString + ":" + coolKey] = Now();
+                _exDirty = true;
+            });
+        }
+
+        private List<Home> HomesOf(BasePlayer p)
+        {
+            List<Home> list;
+            if (!_exd.homes.TryGetValue(p.userID, out list)) { list = new List<Home>(); _exd.homes[p.userID] = list; }
+            // Las casas cuyo armario ya no existe o ya no autoriza al jugador se quitan
+            list.RemoveAll(h => { var tc = BaseNetworkable.serverEntities.Find(new NetworkableId(h.tc)) as BuildingPrivlidge; return tc == null || !tc.IsAuthed(p); });
+            return list;
+        }
+
+        [ChatCommand("sethome")]
+        private void ChatSetHome(BasePlayer player, string command, string[] args)
+        {
+            if (!_ex.homes) { player.ChatMessage(M("off")); return; }
+            var name = args.Length > 0 ? args[0].ToLowerInvariant() : "casa";
+            if (name.Length > 20) name = name.Substring(0, 20);
+            var priv = player.GetBuildingPrivilege();
+            if (priv == null || !priv.IsAuthed(player)) { player.ChatMessage(M("home_need_tc")); return; }
+            var list = HomesOf(player);
+            var old = list.FirstOrDefault(h => h.name == name);
+            if (old == null && list.Count >= _ex.maxHomes) { player.ChatMessage(M("home_max", _ex.maxHomes)); return; }
+            if (old != null) list.Remove(old);
+            var pos = player.transform.position;
+            list.Add(new Home { name = name, x = pos.x, y = pos.y + 0.2f, z = pos.z, tc = priv.net.ID.Value });
+            _exDirty = true;
+            player.ChatMessage(M("home_set", name));
+        }
+
+        [ChatCommand("delhome")]
+        private void ChatDelHome(BasePlayer player, string command, string[] args)
+        {
+            if (args.Length == 0) { player.ChatMessage(M("home_usage")); return; }
+            var n = HomesOf(player).RemoveAll(h => h.name == args[0].ToLowerInvariant());
+            _exDirty = true;
+            player.ChatMessage(n > 0 ? M("home_deleted", args[0]) : M("home_unknown", args[0]));
+        }
+
+        [ChatCommand("home")]
+        private void ChatHome(BasePlayer player, string command, string[] args)
+        {
+            if (!_ex.homes) { player.ChatMessage(M("off")); return; }
+            var list = HomesOf(player);
+            if (args.Length == 0)
+            {
+                player.ChatMessage(list.Count == 0 ? M("home_none") : M("home_list", string.Join(", ", list.Select(h => h.name).ToArray())));
+                return;
+            }
+            var home = list.FirstOrDefault(h => h.name == args[0].ToLowerInvariant());
+            if (home == null) { player.ChatMessage(M("home_unknown", args[0])); return; }
+            var why = CanTeleport(player) ?? Cooldown(player, "home", _ex.homeCooldown);
+            if (why != null) { player.ChatMessage(why); return; }
+            var h2 = home;
+            StartTp(player, h2.name, "home", () => HomesOf(player).Contains(h2) ? (Vector3?)new Vector3(h2.x, h2.y, h2.z) : null);
+        }
+
+        [ChatCommand("tpr")]
+        private void ChatTpr(BasePlayer player, string command, string[] args)
+        {
+            if (!_ex.tpr) { player.ChatMessage(M("off")); return; }
+            if (args.Length == 0) { player.ChatMessage(M("tpr_usage")); return; }
+            var q = string.Join(" ", args).ToLowerInvariant();
+            var target = BasePlayer.activePlayerList.FirstOrDefault(p => p != player && p.displayName.ToLowerInvariant().Contains(q));
+            if (target == null) { player.ChatMessage(M("tpr_notfound", q)); return; }
+            var why = CanTeleport(player) ?? Cooldown(player, "tpr", _ex.tprCooldown);
+            if (why != null) { player.ChatMessage(why); return; }
+            _tpRequests[target.userID] = player.userID;
+            player.ChatMessage(M("tpr_sent", target.displayName));
+            target.ChatMessage(M("tpr_got", player.displayName));
+            var tid = target.userID; var pid = player.userID;
+            timer.Once(30f, () => { ulong who; if (_tpRequests.TryGetValue(tid, out who) && who == pid) _tpRequests.Remove(tid); });
+        }
+
+        [ChatCommand("tpa")]
+        private void ChatTpa(BasePlayer player, string command, string[] args)
+        {
+            ulong fromId;
+            if (!_tpRequests.TryGetValue(player.userID, out fromId)) { player.ChatMessage(M("tpa_none")); return; }
+            _tpRequests.Remove(player.userID);
+            var from = BasePlayer.FindByID(fromId);
+            if (from == null || !from.IsConnected) { player.ChatMessage(M("tpa_none")); return; }
+            var why = CanTeleport(from);
+            if (why != null) { from.ChatMessage(why); player.ChatMessage(M("tpa_failed")); return; }
+            player.ChatMessage(M("tpa_ok", from.displayName));
+            var dest = player;
+            StartTp(from, dest.displayName, "tpr", () => dest != null && dest.IsConnected && !dest.IsDead() ? (Vector3?)dest.transform.position : null);
+        }
+
+        [ChatCommand("tpc")]
+        private void ChatTpc(BasePlayer player, string command, string[] args)
+        {
+            PendingTp pend;
+            if (_pendingTp.TryGetValue(player.userID, out pend)) { pend.timer?.Destroy(); _pendingTp.Remove(player.userID); player.ChatMessage(M("tp_cancelled")); }
+            else if (_tpRequests.Remove(player.userID)) player.ChatMessage(M("tp_cancelled"));
+        }
+
 
         #endregion
 

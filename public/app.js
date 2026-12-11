@@ -2687,6 +2687,7 @@ function renderPve() {
   const a = $('#pveAuto').elements;
   a.auto.checked = !!c.bases.auto; a.days.value = c.bases.days;
   renderBases();
+  renderExtras();
   applyPerms($('[data-section="pve"]'));
 }
 
@@ -2778,6 +2779,75 @@ $('#pvePackBtn').onclick = async (e) => {
     toast(r.failed.length ? t('pve.packPartial', { ok: r.done.length, bad: r.failed.map(f => f.name).join(', ') }) : t('pve.packDone', { n: r.done.length }), !!r.failed.length);
   }
   renderPack();
+};
+
+// ---------- Extras PvE: pilas, puertas, hornos, casas/TP y kits ----------
+const parseLines = (txt) => String(txt || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split(/[\s,;:=x]+/).filter(Boolean));
+function renderExtras() {
+  const x = pv.data.settings.extras, f = $('#pveExtras').elements;
+  f.stackMult.value = String(x.stackMult || 1);
+  f.stacks.value = Object.entries(x.stacks || {}).map(([k, v]) => `${k} ${v}`).join('\n');
+  for (const k of ['doors', 'furnace', 'homes', 'tpr']) f[k].checked = !!x[k];
+  f.doorSeconds.value = x.doorSeconds; f.maxHomes.value = x.maxHomes;
+  f.homeCooldown.value = Math.round(x.homeCooldown / 60); f.tprCooldown.value = Math.round(x.tprCooldown / 60);
+  f.countdown.value = x.countdown; f.combatBlock.value = x.combatBlock;
+  pv.kits = (x.kits || []).map(k => ({ ...k, items: k.items.map(i => ({ ...i })) }));
+  renderKits();
+  const unk = pv.data.unknownItems || [];
+  $('#pvxUnknown').hidden = !unk.length;
+  $('#pvxUnknownText').innerHTML = esc(t('pvx.unknown', { list: unk.join(', ') }));
+}
+function renderKits() {
+  const groups = pv.data.vipGroups || [];
+  $('#pvxKits').innerHTML = pv.kits.length ? pv.kits.map((k, i) => `
+    <div class="pvx-kit" data-k="${i}">
+      <div class="pvx-kit-row">
+        <label class="field"><span data-i18n="pvx.kitName">${esc(t('pvx.kitName'))}</span><input data-f="name" value="${esc(k.name)}" maxlength="20" placeholder="starter"></label>
+        <label class="field"><span>${esc(t('pvx.kitCooldown'))}</span><input data-f="cooldown" type="number" min="0" value="${k.cooldown}"></label>
+        <label class="field"><span>${esc(t('pvx.kitUses'))}</span><input data-f="uses" type="number" min="0" value="${k.uses}"></label>
+        <label class="field"><span>${esc(t('pvx.kitGroup'))}</span><input data-f="group" list="pvxGroups" value="${esc(k.group)}" placeholder="${esc(t('pvx.kitAll'))}"></label>
+        <button type="button" class="btn btn-sm btn-quiet" data-kdel="${i}" aria-label="${esc(t('common.delete'))}"><svg class="i"><use href="#i-trash"/></svg></button>
+      </div>
+      <label class="field"><span>${esc(t('pvx.kitItems'))}</span><textarea data-f="items" rows="3" spellcheck="false" placeholder="rifle.ak 1&#10;ammo.rifle 128&#10;bandage 5">${esc(k.items.map(it => `${it.s} ${it.a}${it.skin && it.skin !== '0' ? ' ' + it.skin : ''}`).join('\n'))}</textarea></label>
+      <label class="check"><input type="checkbox" data-f="respawn" ${k.respawn ? 'checked' : ''}><span>${esc(t('pvx.kitRespawn'))}</span></label>
+    </div>`).join('') + `<datalist id="pvxGroups">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist>`
+    : `<p class="muted">${esc(t('pvx.noKits'))}</p>`;
+}
+function readKits() {
+  return $$('#pvxKits .pvx-kit').map(el => {
+    const g = (f) => el.querySelector(`[data-f="${f}"]`);
+    return {
+      name: g('name').value.trim(), cooldown: +g('cooldown').value || 0, uses: +g('uses').value || 0, group: g('group').value.trim(), respawn: g('respawn').checked,
+      items: parseLines(g('items').value).map(([s, a, skin]) => ({ s, a: +a || 1, skin: skin || 0 })),
+    };
+  });
+}
+$('#pvxAddKit').onclick = () => {
+  pv.kits = readKits();
+  pv.kits.push({ name: pv.kits.length ? `kit${pv.kits.length + 1}` : 'starter', cooldown: 60, uses: 0, group: '', respawn: false, items: [] });
+  renderKits();
+};
+$('#pvxKits').onclick = (e) => {
+  const b = e.target.closest('[data-kdel]'); if (!b) return;
+  pv.kits = readKits(); pv.kits.splice(+b.dataset.kdel, 1); renderKits();
+};
+$('#pveExtras').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const stacks = {};
+  for (const [k, v] of parseLines(f.stacks.value)) stacks[k.toLowerCase()] = +v || 1;
+  const extras = {
+    stackMult: +f.stackMult.value, stacks,
+    doors: f.doors.checked, doorSeconds: +f.doorSeconds.value, furnace: f.furnace.checked,
+    homes: f.homes.checked, maxHomes: +f.maxHomes.value, homeCooldown: (+f.homeCooldown.value || 0) * 60,
+    tpr: f.tpr.checked, tprCooldown: (+f.tprCooldown.value || 0) * 60, countdown: +f.countdown.value, combatBlock: +f.combatBlock.value,
+    kits: readKits(),
+  };
+  const r = await act(() => api('/pve', { method: 'PUT', body: { extras } }));
+  if (!r) return;
+  pv.data = r;
+  toast(t(r.applied ? 'pve.savedLive' : 'pve.savedLater'));
+  renderPve();
 };
 
 const rt = { data: null, world: null };

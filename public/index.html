@@ -1093,6 +1093,42 @@
               </div>
             </div>
           </div>
+          <form class="panel" id="pveExtras" data-perm-form="server.config">
+            <div class="panel-head"><h3 data-i18n="pvx.title"></h3><span class="tag" data-i18n="pvx.tag"></span></div>
+            <div class="panel-body form-stack">
+              <p class="field-hint" data-i18n-html="pvx.intro"></p>
+              <div class="callout callout--warn" id="pvxUnknown" hidden><svg class="i"><use href="#i-alert"/></svg><div class="callout-body" id="pvxUnknownText"></div></div>
+              <div class="pvx-grid">
+                <fieldset class="pvx-box">
+                  <legend data-i18n="pvx.stacks"></legend>
+                  <label class="field"><span data-i18n="pvx.stackMult"></span>
+                    <select name="stackMult"><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="5">5x</option><option value="10">10x</option><option value="20">20x</option><option value="50">50x</option><option value="100">100x</option></select></label>
+                  <label class="field"><span data-i18n="pvx.stackItems"></span><textarea name="stacks" rows="3" spellcheck="false" placeholder="wood 100000&#10;stones 100000"></textarea><small class="field-hint" data-i18n="pvx.stackItemsHint"></small></label>
+                </fieldset>
+                <fieldset class="pvx-box">
+                  <legend data-i18n="pvx.base"></legend>
+                  <label class="switch"><input type="checkbox" name="doors"><span class="switch-ui"></span><span><span data-i18n="pvx.doors"></span><small class="field-hint" data-i18n="pvx.doorsHint"></small></span></label>
+                  <label class="field field--inline"><span data-i18n="pvx.doorSeconds"></span><input type="number" name="doorSeconds" min="1" max="60"></label>
+                  <label class="switch"><input type="checkbox" name="furnace"><span class="switch-ui"></span><span><span data-i18n="pvx.furnace"></span><small class="field-hint" data-i18n="pvx.furnaceHint"></small></span></label>
+                </fieldset>
+                <fieldset class="pvx-box">
+                  <legend data-i18n="pvx.tp"></legend>
+                  <label class="switch"><input type="checkbox" name="homes"><span class="switch-ui"></span><span><span data-i18n="pvx.homes"></span><small class="field-hint" data-i18n-html="pvx.homesHint"></small></span></label>
+                  <label class="field field--inline"><span data-i18n="pvx.maxHomes"></span><input type="number" name="maxHomes" min="1" max="20"></label>
+                  <label class="field field--inline"><span data-i18n="pvx.homeCooldown"></span><input type="number" name="homeCooldown" min="0" max="1440"></label>
+                  <label class="switch"><input type="checkbox" name="tpr"><span class="switch-ui"></span><span><span data-i18n="pvx.tpr"></span><small class="field-hint" data-i18n-html="pvx.tprHint"></small></span></label>
+                  <label class="field field--inline"><span data-i18n="pvx.tprCooldown"></span><input type="number" name="tprCooldown" min="0" max="1440"></label>
+                  <label class="field field--inline"><span data-i18n="pvx.countdown"></span><input type="number" name="countdown" min="0" max="120"></label>
+                  <label class="field field--inline"><span data-i18n="pvx.combatBlock"></span><input type="number" name="combatBlock" min="0" max="600"></label>
+                </fieldset>
+              </div>
+              <h4 class="pve-sub" data-i18n="pvx.kits"></h4>
+              <p class="field-hint" data-i18n-html="pvx.kitsHint"></p>
+              <div class="pvx-kits" id="pvxKits"></div>
+              <div><button type="button" class="btn btn-sm" id="pvxAddKit"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="pvx.addKit"></span></button></div>
+              <div class="savebar savebar--inline"><button class="btn btn-primary"><svg class="i"><use href="#i-save"/></svg><span data-i18n="common.save"></span></button></div>
+            </div>
+          </form>
           <div class="panel">
             <div class="panel-head"><h3 data-i18n="pve.bases"></h3><span class="tag" id="pveBasesCount"></span>
               <button type="button" class="btn btn-sm" id="pveScan"><svg class="i"><use href="#i-search"/></svg><span data-i18n="pve.scan"></span></button></div>
