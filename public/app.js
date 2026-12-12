@@ -248,7 +248,7 @@ $('#logoutBtn').onclick = async () => { await api('/logout', { body: {} }).catch
 // ======================================================================
 // Navegación
 // ======================================================================
-const VIEWS = ['dashboard', 'wizard', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'friends', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
+const VIEWS = ['dashboard', 'wizard', 'servers', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'friends', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
 function go(view) {
   if (!VIEWS.includes(view) || (view === 'admins' && !can('users') && !can('audit'))) view = 'dashboard';
   if (state.view === 'map' && view !== 'map') mapStop();
@@ -258,7 +258,7 @@ function go(view) {
   document.title = `${t('nav.' + view)} | Scrapwarden`;
   history.replaceState(null, '', '#' + view);
   $('#rail').classList.remove('open');
-  const loaders = { wizard: loadWizard, dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, quests: loadQuests, skills: loadSkills, friends: loadFriends, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
+  const loaders = { servers: loadServers, wizard: loadWizard, dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, quests: loadQuests, skills: loadSkills, friends: loadFriends, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
   loaders[view]?.();
 }
 $$('.rail a[data-view]').forEach(a => { a.href = '#' + a.dataset.view; a.onclick = (e) => { e.preventDefault(); go(a.dataset.view); }; });
@@ -1836,6 +1836,62 @@ $('#ipkDone').onclick = ipkClose; $('#ipkClose').onclick = ipkClose;
 $('#ipkModal').addEventListener('click', (e) => { if (e.target.id === 'ipkModal') ipkClose(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#ipkModal').hidden) ipkClose(); });
 setTimeout(() => enhanceItemFields(document), 0);   // cuando ya está cargado todo el script (parseLines va más abajo)
+
+// ---------- Servidores guardados (uno encendido cada vez) ----------
+const srv = { data: null };
+async function loadServers() {
+  try { srv.data = await api('/servers'); } catch (e) { toast(e.message, true); return; }
+  renderServers();
+}
+function renderServers() {
+  const d = srv.data, running = d.status !== 'stopped';
+  $('#srvList').innerHTML = d.list.map(s => `<article class="srv-card${s.active ? ' is-active' : ''}" data-id="${esc(s.id)}">
+      <div class="srv-main">
+        <div class="srv-name"><b>${esc(s.name)}</b>${s.active ? `<span class="tag tag--ok">${esc(t('srv.active'))}</span>` : ''}${s.remote ? `<span class="tag">${esc(t('srv.remote'))}</span>` : ''}</div>
+        <div class="srv-meta">${[s.hostname && s.hostname !== s.name ? s.hostname : '', s.worldsize ? t('srv.map', { n: fmtNum(s.worldsize) }) : '', s.maxplayers ? t('srv.players', { n: s.maxplayers }) : '',
+          s.framework && s.framework !== 'none' ? s.framework[0].toUpperCase() + s.framework.slice(1) : '', s.template ? t('wz.t.' + s.template) : ''].filter(Boolean).map(esc).join(' · ')}</div>
+        <div class="srv-folder"><code>${esc(s.folder)}</code> · ${esc(t(s.remote ? 'srv.remoteHint' : s.installed ? 'srv.installed' : 'srv.notInstalled'))}</div>
+      </div>
+      <div class="srv-actions">
+        ${s.active ? '' : `<button type="button" class="btn btn-primary btn-sm" data-use data-perm="server.control" ${running ? `disabled title="${esc(t('srv.stopFirst'))}"` : ''}>${ic('play')}<span>${esc(t('srv.use'))}</span></button>`}
+        <button type="button" class="btn btn-sm" data-rename data-perm="server.config">${esc(t('srv.rename'))}</button>
+        ${s.active ? '' : `<button type="button" class="btn btn-quiet btn-sm" data-del data-perm="server.config">${ic('trash')}<span>${esc(t('common.delete'))}</span></button>`}
+      </div></article>`).join('')
+    + (running ? `<p class="callout callout--warn srv-running">${esc(t('srv.runningHint'))}</p>` : '');
+  applyPerms($('#srvList'));
+}
+$('#srvForm').addEventListener('change', (e) => { if (e.target.name === 'mode') $('#srvFolderWrap').hidden = e.target.value !== 'existing'; });
+$('#srvForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget.elements, mode = f.mode.value;
+  const r = await act(() => api('/servers', { body: { name: f.name.value.trim(), mode, folder: f.folder.value.trim() } }), t(mode === 'existing' ? 'srv.addedExisting' : 'srv.added'));
+  if (r) { srv.data = r; renderServers(); e.currentTarget.reset(); $('#srvFolderWrap').hidden = true; }
+});
+$('#srvList').addEventListener('click', async (e) => {
+  const card = e.target.closest('.srv-card'); if (!card) return;
+  const s = srv.data.list.find(x => x.id === card.dataset.id); if (!s) return;
+  if (e.target.closest('[data-use]')) {
+    if (!await confirmDialog({ title: t('srv.useTitle', { name: s.name }), body: t('srv.useBody'), confirm: t('srv.use') })) return;
+    const r = await act(() => api(`/servers/${encodeURIComponent(s.id)}/use`, { body: {} }));
+    if (!r) return;
+    toast(t('srv.switching', { name: s.name }));
+    document.body.classList.add('is-switching');
+    // El panel se reinicia: se recarga en cuanto vuelve a responder
+    const wait = async () => { try { await fetch('/api/servers', { cache: 'no-store' }); location.reload(); } catch { setTimeout(wait, 1500); } };
+    setTimeout(wait, 4000);
+  } else if (e.target.closest('[data-rename]')) {
+    const name = await promptDialog({ title: t('srv.rename'), label: t('srv.renamePrompt'), value: s.name, confirm: t('common.save') });
+    if (!name || name.trim() === s.name) return;
+    const r = await act(() => api(`/servers/${encodeURIComponent(s.id)}`, { method: 'PUT', body: { name: name.trim() } }), t('srv.renamed'));
+    if (r) { srv.data = r; renderServers(); }
+  } else if (e.target.closest('[data-del]')) {
+    const files = s.folder && (s.installed || s.folder.includes('servers'));
+    const ok = await confirmDialog({ title: t('srv.delTitle', { name: s.name }), body: t(files ? 'srv.delBodyFiles' : 'srv.delBody', { dir: s.folder }), confirm: t(files ? 'srv.delFiles' : 'srv.delOnly'), danger: true });
+    if (!ok) return;
+    const r = await act(() => api(`/servers/${encodeURIComponent(s.id)}${files ? '?files=1' : ''}`, { method: 'DELETE' }), t(files ? 'srv.deletedFiles' : 'srv.deleted'));
+    if (r) { srv.data = r; renderServers(); }
+  }
+});
 
 // ---------- Asistente «Crear mi partida» ----------
 const wz = { data: null, step: 1, tpl: null, size: 'auto', result: null, promoChecked: false };
@@ -4734,8 +4790,8 @@ $('#msRefresh').onclick = () => structLoad();
 // (los permisos siguen mandando); se guarda por usuario en este navegador.
 // ======================================================================
 const LEVELS = {
-  basic: ['dashboard', 'wizard', 'friends', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'quests', 'skills', 'maps', 'backups', 'install', 'wiki', 'settings'],
-  medium: ['dashboard', 'wizard', 'friends', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
+  basic: ['dashboard', 'wizard', 'servers', 'friends', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'quests', 'skills', 'maps', 'backups', 'install', 'wiki', 'settings'],
+  medium: ['dashboard', 'wizard', 'servers', 'friends', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
 };
 const levelKey = () => 'sw_level_' + (state.me?.username || '');
 const getLevel = () => { const v = store.get(levelKey()); return LEVELS[v] || v === 'pro' ? v : 'pro'; };

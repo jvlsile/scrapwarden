@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Servers: keep several servers in the panel and choose which one to use (one running at a time). Each has its own Rust folder, panel settings (rates, PvE, bosses, quests, skills, friends, tasks, public page) and data (players, stats, chat, alerts, staff, VIP, tickets, wipes); panel users, ban list and activity log are shared. Add one from scratch, copying the current settings or from an existing folder; switch with one click (the panel saves the current one and restarts); rename; delete with or without its folder.
 - Antihack alerts for staff members are now low priority with a note (staff fly, teleport and test things, which Rust's antihack often flags) instead of medium/high alerts.
 - Bosses: several at once (5 by default, up to 10), each at a different monument and with its own difficulty: Easy (green), Normal (yellow), Hard (orange) and Extreme (purple). Each shows a circle of its colour on the in-game map (G). Harder bosses have more health, damage and guards and drop better crates (military for Easy, hackable for Extreme). Choose how many and which difficulties in the panel; the events panel lists every live boss. Bridge 1.19.0.
 - Bosses and zombies: the spawn spot now checks every NPC navmesh in the game and, if none is found, places them on the ground next to the monument or player (fixes "No spot found for the boss" and zombies not appearing on some maps). Bridge 1.18.2.

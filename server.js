@@ -7,6 +7,8 @@ const { WebSocketServer } = require('ws');
 
 const config = require('./lib/config');
 config.load();
+const servers = require('./lib/servers');
+servers.applyPending();   // cambio de servidor pendiente: antes de cargar el resto de módulos
 const auth = require('./lib/auth');
 auth.migrate();
 const server = require('./lib/server');
@@ -174,6 +176,10 @@ const ACL = [
   ['PUT', /^\/api\/perf$/, 'server.config', 'perf'],
   ['POST', /^\/api\/lowspec$/, 'server.config', 'lowspec'],
   ['POST', /^\/api\/wizard$/, 'server.config', 'wizard'],
+  ['POST', /^\/api\/servers$/, 'server.config', 'servers_create'],
+  ['PUT', /^\/api\/servers\/[\w-]+$/, 'server.config', 'servers_rename'],
+  ['POST', /^\/api\/servers\/[\w-]+\/use$/, 'server.control', 'servers_switch'],
+  ['DELETE', /^\/api\/servers\/[\w-]+$/, 'server.config', 'servers_delete'],
   ['PUT', /^\/api\/public$/, 'server.config', 'public_page'],
   ['PUT', /^\/api\/discord$/, 'server.config', 'discord_bot'],
   ['POST', /^\/api\/tickets\/\d+\/(assign|unassign|comment|reopen)$/, 'players.moderate', 'ticket_$1'],
@@ -344,6 +350,11 @@ app.get('/api/world', h(() => world.view()));
 app.get('/api/stats', h((req) => stats.query(String(req.query.range || '7d'))));
 app.get('/api/wipes', h(() => wipes.view()));
 app.get('/api/perf', h(() => perf.view()));
+app.get('/api/servers', h(() => servers.view()));
+app.post('/api/servers', h((req) => servers.create(req.body || {})));
+app.put('/api/servers/:id', h((req) => servers.rename(req.params.id, req.body?.name)));
+app.post('/api/servers/:id/use', h((req) => servers.switchTo(req.params.id)));
+app.delete('/api/servers/:id', h((req) => servers.remove(req.params.id, req.query.files === '1')));
 app.get('/api/items', h(() => items.catalog()));
 app.get('/api/wizard', h((req) => wizard.view(req.query.play === '1')));
 app.post('/api/wizard', h((req) => wizard.create(req.body || {})));
