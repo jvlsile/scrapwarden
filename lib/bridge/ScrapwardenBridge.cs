@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.19.1")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.20.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -840,7 +840,7 @@ namespace Oxide.Plugins
         {
             foreach (var p in BasePlayer.activePlayerList)
             {
-                CuiHelper.DestroyUi(p, AdmRoot); CuiHelper.DestroyUi(p, AdmBadge);
+                CuiHelper.DestroyUi(p, AdmRoot); CuiHelper.DestroyUi(p, AdmBadge); CuiHelper.DestroyUi(p, KitRoot);
                 AdmState st; if (_adm.TryGetValue(p.userID, out st) && st.vanish) { p.limitNetworking = false; p.SendNetworkUpdateImmediate(); }
             }
         }
@@ -1687,20 +1687,89 @@ namespace Oxide.Plugins
         [ChatCommand("kit")]
         private void ChatKit(BasePlayer player, string command, string[] args)
         {
-            var kits = _ex.kits.Where(k => !k.respawn || k.cooldown > 0).ToList();
+            var kits = MenuKits();
             if (kits.Count == 0) { player.ChatMessage(M("off")); return; }
-            if (args.Length == 0)
-            {
-                var lines = kits.Select(k => { var st = KitState(player, k); return "<color=#9CC069>" + k.name + "</color>" + (st == null ? "" : " — " + st); });
-                player.ChatMessage(M("kit_list") + "\n" + string.Join("\n", lines.ToArray()));
-                return;
-            }
+            if (args.Length == 0) { KitDraw(player, 0); return; }   // sin nombre: ventana con todos los kits
             var kit = kits.FirstOrDefault(k => string.Equals(k.name, args[0], StringComparison.OrdinalIgnoreCase));
             if (kit == null) { player.ChatMessage(M("kit_unknown", args[0])); return; }
             var why = KitState(player, kit);
             if (why != null) { player.ChatMessage(why); return; }
             GiveKit(player, kit);
             player.ChatMessage(M("kit_given", kit.name));
+        }
+
+        // ---- Ventana de kits (/kit) ----
+        private const string KitRoot = "swkit.root";
+        private const int KitsPerPage = 6;
+        private List<Kit> MenuKits() { return _ex.kits.Where(k => !k.respawn || k.cooldown > 0).ToList(); }
+
+        [ConsoleCommand("swkit.ui")]
+        private void CmdKitUi(ConsoleSystem.Arg arg)
+        {
+            var p = arg.Player(); if (p == null) return;
+            var a = arg.GetString(0);
+            if (a == "close") { CuiHelper.DestroyUi(p, KitRoot); return; }
+            if (a == "page") { KitDraw(p, arg.GetInt(1)); return; }
+            if (a == "claim")
+            {
+                var kits = MenuKits(); var i = arg.GetInt(1, -1);
+                if (i < 0 || i >= kits.Count) return;
+                var why = KitState(p, kits[i]);
+                if (why != null) p.ChatMessage(why);
+                else { GiveKit(p, kits[i]); p.ChatMessage(M("kit_given", kits[i].name)); }
+                KitDraw(p, i / KitsPerPage);
+            }
+        }
+
+        private void KitDraw(BasePlayer p, int page)
+        {
+            var kits = MenuKits();
+            var pages = Math.Max(1, (kits.Count + KitsPerPage - 1) / KitsPerPage);
+            page = Mathf.Clamp(page, 0, pages - 1);
+            CuiHelper.DestroyUi(p, KitRoot);
+            var c = new CuiElementContainer();
+            c.Add(new CuiPanel { Image = { Color = "0 0 0 0.45" }, RectTransform = { AnchorMin = "0 0", AnchorMax = "1 1" }, CursorEnabled = true }, "Overlay", KitRoot);
+            UiBox(c, KitRoot, "swkit.win", CBg, 0.2f, 0.14f, 0.8f, 0.86f);
+            UiText(c, "swkit.win", "<b>" + M("kit_title") + "</b>", 20, CText, TextAnchor.MiddleLeft, 0.03f, 0.92f, 0.6f, 0.98f);
+            UiBtn(c, "swkit.win", "✕", "swkit.ui close", COxide, 0.93f, 0.925f, 0.975f, 0.975f, 14);
+            for (var n = 0; n < KitsPerPage; n++)
+            {
+                var i = page * KitsPerPage + n; if (i >= kits.Count) break;
+                var k = kits[i]; var why = KitState(p, k);
+                int col = n % 2, row = n / 2;
+                float x0 = 0.03f + col * 0.48f, x1 = x0 + 0.46f, y1 = 0.89f - row * 0.27f, y0 = y1 - 0.25f;
+                var id = "swkit.k" + n;
+                UiBox(c, "swkit.win", id, CRow, x0, y0, x1, y1);
+                // Nombre y estado
+                int used; _exd.uses.TryGetValue(p.UserIDString + ":" + k.name, out used);
+                var info = new List<string>();
+                if (k.cooldown > 0) info.Add(M("kit_every", Fmt(k.cooldown * 60)));
+                if (k.uses > 0) info.Add(M("kit_left", Math.Max(0, k.uses - used), k.uses));
+                if (k.respawn) info.Add(M("kit_respawn"));
+                UiText(c, id, "<b>" + k.name + "</b>", 15, CText, TextAnchor.UpperLeft, 0.04f, 0.72f, 0.7f, 0.95f);
+                UiText(c, id, string.Join(" · ", info.ToArray()), 10, CMuted, TextAnchor.UpperLeft, 0.04f, 0.56f, 0.96f, 0.74f);
+                // Objetos con su imagen y cantidad
+                var shown = k.items.Take(7).ToList();
+                for (var j = 0; j < shown.Count; j++)
+                {
+                    float ix0 = 0.04f + j * 0.12f, ix1 = ix0 + 0.105f;
+                    var cell = id + ".i" + j;
+                    UiBox(c, id, cell, CPanel, ix0, 0.26f, ix1, 0.54f);
+                    UiIcon(c, cell, shown[j].s, 0.1f, 0.12f, 0.9f, 0.92f);
+                    if (shown[j].a > 1) UiText(c, cell, "x" + (shown[j].a >= 10000 ? (shown[j].a / 1000) + "k" : shown[j].a.ToString()), 9, CText, TextAnchor.LowerRight, 0f, 0f, 0.95f, 0.4f);
+                }
+                if (k.items.Count > 7) UiText(c, id, "+" + (k.items.Count - 7), 12, CMuted, TextAnchor.MiddleLeft, 0.88f, 0.26f, 0.99f, 0.54f);
+                // Reclamar o por qué no
+                if (why == null) UiBtn(c, id, M("kit_claim"), "swkit.ui claim " + i, CPatina, 0.04f, 0.05f, 0.4f, 0.21f, 12);
+                else UiText(c, id, why, 10, CAmber, TextAnchor.MiddleLeft, 0.04f, 0.04f, 0.96f, 0.22f);
+            }
+            if (pages > 1)
+            {
+                UiText(c, "swkit.win", (page + 1) + " / " + pages, 12, CMuted, TextAnchor.MiddleCenter, 0.4f, 0.02f, 0.6f, 0.07f);
+                if (page > 0) UiBtn(c, "swkit.win", "◀", "swkit.ui page " + (page - 1), CSteel, 0.3f, 0.02f, 0.38f, 0.07f, 12);
+                if (page < pages - 1) UiBtn(c, "swkit.win", "▶", "swkit.ui page " + (page + 1), CSteel, 0.62f, 0.02f, 0.7f, 0.07f, 12);
+            }
+            CuiHelper.AddUi(p, c);
         }
 
         private void OnPlayerRespawned(BasePlayer player)

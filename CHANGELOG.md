@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Kits: `/kit` now opens an in-game window with every kit, the pictures and amounts of its items, cooldown, uses left and a Claim button (with pages if there are many). `/kit name` still works. Bridge 1.20.0.
 - Bosses and zombies: fixed the water check used to pick spawn spots (it rejected dry land and accepted the sea), which made bosses spawn together underwater by the harbour, "No spot found for the boss" and zombies not appearing. Now uses Rust's own water test (sea, rivers and lakes). The admin menu marker teleport no longer uses that water height either. Bridge 1.19.1.
 - Servers: keep several servers in the panel and choose which one to use (one running at a time). Each has its own Rust folder, panel settings (rates, PvE, bosses, quests, skills, friends, tasks, public page) and data (players, stats, chat, alerts, staff, VIP, tickets, wipes); panel users, ban list and activity log are shared. Add one from scratch, copying the current settings or from an existing folder; switch with one click (the panel saves the current one and restarts); rename; delete with or without its folder.
 - Antihack alerts for staff members are now low priority with a note (staff fly, teleport and test things, which Rust's antihack often flags) instead of medium/high alerts.
