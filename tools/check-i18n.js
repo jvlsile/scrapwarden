@@ -106,7 +106,7 @@ const dyn = {
   'pf.ev.': ['hang', 'fps', 'fps_ok', 'ram', 'restart_hang', 'restart_fps'].flatMap(c => [c + '.title', c + '.detail']),
   'log.perf_': ['hang', 'fps', 'fps_ok', 'ram', 'restart_hang', 'restart_fps'],
   'rt.': ['installBridge', 'reinstallBridge', 'updateBridge'],
-  'log.': ['ev_zombies_manual', 'ev_zombies_stopped', 'wipe_auto_forced', 'wipe_auto_start'],
+  'log.': ['wipe_auto_forced', 'wipe_auto_start'],
   'wd2.': ['discordSoonTitle', 'discordSoon', 'discordSoonBp', 'discordDoneTitle', 'discordDone', 'discordDoneBp', 'discordFailTitle'],
   'mod.sa.': ['kick', 'mute', 'tempban', 'ban'],
   'mod.': ['filterReason', 'autoReason'],
