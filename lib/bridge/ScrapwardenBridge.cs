@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.17.1")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.18.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -513,6 +513,7 @@ namespace Oxide.Plugins
 
         private void Unload()
         {
+            UnloadAdmin();
             foreach (var p in BasePlayer.activePlayerList) CuiHelper.DestroyUi(p, UiRoot);
             RestoreStacks();
             UnloadEvents();
@@ -653,6 +654,10 @@ namespace Oxide.Plugins
         // Textos de reserva si el panel aún no ha enviado los suyos
         private static readonly Dictionary<string, string> StaffFallback = new Dictionary<string, string>
         {
+            { "adm.title", "ADMIN" }, { "adm.fly", "Fly (noclip)" }, { "adm.vanish", "Invisible" }, { "adm.god", "God mode" }, { "adm.marker", "Teleport to map marker" },
+            { "adm.heal", "Heal me" }, { "adm.day", "Make it day" }, { "adm.night", "Make it night" }, { "adm.on", "ON" }, { "adm.off", "OFF" },
+            { "adm.needRust", "Flying needs Rust admin rank: turn it on in the panel (In-game staff) and rejoin." }, { "adm.vanishOn", "You are invisible." },
+            { "adm.vanishOff", "You are visible again." }, { "adm.badge", "INVISIBLE" }, { "adm.markerHint", "Place a marker on the map (G) to teleport there." },
             { "title", "SCRAPWARDEN STAFF" }, { "lvl.mod", "Moderator" }, { "lvl.admin", "Admin" }, { "tab.players", "Players" },
             { "tab.reports", "Reports ({n})" }, { "tab.world", "World" }, { "close", "Close" }, { "prev", "‹" }, { "next", "›" },
             { "pick", "Pick a player from the list" }, { "health", "Health" }, { "warns", "Warnings" }, { "team", "Team" },
@@ -716,6 +721,128 @@ namespace Oxide.Plugins
         {
             foreach (var p in BasePlayer.activePlayerList)
                 if (IsStaff(p)) p.ChatMessage(T("notify").Replace("{name}", targetName ?? "?"));
+        }
+
+        // ---- Menú de admin en el juego (/admin): volar, invisible, modo dios, TP al marcador, curar, día/noche ----
+        private class AdmState { public bool god, vanish, marker; }
+        private readonly Dictionary<ulong, AdmState> _adm = new Dictionary<ulong, AdmState>();
+        private const string AdmRoot = "swa.root", AdmBadge = "swa.badge";
+        private bool CanAdmin(BasePlayer p) { return p != null && (p.IsAdmin || permission.UserHasPermission(p.UserIDString, PermAdmin)); }
+        private AdmState Adm(BasePlayer p) { AdmState a; if (!_adm.TryGetValue(p.userID, out a)) { a = new AdmState(); _adm[p.userID] = a; } return a; }
+
+        [ChatCommand("admin")]
+        private void ChatAdmin(BasePlayer player, string command, string[] args)
+        {
+            if (!CanAdmin(player)) { player.ChatMessage(T("noperm")); return; }
+            AdmDraw(player);
+        }
+
+        [ConsoleCommand("swa.ui")]
+        private void CmdAdmUi(ConsoleSystem.Arg arg)
+        {
+            var p = arg.Player();
+            if (!CanAdmin(p)) return;
+            var st = Adm(p);
+            switch (arg.GetString(0))
+            {
+                case "close": CuiHelper.DestroyUi(p, AdmRoot); return;
+                case "fly":
+                    if (!p.IsAdmin) { p.ChatMessage(T("adm.needRust")); break; }
+                    CuiHelper.DestroyUi(p, AdmRoot); p.SendConsoleCommand("noclip"); return;
+                case "god": st.god = !st.god; break;
+                case "vanish": SetVanish(p, !st.vanish); break;
+                case "marker": st.marker = !st.marker; if (st.marker) p.ChatMessage(T("adm.markerHint")); break;
+                case "heal":
+                    p.Heal(p.MaxHealth());
+                    if (p.metabolism != null) { p.metabolism.calories.value = p.metabolism.calories.max; p.metabolism.hydration.value = p.metabolism.hydration.max; p.metabolism.bleeding.value = 0; p.metabolism.radiation_poison.value = 0; p.metabolism.isDirty = true; }
+                    break;
+                case "day": ConsoleSystem.Run(ConsoleSystem.Option.Server.Quiet(), "env.time 12"); break;
+                case "night": ConsoleSystem.Run(ConsoleSystem.Option.Server.Quiet(), "env.time 0"); break;
+            }
+            AdmDraw(p);
+        }
+
+        private void AdmDraw(BasePlayer p)
+        {
+            var st = Adm(p);
+            CuiHelper.DestroyUi(p, AdmRoot);
+            var c = new CuiElementContainer();
+            c.Add(new CuiPanel { Image = { Color = "0 0 0 0.35" }, RectTransform = { AnchorMin = "0 0", AnchorMax = "1 1" }, CursorEnabled = true }, "Overlay", AdmRoot);
+            UiBox(c, AdmRoot, "swa.win", CBg, 0.36f, 0.25f, 0.64f, 0.75f);
+            UiText(c, "swa.win", "<b>" + T("adm.title") + "</b>", 18, CText, TextAnchor.MiddleLeft, 0.06f, 0.89f, 0.7f, 0.97f);
+            UiBtn(c, "swa.win", "✕", "swa.ui close", COxide, 0.86f, 0.9f, 0.95f, 0.965f, 14);
+            Func<bool, string> state = on => "  <color=" + (on ? "#7fd1b9" : "#9aa4ad") + ">" + T(on ? "adm.on" : "adm.off") + "</color>";
+            var rows = new List<KeyValuePair<string, string>>
+            {
+                new KeyValuePair<string, string>(T("adm.fly"), "fly"),
+                new KeyValuePair<string, string>(T("adm.vanish") + state(st.vanish), "vanish"),
+                new KeyValuePair<string, string>(T("adm.god") + state(st.god), "god"),
+                new KeyValuePair<string, string>(T("adm.marker") + state(st.marker), "marker"),
+                new KeyValuePair<string, string>(T("adm.heal"), "heal"),
+            };
+            for (var i = 0; i < rows.Count; i++)
+            {
+                float y1 = 0.85f - i * 0.12f, y0 = y1 - 0.1f;
+                var on = (rows[i].Value == "vanish" && st.vanish) || (rows[i].Value == "god" && st.god) || (rows[i].Value == "marker" && st.marker);
+                UiBtn(c, "swa.win", rows[i].Key, "swa.ui " + rows[i].Value, on ? CPatina : CSteel, 0.06f, y0, 0.94f, y1, 13);
+            }
+            UiBtn(c, "swa.win", T("adm.day"), "swa.ui day", CSteel, 0.06f, 0.06f, 0.49f, 0.15f, 13);
+            UiBtn(c, "swa.win", T("adm.night"), "swa.ui night", CSteel, 0.51f, 0.06f, 0.94f, 0.15f, 13);
+            CuiHelper.AddUi(p, c);
+        }
+
+        // Invisible: el resto de jugadores deja de recibir a este jugador por red; NPC, torretas y Bradley no lo atacan
+        private void SetVanish(BasePlayer p, bool on)
+        {
+            Adm(p).vanish = on;
+            p.limitNetworking = on;
+            if (on)
+            {
+                var others = Network.Net.sv.connections.Where(cn => cn != null && cn.connected && cn.player != p).ToList();
+                p.OnNetworkSubscribersLeave(others);
+                p.GetHeldEntity()?.OnNetworkSubscribersLeave(others);
+                var c = new CuiElementContainer();
+                c.Add(new CuiPanel { Image = { Color = "0.24 0.42 0.4 0.85" }, RectTransform = { AnchorMin = "0.46 0.93", AnchorMax = "0.54 0.96" } }, "Hud", AdmBadge);
+                UiText(c, AdmBadge, "<b>" + T("adm.badge") + "</b>", 11, CText, TextAnchor.MiddleCenter, 0f, 0f, 1f, 1f);
+                CuiHelper.DestroyUi(p, AdmBadge); CuiHelper.AddUi(p, c);
+            }
+            else
+            {
+                p.SendNetworkUpdateImmediate();
+                p.GetHeldEntity()?.SendNetworkUpdateImmediate();
+                CuiHelper.DestroyUi(p, AdmBadge);
+            }
+            p.ChatMessage(T(on ? "adm.vanishOn" : "adm.vanishOff"));
+        }
+        private bool IsVanished(BaseEntity e) { var p = e as BasePlayer; AdmState a; return p != null && _adm.TryGetValue(p.userID, out a) && a.vanish; }
+        private object CanBeTargeted(BaseCombatEntity target, MonoBehaviour turret) { return IsVanished(target) ? (object)false : null; }
+        private object OnNpcTarget(BaseEntity npc, BaseEntity target) { return IsVanished(target) ? (object)true : null; }
+        private object OnTurretTarget(AutoTurret turret, BaseCombatEntity target) { return IsVanished(target) ? (object)true : null; }
+        private object CanBradleyApcTarget(BradleyAPC apc, BaseEntity target) { return IsVanished(target) ? (object)false : null; }
+
+        private void OnMapMarkerAdded(BasePlayer player, ProtoBuf.MapNote note)
+        {
+            AdmState st;
+            if (player == null || note == null || !_adm.TryGetValue(player.userID, out st) || !st.marker || !CanAdmin(player)) return;
+            var pos = note.worldPosition;
+            pos.y = Mathf.Max(TerrainMeta.HeightMap != null ? TerrainMeta.HeightMap.GetHeight(pos) : pos.y, TerrainMeta.WaterMap != null ? TerrainMeta.WaterMap.GetHeight(pos) : 0f) + 1.5f;
+            player.Teleport(pos);
+        }
+
+        private void AdmDisconnect(BasePlayer p)
+        {
+            AdmState st;
+            if (!_adm.TryGetValue(p.userID, out st)) return;
+            if (st.vanish) { p.limitNetworking = false; }
+            _adm.Remove(p.userID);
+        }
+        private void UnloadAdmin()
+        {
+            foreach (var p in BasePlayer.activePlayerList)
+            {
+                CuiHelper.DestroyUi(p, AdmRoot); CuiHelper.DestroyUi(p, AdmBadge);
+                AdmState st; if (_adm.TryGetValue(p.userID, out st) && st.vanish) { p.limitNetworking = false; p.SendNetworkUpdateImmediate(); }
+            }
         }
 
         [ChatCommand("staff")]
@@ -1023,7 +1150,7 @@ namespace Oxide.Plugins
 
         private static string Clip(string s, int n) { s = s ?? ""; return s.Length <= n ? s : s.Substring(0, n - 1) + "…"; }
 
-        private void OnPlayerDisconnected(BasePlayer player, string reason) { if (player != null) { _ui.Remove(player.userID); _qUi.Remove(player.userID); _skUi.Remove(player.userID); _skCraftSeen.Remove(player.userID); } }
+        private void OnPlayerDisconnected(BasePlayer player, string reason) { if (player != null) { AdmDisconnect(player); _ui.Remove(player.userID); _qUi.Remove(player.userID); _skUi.Remove(player.userID); _skCraftSeen.Remove(player.userID); } }
 
         #endregion
 
@@ -1223,6 +1350,8 @@ namespace Oxide.Plugins
 
         private object OnEntityTakeDamage(BaseCombatEntity entity, HitInfo info)
         {
+            var vp = entity as BasePlayer; AdmState gs;
+            if (vp != null && _adm.TryGetValue(vp.userID, out gs) && gs.god) return true;   // modo dios del menú de admin
             SkTakeDamage(entity, info);
             var evBlock = EventsTakeDamage(entity, info);
             if (evBlock != null) return evBlock;

@@ -3439,7 +3439,22 @@
     "stf.rustOff": "Remove Rust admin",
     "stf.rustDone": "Done. They must leave the server and rejoin for it to apply.",
     "stf.rustRemoved": "Rust rank removed.",
-    "stf.addedRust": "Added to staff and as Rust admin. They must leave and rejoin for it to apply."
+    "stf.addedRust": "Added to staff and as Rust admin. They must leave and rejoin for it to apply.",
+    "ig.adm.title": "ADMIN",
+    "ig.adm.fly": "Fly (noclip)",
+    "ig.adm.vanish": "Invisible",
+    "ig.adm.god": "God mode",
+    "ig.adm.marker": "Teleport to map marker",
+    "ig.adm.heal": "Heal me",
+    "ig.adm.day": "Make it day",
+    "ig.adm.night": "Make it night",
+    "ig.adm.on": "ON",
+    "ig.adm.off": "OFF",
+    "ig.adm.needRust": "Flying needs Rust admin rank: turn it on in the panel (In-game staff) and rejoin.",
+    "ig.adm.vanishOn": "You're invisible now: other players can't see you and NPCs and turrets won't attack you.",
+    "ig.adm.vanishOff": "You're visible again.",
+    "ig.adm.badge": "INVISIBLE",
+    "ig.adm.markerHint": "Place a marker on the map (G key, right-click) and you'll be taken there."
   },
   "wiki": [
     {
@@ -3596,7 +3611,7 @@
       "id": "staff",
       "title": "In-game staff (/staff)",
       "goto": "staff",
-      "html": "<p>Gives your moderators and admins a window inside the game so they can work without leaving Rust. Requires ScrapwardenBridge 1.6 or later.</p><ol><li>In <b>In-game staff</b>, add the player (online player name or SteamID64) and choose a level. The panel grants <code>scrapwardenbridge.mod</code> or <code>scrapwardenbridge.admin</code> on the server.</li><li>In game, type <code>/staff</code>. A window opens with the <b>Players</b>, <b>Reports</b> and, for admins, <b>World</b> tabs.</li></ol><table><thead><tr><th>Level</th><th>Can</th></tr></thead><tbody><tr><td>Moderator</td><td>See and close F7 reports (no action, warning or kick), go to a player, warn, mute for 30 min, unmute and kick. Gets a chat notice for each F7.</td></tr><tr><td>Admin</td><td>Everything above, plus 1-day, 7-day or permanent bans, bring a player, heal, day/night, clear/storm and events (cargo, heli, airdrop, Chinook).</td></tr></tbody></table><p>Kicks and bans need a second click. Sanctions are carried out by the panel, so they show up in the player file and in the activity log as <code>ingame:Name</code>. If someone has the permission set by hand but is not on the panel list, their actions are ignored. Removing someone from the list revokes the permissions.</p>"
+      "html": "<p>Gives your moderators and admins a window inside the game so they can work without leaving Rust. Requires ScrapwardenBridge 1.6 or later.</p><ol><li>In <b>In-game staff</b>, add the player (online player name or SteamID64) and choose a level. The panel grants <code>scrapwardenbridge.mod</code> or <code>scrapwardenbridge.admin</code> on the server.</li><li>In game, type <code>/staff</code>. A window opens with the <b>Players</b>, <b>Reports</b> and, for admins, <b>World</b> tabs.</li></ol><table><thead><tr><th>Level</th><th>Can</th></tr></thead><tbody><tr><td>Moderator</td><td>See and close F7 reports (no action, warning or kick), go to a player, warn, mute for 30 min, unmute and kick. Gets a chat notice for each F7.</td></tr><tr><td>Admin</td><td>Everything above, plus 1-day, 7-day or permanent bans, bring a player, heal, day/night, clear/storm and events (cargo, heli, airdrop, Chinook).</td></tr></tbody></table><p>Kicks and bans need a second click. Sanctions are carried out by the panel, so they show up in the player file and in the activity log as <code>ingame:Name</code>. If someone has the permission set by hand but is not on the panel list, their actions are ignored. Removing someone from the list revokes the permissions.</p>\n<p><b>Admin menu</b>: staff admins and Rust admins type <code>/admin</code> in chat to get a menu with: <b>fly</b> (noclip, needs Rust admin rank), <b>invisible</b> (others can't see you and NPCs, turrets and the Bradley won't attack you), <b>god mode</b>, <b>teleport to map marker</b>, <b>heal me</b> and <b>make it day or night</b>.</p>"
     },
     {
       "id": "config",

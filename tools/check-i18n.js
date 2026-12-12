@@ -135,7 +135,7 @@ const dyn = {
   'store.': ['discordTitle', 'discordBody'],
   'log.store_': ['delivered', 'failed'],
   'game.store_': ['thanks'],
-  'ig.': ['title', 'lvl.mod', 'lvl.admin', 'tab.players', 'tab.reports', 'tab.world', 'close', 'pick', 'health', 'warns', 'team', 'muted', 'sleeping', 'reason', 'a.tp', 'a.bring', 'a.heal', 'a.warn', 'a.mute', 'a.unmute', 'a.kick', 'a.tempban1', 'a.tempban7', 'a.ban', 'a.ticketLog', 'a.worldLog', 'confirm', 'noReports', 'rep.line', 'r.none', 'r.warn', 'r.kick', 'r.tempban', 'w.time', 'w.day', 'w.night', 'w.weather', 'w.clear', 'w.storm', 'w.events', 'w.cargo', 'w.heli', 'w.airdrop', 'w.chinook', 'sent', 'noperm', 'offline', 'notify', 'done.tp', 'done.bring', 'done.heal', 'done', 'failed', 'welcome', 'defaultReason'],
+  'ig.': ['title', 'lvl.mod', 'lvl.admin', 'tab.players', 'tab.reports', 'tab.world', 'close', 'pick', 'health', 'warns', 'team', 'muted', 'sleeping', 'reason', 'a.tp', 'a.bring', 'a.heal', 'a.warn', 'a.mute', 'a.unmute', 'a.kick', 'a.tempban1', 'a.tempban7', 'a.ban', 'a.ticketLog', 'a.worldLog', 'confirm', 'noReports', 'rep.line', 'r.none', 'r.warn', 'r.kick', 'r.tempban', 'w.time', 'w.day', 'w.night', 'w.weather', 'w.clear', 'w.storm', 'w.events', 'w.cargo', 'w.heli', 'w.airdrop', 'w.chinook', 'sent', 'noperm', 'offline', 'notify', 'done.tp', 'done.bring', 'done.heal', 'done', 'failed', 'welcome', 'defaultReason', 'adm.title', 'adm.fly', 'adm.vanish', 'adm.god', 'adm.marker', 'adm.heal', 'adm.day', 'adm.night', 'adm.on', 'adm.off', 'adm.needRust', 'adm.vanishOn', 'adm.vanishOff', 'adm.badge', 'adm.markerHint'],
   'stf.lvl.': ['mod', 'admin'],
   'stf.': ['noBridge', 'offline', 'toMod', 'toAdmin', 'rustOwner', 'rustMod', 'rustOn', 'rustOff', 'rustDone', 'rustRemoved'],
   'vip.': ['ok', 'okPerm'],

@@ -3439,7 +3439,22 @@
     "stf.rustOff": "Quitar admin de Rust",
     "stf.rustDone": "Hecho. Tiene que salir del servidor y volver a entrar para que cuente.",
     "stf.rustRemoved": "Rango de Rust quitado.",
-    "stf.addedRust": "Añadido al staff y como admin de Rust. Tiene que salir y volver a entrar para que cuente."
+    "stf.addedRust": "Añadido al staff y como admin de Rust. Tiene que salir y volver a entrar para que cuente.",
+    "ig.adm.title": "ADMIN",
+    "ig.adm.fly": "Volar (noclip)",
+    "ig.adm.vanish": "Invisible",
+    "ig.adm.god": "Modo dios",
+    "ig.adm.marker": "Teletransporte al marcador del mapa",
+    "ig.adm.heal": "Curarme",
+    "ig.adm.day": "Hacer de día",
+    "ig.adm.night": "Hacer de noche",
+    "ig.adm.on": "SÍ",
+    "ig.adm.off": "NO",
+    "ig.adm.needRust": "Para volar necesitas el rango de admin de Rust: actívalo en el panel (Staff en el juego) y vuelve a entrar.",
+    "ig.adm.vanishOn": "Ahora eres invisible: los demás jugadores no te ven y los NPC y torretas no te atacan.",
+    "ig.adm.vanishOff": "Vuelves a ser visible.",
+    "ig.adm.badge": "INVISIBLE",
+    "ig.adm.markerHint": "Pon un marcador en el mapa (tecla G, clic derecho) y te llevará allí."
   },
   "wiki": [
     {
@@ -3596,7 +3611,7 @@
       "id": "staff",
       "title": "Staff en el juego (/staff)",
       "goto": "staff",
-      "html": "<p>Da a tus moderadores y admins una ventana dentro del propio juego para trabajar sin salir de Rust. Necesita ScrapwardenBridge 1.6 o posterior.</p><ol><li>En <b>Staff en el juego</b> añade al jugador (nombre de un conectado o SteamID64) y elige su nivel. El panel le da el permiso <code>scrapwardenbridge.mod</code> u <code>scrapwardenbridge.admin</code> en el servidor.</li><li>En el juego escribe <code>/staff</code>. Se abre una ventana con las pestañas <b>Jugadores</b>, <b>Reportes</b> y, para admins, <b>Mundo</b>.</li></ol><table><thead><tr><th>Nivel</th><th>Puede</th></tr></thead><tbody><tr><td>Moderador</td><td>Ver y cerrar reportes F7 (sin sanción, advertencia o expulsión), ir hacia un jugador, advertir, silenciar 30 min, quitar silencio y expulsar. Recibe un aviso en el chat con cada F7.</td></tr><tr><td>Admin</td><td>Todo lo anterior, más baneos de 1 día, 7 días o permanentes, traer a un jugador, curarlo, día/noche, despejado/tormenta y eventos (carguero, helicóptero, airdrop, Chinook).</td></tr></tbody></table><p>Expulsar y banear piden un segundo clic. Las sanciones las ejecuta el panel, así que quedan en la ficha del jugador y en el registro de actividad como <code>ingame:Nombre</code>. Si alguien tiene el permiso puesto a mano pero no está en la lista del panel, sus acciones se ignoran. Al quitar a alguien de la lista se le retiran los permisos.</p>"
+      "html": "<p>Da a tus moderadores y admins una ventana dentro del propio juego para trabajar sin salir de Rust. Necesita ScrapwardenBridge 1.6 o posterior.</p><ol><li>En <b>Staff en el juego</b> añade al jugador (nombre de un conectado o SteamID64) y elige su nivel. El panel le da el permiso <code>scrapwardenbridge.mod</code> u <code>scrapwardenbridge.admin</code> en el servidor.</li><li>En el juego escribe <code>/staff</code>. Se abre una ventana con las pestañas <b>Jugadores</b>, <b>Reportes</b> y, para admins, <b>Mundo</b>.</li></ol><table><thead><tr><th>Nivel</th><th>Puede</th></tr></thead><tbody><tr><td>Moderador</td><td>Ver y cerrar reportes F7 (sin sanción, advertencia o expulsión), ir hacia un jugador, advertir, silenciar 30 min, quitar silencio y expulsar. Recibe un aviso en el chat con cada F7.</td></tr><tr><td>Admin</td><td>Todo lo anterior, más baneos de 1 día, 7 días o permanentes, traer a un jugador, curarlo, día/noche, despejado/tormenta y eventos (carguero, helicóptero, airdrop, Chinook).</td></tr></tbody></table><p>Expulsar y banear piden un segundo clic. Las sanciones las ejecuta el panel, así que quedan en la ficha del jugador y en el registro de actividad como <code>ingame:Nombre</code>. Si alguien tiene el permiso puesto a mano pero no está en la lista del panel, sus acciones se ignoran. Al quitar a alguien de la lista se le retiran los permisos.</p>\n<p><b>Menú de admin</b>: los admins del staff y los admins de Rust escriben <code>/admin</code> en el chat y les sale un menú con: <b>volar</b> (noclip, necesita el rango de admin de Rust), <b>invisible</b> (los demás no te ven y los NPC, torretas y el Bradley no te atacan), <b>modo dios</b>, <b>teletransporte al marcador del mapa</b>, <b>curarme</b> y <b>hacer de día o de noche</b>.</p>"
     },
     {
       "id": "config",
