@@ -3117,6 +3117,7 @@ function renderEvents() {
   f.b_enabled.checked = b.enabled; f.b_name.value = b.name || ''; f.b_prefab.value = b.prefab;
   for (const k of ['everyMin', 'durationMin', 'health', 'guards', 'guardHealth', 'reserveMin']) f['b_' + k].value = b[k];
   f.b_damage.value = String(b.damage); f.b_crate.value = b.crate; f.b_marker.checked = b.marker;
+  f.b_count.value = b.count ?? 5; for (const k of ['easy', 'normal', 'hard', 'extreme']) f['bt_' + k].checked = b.tiers?.[k] !== false;
   f.b_loot.value = (b.loot || []).map(it => `${it.s} ${it.a}`).join('\n');
   pv.places = (b.places || []).map(x => ({ ...x }));
   $('#pevMon').innerHTML = $('#pveMon').innerHTML;
@@ -3148,10 +3149,12 @@ function renderEvStatus(st) {
     $('#pevLive').textContent = t('pev.notLive'); $('#pevLive').className = 'tag';
   } else {
     $('#pevLive').textContent = t(st.night ? 'pev.night' : 'pev.day'); $('#pevLive').className = 'tag' + (st.night ? ' tag--busy' : '');
-    if (st.boss) {
-      tags.push(`<span class="tag tag--err">${esc(t('pev.bossLive', { name: st.boss.name, where: st.boss.where, hp: fmtNum(st.boss.hp), max: fmtNum(st.boss.max), g: st.boss.guards, left: fmtDur(st.boss.endsIn) }))}</span>`);
-      tags.push(`<span class="tag">${esc(t('pev.power', { m: (st.boss.mult || 1).toFixed(1), n: st.boss.fighters || 0 }))}</span>`);
-      if (st.boss.rage) tags.push(`<span class="tag tag--busy">${esc(t('pev.raging'))}</span>`);
+    const bosses = st.bosses || (st.boss ? [st.boss] : []);
+    if (bosses.length) {
+      tags.push(`<span class="tag tag--err">${esc(t('pev.bossesLive', { n: bosses.length, max: st.count || bosses.length }))}</span>`);
+      for (const b of bosses) {
+        tags.push(`<span class="tag pev-boss"><i class="tier-dot tier--${esc(b.tier || 'normal')}"></i>${esc(t('pev.bossLive', { name: b.name, where: b.where, hp: fmtNum(b.hp), max: fmtNum(b.max), g: b.guards, left: fmtDur(b.endsIn) }))}${b.fighters ? ' · ' + esc(t('pev.power', { m: (b.mult || 1).toFixed(1), n: b.fighters })) : ''}${b.rage ? ' · ' + esc(t('pev.raging')) : ''}</span>`);
+      }
     }
     else if (st.nextBossIn != null) tags.push(`<span class="tag">${esc(t('pev.next', { t: fmtDur(st.nextBossIn) }))}</span>`);
     tags.push(`<span class="tag">${esc(t('pev.zombiesNow', { n: fmtNum(st.zombies || 0) }))}</span>`);
@@ -3165,8 +3168,9 @@ function renderEvStatus(st) {
     }
   }
   $('#pevStatus').innerHTML = tags.join('');
-  $('#pevStart').disabled = !st?.ok || !!st?.boss;
-  $('#pevStop').disabled = !st?.ok || !st?.boss;
+  const nb = (st?.bosses || []).length;
+  $('#pevStart').disabled = !st?.ok || nb >= (st?.count || 1);
+  $('#pevStop').disabled = !st?.ok || !nb;
 }
 $('#pevZombies').onclick = async () => { const r = await act(() => api('/pve/events/zombies/start', { body: {} }), t('pev.zStarted')); if (r) renderEvStatus(r); };
 $('#pevStart').onclick = async () => { const r = await act(() => api('/pve/events/boss/start', { body: {} }), t('pev.started')); if (r) renderEvStatus(r); };
@@ -3179,7 +3183,7 @@ $('#pveEvents').onsubmit = async (e) => {
   const f = e.target.elements, n = (k) => +f[k].value;
   const events = {
     boss: { enabled: f.b_enabled.checked, name: f.b_name.value.trim(), prefab: f.b_prefab.value, everyMin: n('b_everyMin'), durationMin: n('b_durationMin'), health: n('b_health'), damage: n('b_damage'),
-      guards: n('b_guards'), guardHealth: n('b_guardHealth'), marker: f.b_marker.checked, crate: f.b_crate.value, reserveMin: n('b_reserveMin'),
+      guards: n('b_guards'), guardHealth: n('b_guardHealth'), marker: f.b_marker.checked, count: n('b_count'), tiers: Object.fromEntries(['easy', 'normal', 'hard', 'extreme'].map(k => [k, f['bt_' + k].checked])), crate: f.b_crate.value, reserveMin: n('b_reserveMin'),
       loot: parseLines(f.b_loot.value).map(([s, a]) => ({ s, a: +a || 1 })), places: pv.places,
       abilities: { rage: f.a_rage.checked, summon: f.a_summon.checked, heal: f.a_heal.checked, shield: f.a_shield.checked, grenades: f.a_grenades.checked, bleed: f.a_bleed.checked,
         rageBelow: n('a_rageBelow'), rageDamage: n('a_rageDamage'), summonCount: n('a_summonCount'), healBelow: n('a_healBelow'), healPct: n('a_healPct'), shieldPct: n('a_shieldPct'), grenadeEvery: n('a_grenadeEvery'), bleedAmount: n('a_bleedAmount') },

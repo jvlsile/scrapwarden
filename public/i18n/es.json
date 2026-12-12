@@ -2678,9 +2678,9 @@
     "pev.max": "Máximo en el mapa",
     "pev.minDist": "Distancia mínima (m)",
     "pev.maxDist": "Distancia máxima (m)",
-    "pev.startNow": "Lanzar jefe ahora",
+    "pev.startNow": "Lanzar jefes ahora",
     "pev.stopNow": "Terminar evento",
-    "pev.started": "Jefe lanzado",
+    "pev.started": "Jefes lanzados",
     "pev.stopped": "Evento terminado",
     "pev.stopTitle": "¿Terminar el evento?",
     "pev.stopBody": "El jefe y su escolta desaparecen sin dejar caja.",
@@ -3468,7 +3468,20 @@
     "pev.zWhy.ground": "No encuentran suelo por donde andar cerca de los jugadores (agua, rocas, edificios)",
     "log.ev_zombies_manual": "Oleada de zombis lanzada desde el panel (5 min)",
     "log.ev_zombies_stopped": "Zombis retirados desde el panel",
-    "audit.a.pve_zombies": "Lanzar o quitar zombis"
+    "audit.a.pve_zombies": "Lanzar o quitar zombis",
+    "pev.count": "Jefes a la vez",
+    "pev.tiers": "Dificultades que pueden salir",
+    "pev.tier.easy": "Fácil",
+    "pev.tier.normal": "Normal",
+    "pev.tier.hard": "Difícil",
+    "pev.tier.extreme": "Extremo",
+    "pev.tiersHint": "Cada jefe sale en un monumento distinto con un círculo de su color en el mapa del juego (tecla G). Fácil: mitad de vida y caja militar. Normal: lo que configures abajo. Difícil: casi el doble de vida, más daño y escolta. Extremo: el triple de vida, el doble de daño y caja hackeable.",
+    "pev.bossesLive": "{n} de {max} jefes en el mapa",
+    "game.ev.boss_wave": "¡Han aparecido {0} jefes por el mapa! Pulsa G para verlos: verde fácil, amarillo normal, naranja difícil y morado extremo.",
+    "game.ev.tier_easy": "Fácil",
+    "game.ev.tier_normal": "Normal",
+    "game.ev.tier_hard": "Difícil",
+    "game.ev.tier_extreme": "Extremo"
   },
   "wiki": [
     {

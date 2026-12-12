@@ -1496,3 +1496,11 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .bp-missing { margin: 0; }
 .stf-rust { display: grid; }
 .tag--warn-soft { background: var(--amber-wash); color: var(--amber); white-space: normal; }
+.pev-tiers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 4px 0; }
+.pev-tiers-label { width: 100%; font-size: 13px; color: var(--text-2); }
+.pev-tier { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.pev-tier input { width: auto; margin: 0; }
+.pev-tiers .field-hint { width: 100%; }
+.tier-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px rgba(0,0,0,.5); }
+.tier--easy { background: #40d94d; } .tier--normal { background: #fad91a; } .tier--hard { background: #ff730d; } .tier--extreme { background: #b326f2; }
+.pev-boss { display: inline-flex; align-items: center; gap: 6px; white-space: normal; }

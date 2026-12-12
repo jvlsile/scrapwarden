@@ -2678,9 +2678,9 @@
     "pev.max": "Máximo no mapa",
     "pev.minDist": "Distância mínima (m)",
     "pev.maxDist": "Distância máxima (m)",
-    "pev.startNow": "Lançar chefe agora",
+    "pev.startNow": "Lançar chefes agora",
     "pev.stopNow": "Terminar evento",
-    "pev.started": "Chefe lançado",
+    "pev.started": "Chefes lançados",
     "pev.stopped": "Evento terminado",
     "pev.stopTitle": "Terminar o evento?",
     "pev.stopBody": "O chefe e a escolta desaparecem sem deixar caixa.",
@@ -3468,7 +3468,20 @@
     "pev.zWhy.ground": "Não encontram chão por onde andar perto dos jogadores (água, rochas, edifícios)",
     "log.ev_zombies_manual": "Vaga de zumbis lançada a partir do painel (5 min)",
     "log.ev_zombies_stopped": "Zumbis retirados a partir do painel",
-    "audit.a.pve_zombies": "Lançar ou retirar zumbis"
+    "audit.a.pve_zombies": "Lançar ou retirar zumbis",
+    "pev.count": "Chefes ao mesmo tempo",
+    "pev.tiers": "Dificuldades que podem sair",
+    "pev.tier.easy": "Fácil",
+    "pev.tier.normal": "Normal",
+    "pev.tier.hard": "Difícil",
+    "pev.tier.extreme": "Extremo",
+    "pev.tiersHint": "Cada chefe aparece num monumento diferente com um círculo da sua cor no mapa do jogo (tecla G). Fácil: metade da vida e caixa militar. Normal: o que configurares abaixo. Difícil: quase o dobro da vida, mais dano e escolta. Extremo: o triplo da vida, o dobro do dano e caixa hackeável.",
+    "pev.bossesLive": "{n} de {max} chefes no mapa",
+    "game.ev.boss_wave": "Apareceram {0} chefes pelo mapa! Carrega em G para os ver: verde fácil, amarelo normal, laranja difícil e roxo extremo.",
+    "game.ev.tier_easy": "Fácil",
+    "game.ev.tier_normal": "Normal",
+    "game.ev.tier_hard": "Difícil",
+    "game.ev.tier_extreme": "Extremo"
   },
   "wiki": [
     {

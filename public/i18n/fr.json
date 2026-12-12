@@ -2678,9 +2678,9 @@
     "pev.max": "Maximum sur la carte",
     "pev.minDist": "Distance minimale (m)",
     "pev.maxDist": "Distance maximale (m)",
-    "pev.startNow": "Lancer le boss",
+    "pev.startNow": "Lancer les boss",
     "pev.stopNow": "Terminer l'événement",
-    "pev.started": "Boss lancé",
+    "pev.started": "Boss lancés",
     "pev.stopped": "Événement terminé",
     "pev.stopTitle": "Terminer l'événement ?",
     "pev.stopBody": "Le boss et ses gardes disparaissent sans laisser de caisse.",
@@ -3468,7 +3468,20 @@
     "pev.zWhy.ground": "Pas de sol praticable près des joueurs (eau, rochers, bâtiments)",
     "log.ev_zombies_manual": "Vague de zombies lancée depuis le panneau (5 min)",
     "log.ev_zombies_stopped": "Zombies retirés depuis le panneau",
-    "audit.a.pve_zombies": "Lancer ou retirer des zombies"
+    "audit.a.pve_zombies": "Lancer ou retirer des zombies",
+    "pev.count": "Boss en même temps",
+    "pev.tiers": "Difficultés possibles",
+    "pev.tier.easy": "Facile",
+    "pev.tier.normal": "Normal",
+    "pev.tier.hard": "Difficile",
+    "pev.tier.extreme": "Extrême",
+    "pev.tiersHint": "Chaque boss apparaît à un monument différent avec un cercle de sa couleur sur la carte du jeu (touche G). Facile : moitié de vie et caisse militaire. Normal : vos réglages ci-dessous. Difficile : presque le double de vie, plus de dégâts et d'escorte. Extrême : triple vie, double dégâts et caisse piratable.",
+    "pev.bossesLive": "{n} boss sur {max} sur la carte",
+    "game.ev.boss_wave": "{0} boss sont apparus sur la carte ! Appuyez sur G pour les voir : vert facile, jaune normal, orange difficile et violet extrême.",
+    "game.ev.tier_easy": "Facile",
+    "game.ev.tier_normal": "Normal",
+    "game.ev.tier_hard": "Difficile",
+    "game.ev.tier_extreme": "Extrême"
   },
   "wiki": [
     {

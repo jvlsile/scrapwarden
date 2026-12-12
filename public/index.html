@@ -1374,6 +1374,14 @@
                   <label class="switch"><input type="checkbox" name="b_enabled"><span class="switch-ui"></span><span data-i18n="pev.bossOn"></span></label>
                   <label class="field"><span data-i18n="pev.name"></span><input name="b_name" maxlength="32" data-i18n-ph="game.ev.boss_default"></label>
                   <label class="field"><span data-i18n="pev.type"></span><select name="b_prefab"><option value="heavy" data-i18n="pev.t.heavy"></option><option value="full" data-i18n="pev.t.full"></option><option value="roam" data-i18n="pev.t.roam"></option></select></label>
+                  <label class="field field--inline"><span data-i18n="pev.count"></span><input type="number" name="b_count" min="1" max="10"></label>
+                  <div class="pev-tiers"><span class="pev-tiers-label" data-i18n="pev.tiers"></span>
+                    <label class="pev-tier"><input type="checkbox" name="bt_easy"><i class="tier-dot tier--easy"></i><span data-i18n="pev.tier.easy"></span></label>
+                    <label class="pev-tier"><input type="checkbox" name="bt_normal"><i class="tier-dot tier--normal"></i><span data-i18n="pev.tier.normal"></span></label>
+                    <label class="pev-tier"><input type="checkbox" name="bt_hard"><i class="tier-dot tier--hard"></i><span data-i18n="pev.tier.hard"></span></label>
+                    <label class="pev-tier"><input type="checkbox" name="bt_extreme"><i class="tier-dot tier--extreme"></i><span data-i18n="pev.tier.extreme"></span></label>
+                    <small class="field-hint" data-i18n="pev.tiersHint"></small>
+                  </div>
                   <label class="field field--inline"><span data-i18n="pev.every"></span><input type="number" name="b_everyMin" min="10" max="10080"></label>
                   <label class="field field--inline"><span data-i18n="pev.duration"></span><input type="number" name="b_durationMin" min="5" max="240"></label>
                   <label class="field field--inline"><span data-i18n="pev.health"></span><input type="number" name="b_health" min="50" max="100000"></label>

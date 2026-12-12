@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Bosses: several at once (5 by default, up to 10), each at a different monument and with its own difficulty: Easy (green), Normal (yellow), Hard (orange) and Extreme (purple). Each shows a circle of its colour on the in-game map (G). Harder bosses have more health, damage and guards and drop better crates (military for Easy, hackable for Extreme). Choose how many and which difficulties in the panel; the events panel lists every live boss. Bridge 1.19.0.
 - Bosses and zombies: the spawn spot now checks every NPC navmesh in the game and, if none is found, places them on the ground next to the monument or player (fixes "No spot found for the boss" and zombies not appearing on some maps). Bridge 1.18.2.
 - Zombies: new "Also during the day" and "Also near bases" options, a "Spawn zombies now (5 min)" button for testing, and the events panel now says why there are no zombies (daytime, everyone at base or in a safe zone, no walkable ground, nobody online). Bridge 1.18.1.
 - In-game admin menu (`/admin`, bridge 1.18.0) for staff admins and Rust admins: fly (noclip), invisible (hidden from other players, ignored by NPCs, turrets and the Bradley), god mode, teleport to map marker, heal and day/night.

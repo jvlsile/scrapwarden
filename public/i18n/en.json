@@ -2678,9 +2678,9 @@
     "pev.max": "Maximum on the map",
     "pev.minDist": "Minimum distance (m)",
     "pev.maxDist": "Maximum distance (m)",
-    "pev.startNow": "Spawn boss now",
+    "pev.startNow": "Start bosses now",
     "pev.stopNow": "End event",
-    "pev.started": "Boss spawned",
+    "pev.started": "Bosses started",
     "pev.stopped": "Event ended",
     "pev.stopTitle": "End the event?",
     "pev.stopBody": "The boss and its guards disappear without leaving a crate.",
@@ -3468,7 +3468,20 @@
     "pev.zWhy.ground": "No walkable ground near the players (water, rocks, buildings)",
     "log.ev_zombies_manual": "Zombie wave started from the panel (5 min)",
     "log.ev_zombies_stopped": "Zombies removed from the panel",
-    "audit.a.pve_zombies": "Start or remove zombies"
+    "audit.a.pve_zombies": "Start or remove zombies",
+    "pev.count": "Bosses at once",
+    "pev.tiers": "Difficulties that can appear",
+    "pev.tier.easy": "Easy",
+    "pev.tier.normal": "Normal",
+    "pev.tier.hard": "Hard",
+    "pev.tier.extreme": "Extreme",
+    "pev.tiersHint": "Each boss spawns at a different monument with a circle of its colour on the in-game map (G key). Easy: half health and a military crate. Normal: what you set below. Hard: almost double health, more damage and guards. Extreme: triple health, double damage and a hackable crate.",
+    "pev.bossesLive": "{n} of {max} bosses on the map",
+    "game.ev.boss_wave": "{0} bosses have appeared around the map! Press G to see them: green easy, yellow normal, orange hard and purple extreme.",
+    "game.ev.tier_easy": "Easy",
+    "game.ev.tier_normal": "Normal",
+    "game.ev.tier_hard": "Hard",
+    "game.ev.tier_extreme": "Extreme"
   },
   "wiki": [
     {

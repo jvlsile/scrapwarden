@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.18.2")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.19.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -1868,7 +1868,18 @@ namespace Oxide.Plugins
             public List<PveZone> places = new List<PveZone>();   // monumentos permitidos (vacío = cualquiera grande en tierra)
             public BossScale scale = new BossScale();
             public BossAbilities abilities = new BossAbilities();
+            public int count = 5;            // jefes a la vez repartidos por el mapa
+            public Dictionary<string, bool> tiers = new Dictionary<string, bool> { { "easy", true }, { "normal", true }, { "hard", true }, { "extreme", true } };
         }
+        // Dificultades: vida, daño, escolta extra, color en el mapa y peso al sortear
+        private class BossTier { public string id; public float hp, dmg; public int guards; public Color color; public float weight; public bool grenades, summon; }
+        private static readonly BossTier[] BossTiers =
+        {
+            new BossTier { id = "easy", hp = 0.5f, dmg = 0.6f, guards = -2, color = new Color(0.25f, 0.85f, 0.3f), weight = 30, grenades = false, summon = false },
+            new BossTier { id = "normal", hp = 1f, dmg = 1f, guards = 0, color = new Color(0.98f, 0.85f, 0.1f), weight = 35, grenades = true, summon = true },
+            new BossTier { id = "hard", hp = 1.8f, dmg = 1.4f, guards = 2, color = new Color(1f, 0.45f, 0.05f), weight = 25, grenades = true, summon = true },
+            new BossTier { id = "extreme", hp = 3f, dmg = 2f, guards = 4, color = new Color(0.7f, 0.15f, 0.95f), weight = 10, grenades = true, summon = true },
+        };
         // Se adapta a quien lo ataca: más jugadores y más armadura = más vida y más daño
         private class BossScale
         {
@@ -1908,6 +1919,8 @@ namespace Oxide.Plugins
         }
         private class BossState
         {
+            public BossTier tier;
+            public string name = "";
             public ScientistNPC boss;
             public List<ScientistNPC> guards = new List<ScientistNPC>();
             public MapMarkerGenericRadius marker;
@@ -1928,13 +1941,15 @@ namespace Oxide.Plugins
         private const string PrefabScarecrow = "assets/prefabs/npc/scarecrow/scarecrow.prefab";
         private const string PrefabMarker = "assets/prefabs/tools/map/genericradiusmarker.prefab";
         private EventsConfig _ev = new EventsConfig();
-        private BossState _boss;
+        private readonly List<BossState> _bosses = new List<BossState>();
+        private BossState BossOf(BaseEntity e) { if (e == null) return null; foreach (var b in _bosses) if (b.boss == e) return b; return null; }
+        private int BossesAlive() { return _bosses.Count(b => b.boss != null && !b.boss.IsDestroyed); }
         private double _nextBoss;
         private double _zForceUntil;                 // «Sacar zombis ahora» desde el panel
         private int _zEligible = -1, _zFails;         // para explicar en el panel por qué no aparecen
         private readonly HashSet<BaseCombatEntity> _zombies = new HashSet<BaseCombatEntity>();
         private readonly Dictionary<ulong, Reserved> _reserved = new Dictionary<ulong, Reserved>();
-        private readonly HashSet<ulong> _bossExplosives = new HashSet<ulong>();
+        private readonly Dictionary<ulong, BossState> _bossExplosives = new Dictionary<ulong, BossState>();
         private const string PrefabGrenade = "assets/prefabs/weapons/f1 grenade/grenade.f1.deployed.prefab";
 
         private string EM(string key, params object[] args)
@@ -1961,6 +1976,7 @@ namespace Oxide.Plugins
             if (c.boss.places == null) c.boss.places = new List<PveZone>();
             if (c.boss.scale == null) c.boss.scale = new BossScale();
             if (c.boss.abilities == null) c.boss.abilities = new BossAbilities();
+            if (c.boss.tiers == null) c.boss.tiers = new Dictionary<string, bool>();
         }
 
         private static string Grid(Vector3 pos)
@@ -1995,6 +2011,13 @@ namespace Oxide.Plugins
         }
 
         private static readonly string[] SmallMonuments = { "lighthouse", "oilrig", "oil_rig", "fishing", "compound", "bandit", "outpost", "cave", "power_sub", "substation", "swamp", "ice", "rock", "entrance", "tunnel", "underwater", "iceberg", "gas_station", "supermarket", "warehouse", "mining_quarry", "stables", "ranch", "lake", "canyon", "oasis", "mountain", "harbor_2", "ferry" };
+        // Cada jefe en su sitio: lejos de los demás (salvo que no quede otro remedio)
+        private bool FarFromBosses(Vector3 p)
+        {
+            p.y = 0;
+            foreach (var b in _bosses) { if (b.boss == null || b.boss.IsDestroyed) continue; var q = b.boss.transform.position; q.y = 0; if (Vector3.Distance(p, q) < 300f) return false; }
+            return true;
+        }
         private bool PickBossSpot(out Vector3 pos, out string where)
         {
             pos = Vector3.zero; where = "";
@@ -2009,17 +2032,19 @@ namespace Oxide.Plugins
                     if (m.IsSafeZone || SmallMonuments.Any(k => n.Contains(k))) continue;
                     spots.Add(new KeyValuePair<string, Vector3>(string.IsNullOrEmpty(m.displayPhrase?.english) ? m.name : m.displayPhrase.english, m.transform.position));
                 }
-            for (var tries = 0; tries < 12 && spots.Count > 0; tries++)
+            for (var tries = 0; tries < 24 && spots.Count > 0; tries++)
             {
                 var sp = spots[UnityEngine.Random.Range(0, spots.Count)];
+                if (FarFromBosses(sp.Value) == false && tries < 9) continue;
                 var off = UnityEngine.Random.insideUnitCircle * 25f;
                 Vector3 p;
                 if (OnNavMesh(sp.Value + new Vector3(off.x, 0, off.y), 30f, out p)) { pos = p; where = sp.Key; return true; }
             }
             // Sin navmesh: sobre el suelo, al lado del monumento
-            for (var tries = 0; tries < 12 && spots.Count > 0; tries++)
+            for (var tries = 0; tries < 24 && spots.Count > 0; tries++)
             {
                 var sp = spots[UnityEngine.Random.Range(0, spots.Count)];
+                if (FarFromBosses(sp.Value) == false && tries < 9) continue;
                 var off = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 45f);
                 Vector3 p;
                 if (OnGround(sp.Value + new Vector3(off.x, 0, off.y), out p)) { pos = p; where = sp.Key; Puts("Boss: no navmesh near " + sp.Key + ", placed on the ground"); return true; }
@@ -2042,27 +2067,62 @@ namespace Oxide.Plugins
             return npc;
         }
 
-        private string StartBoss()
+        // Saca jefes hasta llegar a «count» (cada uno con su dificultad); devuelve un error solo si no sale ninguno
+        private string StartBosses(bool announce)
         {
-            if (_boss != null) return "boss_active";
+            var want = Mathf.Clamp(_ev.boss.count, 1, 10) - BossesAlive();
+            if (want <= 0) return "boss_active";
+            var tiers = PickTiers(want);
+            string err = null; var made = new List<BossState>();
+            foreach (var tier in tiers) { var st = SpawnBoss(tier, out err); if (st != null) made.Add(st); }
+            if (made.Count == 0) return err ?? "boss_no_spot";
+            if (announce)
+            {
+                if (made.Count == 1) PrintToChat(EM("boss_start", made[0].name, made[0].where));
+                else PrintToChat(EM("boss_wave", made.Count));
+            }
+            return null;
+        }
+        // Reparte dificultades: una de cada activa y el resto al azar según su peso
+        private List<BossTier> PickTiers(int n)
+        {
+            var on = BossTiers.Where(t => { bool v; return _ev.boss.tiers == null || !_ev.boss.tiers.TryGetValue(t.id, out v) || v; }).ToList();
+            if (on.Count == 0) on.Add(BossTiers[1]);
+            var outp = new List<BossTier>();
+            foreach (var t in on.OrderBy(x => UnityEngine.Random.value)) if (outp.Count < n) outp.Add(t);
+            var total = on.Sum(t => t.weight);
+            while (outp.Count < n)
+            {
+                var r = UnityEngine.Random.value * total;
+                foreach (var t in on) { r -= t.weight; if (r <= 0) { outp.Add(t); break; } }
+                if (r > 0) outp.Add(on[on.Count - 1]);
+            }
+            return outp;
+        }
+        private BossState SpawnBoss(BossTier tier, out string error)
+        {
+            error = null;
             Vector3 pos; string where;
-            if (!PickBossSpot(out pos, out where)) return "boss_no_spot";
-            var st = new BossState();
-            st.boss = SpawnScientist(_ev.boss.prefab, pos, _ev.boss.health, _ev.boss.name);
-            if (st.boss == null) return "boss_spawn_failed";
-            for (var i = 0; i < Mathf.Clamp(_ev.boss.guards, 0, 12); i++)
+            if (!PickBossSpot(out pos, out where)) { error = "boss_no_spot"; return null; }
+            var st = new BossState { tier = tier };
+            st.name = _ev.boss.name + " · " + EM("tier_" + tier.id);
+            st.boss = SpawnScientist(_ev.boss.prefab, pos, _ev.boss.health * tier.hp, st.name);
+            if (st.boss == null) { error = "boss_spawn_failed"; return null; }
+            var guardHp = _ev.boss.guardHealth * (1f + (tier.hp - 1f) * 0.5f);
+            for (var i = 0; i < Mathf.Clamp(_ev.boss.guards + tier.guards, 0, 12); i++)
             {
                 var off = UnityEngine.Random.insideUnitCircle * 6f; Vector3 gp;
-                if (!OnNavMesh(pos + new Vector3(off.x, 0, off.y), 6f, out gp)) continue;
-                var g = SpawnScientist("roam", gp, _ev.boss.guardHealth, "");
+                if (!OnNavMesh(pos + new Vector3(off.x, 0, off.y), 6f, out gp) && !OnGround(pos + new Vector3(off.x, 0, off.y), out gp)) continue;
+                var g = SpawnScientist("roam", gp, guardHp, "");
                 if (g != null) st.guards.Add(g);
             }
             if (_ev.boss.marker)
             {
+                // Círculo en el mapa del juego (tecla G) con el color de la dificultad
                 st.marker = GameManager.server.CreateEntity(PrefabMarker, pos) as MapMarkerGenericRadius;
                 if (st.marker != null)
                 {
-                    st.marker.alpha = 0.6f; st.marker.color1 = new Color(0.85f, 0.2f, 0.1f); st.marker.color2 = Color.black; st.marker.radius = 0.25f;
+                    st.marker.alpha = 0.75f; st.marker.color1 = tier.color; st.marker.color2 = Color.black; st.marker.radius = tier.id == "extreme" ? 0.4f : 0.3f;
                     st.marker.Spawn(); st.marker.SendUpdate();
                 }
             }
@@ -2070,26 +2130,24 @@ namespace Oxide.Plugins
             st.ends = Now() + Math.Max(5, _ev.boss.durationMin) * 60;
             st.baseHealth = st.boss.MaxHealth();
             st.nextGrenade = Time.realtimeSinceStartup + 15f;
-            _boss = st;
-            st.tick = timer.Every(2f, BossTick);
-            PrintToChat(EM("boss_start", _ev.boss.name, st.where));
-            Emit("pve_event", new Dictionary<string, object> { { "kind", "boss_start" }, { "name", _ev.boss.name }, { "where", st.where } });
-            return null;
+            _bosses.Add(st);
+            st.tick = timer.Every(2f, () => BossTick(st));
+            Emit("pve_event", new Dictionary<string, object> { { "kind", "boss_start" }, { "name", st.name }, { "where", st.where }, { "tier", tier.id } });
+            return st;
         }
 
-        private void EndBoss(bool escaped)
+        private void EndBoss(BossState st, bool escaped)
         {
-            var st = _boss; _boss = null;
-            if (st == null) return;
+            if (st == null || !_bosses.Remove(st)) return;
             st.tick?.Destroy();
-            _nextBoss = Now() + Math.Max(10, _ev.boss.everyMin) * 60;
+            if (_bosses.Count == 0) _nextBoss = Now() + Math.Max(10, _ev.boss.everyMin) * 60;
             foreach (var g in st.guards) if (g != null && !g.IsDestroyed) g.Kill();
             if (st.marker != null && !st.marker.IsDestroyed) st.marker.Kill();
             if (escaped)
             {
                 if (st.boss != null && !st.boss.IsDestroyed) st.boss.Kill();
-                PrintToChat(EM("boss_escaped", _ev.boss.name));
-                Emit("pve_event", new Dictionary<string, object> { { "kind", "boss_escaped" }, { "name", _ev.boss.name } });
+                PrintToChat(EM("boss_escaped", st.name));
+                Emit("pve_event", new Dictionary<string, object> { { "kind", "boss_escaped" }, { "name", st.name } });
             }
         }
 
@@ -2099,19 +2157,20 @@ namespace Oxide.Plugins
             if (entity.net != null && _qNpcs.ContainsKey(entity.net.ID.Value)) { info.damageTypes.ScaleAll(0f); return true; }
             var init = info.Initiator;
             // Las granadas del jefe no rompen bases
-            if (init != null && init.net != null && _bossExplosives.Contains(init.net.ID.Value) && !(entity is BasePlayer)) { info.damageTypes.ScaleAll(0f); return true; }
-            var st = _boss;
-            var fromBoss = st != null && init != null && (init == st.boss || (init.net != null && _bossExplosives.Contains(init.net.ID.Value)));
-            if (fromBoss)
+            if (init != null && init.net != null && _bossExplosives.ContainsKey(init.net.ID.Value) && !(entity is BasePlayer)) { info.damageTypes.ScaleAll(0f); return true; }
+            BossState st = null;
+            if (_bosses.Count > 0 && init != null) { st = BossOf(init); if (st == null && init.net != null) _bossExplosives.TryGetValue(init.net.ID.Value, out st); }
+            if (st != null)
             {
-                var mul = _ev.boss.damage * (1f + (st.mult - 1f) * Mathf.Clamp01(_ev.boss.scale.damageShare)) * (st.rage ? Mathf.Clamp(_ev.boss.abilities.rageDamage, 1f, 5f) : 1f);
+                var mul = _ev.boss.damage * st.tier.dmg * (1f + (st.mult - 1f) * Mathf.Clamp01(_ev.boss.scale.damageShare)) * (st.rage ? Mathf.Clamp(_ev.boss.abilities.rageDamage, 1f, 5f) : 1f);
                 if (Math.Abs(mul - 1f) > 0.01f) info.damageTypes.ScaleAll(Mathf.Clamp(mul, 0.1f, 20f));
                 var vp = entity as BasePlayer;
                 if (_ev.boss.abilities.bleed && init == st.boss && vp != null && IsRealPlayer(vp)) vp.metabolism.bleeding.Add(Mathf.Clamp(_ev.boss.abilities.bleedAmount, 1, 50));
             }
             else if (init is BaseCombatEntity && _zombies.Contains((BaseCombatEntity)init) && _ev.zombies.damage != 1f) info.damageTypes.ScaleAll(Mathf.Clamp(_ev.zombies.damage, 0.1f, 10f));
             // Daño que recibe el jefe: escudo mientras le quede escolta, y quién le pega
-            if (st != null && entity == st.boss)
+            st = _bosses.Count > 0 ? BossOf(entity) : null;
+            if (st != null)
             {
                 if (_ev.boss.abilities.shield && st.guards.Any(g => g != null && !g.IsDestroyed)) info.damageTypes.ScaleAll(1f - Mathf.Clamp(_ev.boss.abilities.shieldPct, 0, 90) / 100f);
                 var p = info.InitiatorPlayer;
@@ -2148,9 +2207,8 @@ namespace Oxide.Plugins
             foreach (var p in BasePlayer.activePlayerList) if (Vector3.Distance(p.transform.position, pos) < 200f) p.ChatMessage(text);
         }
 
-        private void BossTick()
+        private void BossTick(BossState st)
         {
-            var st = _boss;
             if (st == null || st.boss == null || st.boss.IsDestroyed) return;
             try
             {
@@ -2167,20 +2225,20 @@ namespace Oxide.Plugins
                         boss.SetMaxHealth(newMax);
                         boss.health = Mathf.Min(newMax, boss.health + (newMax - oldMax));
                         boss.SendNetworkUpdate();
-                        if (mult >= st.mult + 0.25f) NearbyMsg(pos, EM("boss_scaled", _ev.boss.name, mult.ToString("0.0"), fighters.Count));
+                        if (mult >= st.mult + 0.25f) NearbyMsg(pos, EM("boss_scaled", st.name, mult.ToString("0.0"), fighters.Count));
                         st.mult = mult;
                     }
                 }
                 var pct = boss.health / Math.Max(1f, boss.MaxHealth()) * 100f;
-                if (ab.rage && !st.rage && pct <= ab.rageBelow) { st.rage = true; NearbyMsg(pos, EM("boss_rage", _ev.boss.name)); }
+                if (ab.rage && !st.rage && pct <= ab.rageBelow) { st.rage = true; NearbyMsg(pos, EM("boss_rage", st.name)); }
                 if (ab.heal && !st.healed && pct <= ab.healBelow)
                 {
                     st.healed = true;
                     boss.health = Mathf.Min(boss.MaxHealth(), boss.health + boss.MaxHealth() * Mathf.Clamp(ab.healPct, 1, 100) / 100f);
                     boss.SendNetworkUpdate();
-                    NearbyMsg(pos, EM("boss_heal", _ev.boss.name));
+                    NearbyMsg(pos, EM("boss_heal", st.name));
                 }
-                if (ab.summon)
+                if (ab.summon && st.tier.summon)
                 {
                     var thresholds = new[] { 75f, 50f, 25f };
                     while (st.summoned < thresholds.Length && pct <= thresholds[st.summoned])
@@ -2193,10 +2251,10 @@ namespace Oxide.Plugins
                             var g = SpawnScientist("roam", gp, _ev.boss.guardHealth * st.mult, "");
                             if (g != null) st.guards.Add(g);
                         }
-                        NearbyMsg(pos, EM("boss_summon", _ev.boss.name));
+                        NearbyMsg(pos, EM("boss_summon", st.name));
                     }
                 }
-                if (ab.grenades && Time.realtimeSinceStartup >= st.nextGrenade)
+                if (ab.grenades && st.tier.grenades && Time.realtimeSinceStartup >= st.nextGrenade)
                 {
                     st.nextGrenade = Time.realtimeSinceStartup + Mathf.Clamp(ab.grenadeEvery, 5, 300);
                     var targets = fighters.Where(p => Vector3.Distance(p.transform.position, pos) < 40f && !p.IsBuildingAuthed() && !p.InSafeZone()).ToList();
@@ -2212,9 +2270,9 @@ namespace Oxide.Plugins
                             gren.Spawn();
                             gren.SetFuse(3f);
                             var gid = gren.net.ID.Value;
-                            _bossExplosives.Add(gid);
+                            _bossExplosives[gid] = st;
                             timer.Once(6f, () => _bossExplosives.Remove(gid));
-                            t.ChatMessage(EM("boss_grenade", _ev.boss.name));
+                            t.ChatMessage(EM("boss_grenade", st.name));
                         }
                     }
                 }
@@ -2228,24 +2286,32 @@ namespace Oxide.Plugins
             QKill(entity, info);
             var z = entity as BaseCombatEntity;
             if (_zombies.Remove(z)) return;
-            if (_boss == null) return;
-            if (entity is ScientistNPC && _boss.guards.Remove((ScientistNPC)entity)) return;
-            if (entity != _boss.boss) return;
-            var st = _boss;
+            if (_bosses.Count == 0) return;
+            if (entity is ScientistNPC) foreach (var b in _bosses) if (b.guards.Remove((ScientistNPC)entity)) return;
+            var st = BossOf(entity);
+            if (st == null) return;
             var pos = entity.transform.position;
             ulong top = 0; float best = 0;
             foreach (var kv in st.dmg) if (kv.Value > best) { best = kv.Value; top = kv.Key; }
             var topName = top != 0 ? (BasePlayer.FindAwakeOrSleeping(top.ToString())?.displayName ?? top.ToString()) : "?";
-            SpawnBossCrate(pos, top);
-            PrintToChat(EM("boss_killed", _ev.boss.name, topName));
-            Emit("pve_event", new Dictionary<string, object> { { "kind", "boss_killed" }, { "name", _ev.boss.name }, { "by", topName }, { "steamid", top.ToString() } });
-            EndBoss(false);
+            SpawnBossCrate(pos, top, st.tier);
+            PrintToChat(EM("boss_killed", st.name, topName));
+            Emit("pve_event", new Dictionary<string, object> { { "kind", "boss_killed" }, { "name", st.name }, { "by", topName }, { "steamid", top.ToString() }, { "tier", st.tier.id } });
+            EndBoss(st, false);
         }
 
-        private void SpawnBossCrate(Vector3 pos, ulong top)
+        private void SpawnBossCrate(Vector3 pos, ulong top, BossTier tier)
         {
             if (_ev.boss.crate == "none") return;
-            var path = _ev.boss.crate == "hackable" ? "assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab" : "assets/bundled/prefabs/radtown/crate_elite.prefab";
+            // Fácil: caja militar; extremo: caja hackeable; el resto, la que elegiste
+            var kind = tier.id == "extreme" ? "hackable" : tier.id == "easy" && _ev.boss.loot.Count == 0 ? "military" : _ev.boss.crate;
+            if (kind == "military")
+            {
+                var mc = GameManager.server.CreateEntity("assets/bundled/prefabs/radtown/crate_normal.prefab", pos + Vector3.up * 0.5f) as LootContainer;
+                if (mc != null) { mc.Spawn(); if (top != 0 && _ev.boss.reserveMin > 0) _reserved[mc.net.ID.Value] = new Reserved { owner = top, until = Now() + _ev.boss.reserveMin * 60 }; }
+                return;
+            }
+            var path = kind == "hackable" ? "assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab" : "assets/bundled/prefabs/radtown/crate_elite.prefab";
             var crate = GameManager.server.CreateEntity(path, pos + Vector3.up * 0.5f) as LootContainer;
             if (crate == null) return;
             if (_ev.boss.loot.Count > 0) crate.initialLootSpawn = false;
@@ -2323,16 +2389,17 @@ namespace Oxide.Plugins
         {
             try
             {
-                if (_boss != null)
+                foreach (var b in _bosses.ToList())
                 {
-                    if (_boss.boss == null || _boss.boss.IsDestroyed) EndBoss(false);
-                    else
-                    {
-                        if (_boss.marker != null && !_boss.marker.IsDestroyed) { _boss.marker.transform.position = _boss.boss.transform.position; _boss.marker.SendUpdate(); }
-                        if (Now() > _boss.ends) EndBoss(true);
-                    }
+                    if (b.boss == null || b.boss.IsDestroyed) { EndBoss(b, false); continue; }
+                    if (b.marker != null && !b.marker.IsDestroyed) { b.marker.transform.position = b.boss.transform.position; b.marker.SendUpdate(); }
+                    if (Now() > b.ends) EndBoss(b, true);
                 }
-                else if (_ev.boss.enabled && Now() >= _nextBoss && BasePlayer.activePlayerList.Count > 0) StartBoss();
+                if (_bosses.Count == 0 && _ev.boss.enabled && Now() >= _nextBoss && BasePlayer.activePlayerList.Count > 0)
+                {
+                    StartBosses(true);
+                    _nextBoss = Now() + Math.Max(10, _ev.boss.everyMin) * 60;
+                }
                 ZombiesTick();
                 foreach (var k in _reserved.Where(kv => Now() > kv.Value.until).Select(kv => kv.Key).ToList()) _reserved.Remove(k);
             }
@@ -2341,7 +2408,7 @@ namespace Oxide.Plugins
 
         private void UnloadEvents()
         {
-            if (_boss != null) { var b = _boss.boss; EndBoss(false); if (b != null && !b.IsDestroyed) b.Kill(); }
+            foreach (var st in _bosses.ToList()) { var b = st.boss; EndBoss(st, false); if (b != null && !b.IsDestroyed) b.Kill(); }
             foreach (var e in _zombies.ToList()) if (e != null && !e.IsDestroyed) e.Kill();
             _zombies.Clear();
         }
@@ -2355,8 +2422,8 @@ namespace Oxide.Plugins
             if (arg.HasArgs(1))
             {
                 var a = arg.GetString(0);
-                if (a == "boss.start") error = StartBoss();
-                else if (a == "boss.stop") { if (_boss == null) error = "boss_none"; else EndBoss(true); }
+                if (a == "boss.start") error = StartBosses(true);
+                else if (a == "boss.stop") { if (_bosses.Count == 0) error = "boss_none"; else foreach (var b in _bosses.ToList()) EndBoss(b, true); }
                 else if (a == "zombies.now") { _zForceUntil = Now() + 300; ZombiesTick(); }
                 else if (a == "zombies.stop") { _zForceUntil = 0; foreach (var e in _zombies.ToList()) if (e != null && !e.IsDestroyed) e.Kill(); _zombies.Clear(); }
                 else
@@ -2368,17 +2435,15 @@ namespace Oxide.Plugins
                     var wasEvery = _ev.boss.everyMin;
                     _ev = c;
                     Interface.Oxide.DataFileSystem.WriteObject(EventsFile, _ev);
-                    if (_boss == null && c.boss.everyMin != wasEvery) _nextBoss = Now() + Math.Max(10, c.boss.everyMin) * 60;
+                    if (_bosses.Count == 0 && c.boss.everyMin != wasEvery) _nextBoss = Now() + Math.Max(10, c.boss.everyMin) * 60;
                 }
             }
             if (error != null) { arg.ReplyWith(Reply(new { error })); return; }
             var unknown = _ev.boss.loot.Where(it => ItemManager.FindItemDefinition(it.s) == null).Select(it => it.s).ToList();
-            object boss = null;
-            if (_boss != null && _boss.boss != null && !_boss.boss.IsDestroyed)
-                boss = new { name = _ev.boss.name, where = _boss.where, hp = Math.Round(_boss.boss.health), max = Math.Round(_boss.boss.MaxHealth()), guards = _boss.guards.Count(g => g != null && !g.IsDestroyed), mult = Math.Round(_boss.mult, 2), rage = _boss.rage, fighters = BossFighters(_boss).Count, endsIn = Math.Max(0, Math.Round(_boss.ends - Now())) };
+            var bosses = _bosses.Where(b => b.boss != null && !b.boss.IsDestroyed).Select(b => (object)new { name = b.name, tier = b.tier.id, where = b.where, hp = Math.Round(b.boss.health), max = Math.Round(b.boss.MaxHealth()), guards = b.guards.Count(g => g != null && !g.IsDestroyed), mult = Math.Round(b.mult, 2), rage = b.rage, fighters = BossFighters(b).Count, endsIn = Math.Max(0, Math.Round(b.ends - Now())) }).ToList();
             arg.ReplyWith(Reply(new
             {
-                ok = true, boss, nextBossIn = _boss == null && _ev.boss.enabled ? Math.Max(0, Math.Round(_nextBoss - Now())) : (double?)null,
+                ok = true, bosses, count = Mathf.Clamp(_ev.boss.count, 1, 10), nextBossIn = _bosses.Count == 0 && _ev.boss.enabled ? Math.Max(0, Math.Round(_nextBoss - Now())) : (double?)null,
                 zombies = _zombies.Count(e => e != null && !e.IsDestroyed),
                 night = TOD_Sky.Instance != null && TOD_Sky.Instance.IsNight,
                 zForcedIn = Now() < _zForceUntil ? Math.Round(_zForceUntil - Now()) : 0,
@@ -2622,7 +2687,7 @@ namespace Oxide.Plugins
                 if (lc.ShortPrefabName.Contains("barrel")) { QProgress(p, "loot", "barrel", 1); if (lc.ShortPrefabName.StartsWith("oil_barrel")) QProgress(p, "loot", "oilbarrel", 1); SkXp(p, _sk.xp.barrel, null); }
                 return;
             }
-            if (_boss != null && entity == _boss.boss) kind = "boss";
+            if (_bosses.Count > 0 && BossOf(entity) != null) kind = "boss";
             else if (_zombies.Contains(entity) || entity is ScarecrowNPC) kind = "zombie";
             else if (entity is BaseAnimalNPC || entity.GetType().Name.EndsWith("Animal") || entity is BaseNpc || entity is SimpleShark) kind = "animal";
             else if (entity is BasePlayer && ((BasePlayer)entity).IsNpc) kind = "npc";
