@@ -3481,7 +3481,9 @@
     "game.ev.tier_easy": "Easy",
     "game.ev.tier_normal": "Normal",
     "game.ev.tier_hard": "Hard",
-    "game.ev.tier_extreme": "Extreme"
+    "game.ev.tier_extreme": "Extreme",
+    "alert.antihack_staff.title": "Antihack violations (staff)",
+    "alert.antihack_staff.detail": "{n} violations in 10 minutes ({kinds}). This is a staff member: most likely flying, teleporting or lagging."
   },
   "wiki": [
     {

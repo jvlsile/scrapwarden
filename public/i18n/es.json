@@ -3481,7 +3481,9 @@
     "game.ev.tier_easy": "Fácil",
     "game.ev.tier_normal": "Normal",
     "game.ev.tier_hard": "Difícil",
-    "game.ev.tier_extreme": "Extremo"
+    "game.ev.tier_extreme": "Extremo",
+    "alert.antihack_staff.title": "Infracciones de antihack (staff)",
+    "alert.antihack_staff.detail": "{n} infracciones en 10 minutos ({kinds}). Es del staff: lo normal es que estuviera volando, teletransportándose o con lag."
   },
   "wiki": [
     {

@@ -144,7 +144,7 @@ const dyn = {
   'log.vip_': ['expired', 'removed', 'granted', 'granted_perm', 'extended'],
 };
 for (const [p, list] of Object.entries(dyn)) list.forEach(x => add(p + x));
-for (const code of ['antihack_high', 'antihack', 'report_many', 'report', 'aim', 'distance', 'distance_head', 'kills', 'evasion', 'shared_ip', 'log_kick', 'log_antihack', 'test', 'steam_ban', 'steam_community', 'steam_new', 'steam_private', 'steam_hours', 'team_size', 'team_group', 'ip_vpn', 'ip_hosting', 'ip_country', 'banlist_hit']) {
+for (const code of ['antihack_high', 'antihack', 'antihack_staff', 'report_many', 'report', 'aim', 'distance', 'distance_head', 'kills', 'evasion', 'shared_ip', 'log_kick', 'log_antihack', 'test', 'steam_ban', 'steam_community', 'steam_new', 'steam_private', 'steam_hours', 'team_size', 'team_group', 'ip_vpn', 'ip_hosting', 'ip_country', 'banlist_hit']) {
   add(`alert.${code}.title`); add(`alert.${code}.detail`);
 }
 
