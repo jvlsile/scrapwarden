@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.18.1")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.18.2")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -1968,21 +1968,33 @@ namespace Oxide.Plugins
             try { return MapHelper.PositionToString(pos); } catch { return Math.Round(pos.x) + ", " + Math.Round(pos.z); }
         }
 
+        // Punto por donde pueden andar los NPC cerca de «around». Rust tiene varias navmesh (una por tipo de agente),
+        // así que se prueban todas; si no hay ninguna, OnGround da un punto seco sobre el suelo.
         private static bool OnNavMesh(Vector3 around, float radius, out Vector3 point)
         {
             UnityEngine.AI.NavMeshHit hit;
             around.y = TerrainMeta.HeightMap.GetHeight(around);
-            if (UnityEngine.AI.NavMesh.SamplePosition(around, out hit, radius, UnityEngine.AI.NavMesh.AllAreas))
+            if (UnityEngine.AI.NavMesh.SamplePosition(around, out hit, radius, UnityEngine.AI.NavMesh.AllAreas) && Dry(hit.position)) { point = hit.position; return true; }
+            for (var i = 0; i < UnityEngine.AI.NavMesh.GetSettingsCount(); i++)
             {
-                point = hit.position;
-                return point.y > TerrainMeta.WaterMap.GetHeight(point) - 0.5f;
+                var f = new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = UnityEngine.AI.NavMesh.GetSettingsByIndex(i).agentTypeID, areaMask = UnityEngine.AI.NavMesh.AllAreas };
+                if (UnityEngine.AI.NavMesh.SamplePosition(around, out hit, radius, f) && Dry(hit.position)) { point = hit.position; return true; }
             }
             point = around;
             return false;
         }
+        private static bool Dry(Vector3 p) { return p.y > TerrainMeta.WaterMap.GetHeight(p) - 0.5f; }
+        private static bool OnGround(Vector3 around, out Vector3 point)
+        {
+            RaycastHit rh;
+            var from = new Vector3(around.x, TerrainMeta.HeightMap.GetHeight(around) + 60f, around.z);
+            if (Physics.Raycast(from, Vector3.down, out rh, 120f, LayerMask.GetMask("Terrain", "World", "Construction"), QueryTriggerInteraction.Ignore))
+                point = rh.point + Vector3.up * 0.2f;
+            else point = new Vector3(around.x, TerrainMeta.HeightMap.GetHeight(around) + 0.2f, around.z);
+            return Dry(point);
+        }
 
         private static readonly string[] SmallMonuments = { "lighthouse", "oilrig", "oil_rig", "fishing", "compound", "bandit", "outpost", "cave", "power_sub", "substation", "swamp", "ice", "rock", "entrance", "tunnel", "underwater", "iceberg", "gas_station", "supermarket", "warehouse", "mining_quarry", "stables", "ranch", "lake", "canyon", "oasis", "mountain", "harbor_2", "ferry" };
-
         private bool PickBossSpot(out Vector3 pos, out string where)
         {
             pos = Vector3.zero; where = "";
@@ -2003,6 +2015,14 @@ namespace Oxide.Plugins
                 var off = UnityEngine.Random.insideUnitCircle * 25f;
                 Vector3 p;
                 if (OnNavMesh(sp.Value + new Vector3(off.x, 0, off.y), 30f, out p)) { pos = p; where = sp.Key; return true; }
+            }
+            // Sin navmesh: sobre el suelo, al lado del monumento
+            for (var tries = 0; tries < 12 && spots.Count > 0; tries++)
+            {
+                var sp = spots[UnityEngine.Random.Range(0, spots.Count)];
+                var off = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(20f, 45f);
+                Vector3 p;
+                if (OnGround(sp.Value + new Vector3(off.x, 0, off.y), out p)) { pos = p; where = sp.Key; Puts("Boss: no navmesh near " + sp.Key + ", placed on the ground"); return true; }
             }
             return false;
         }
@@ -2287,7 +2307,8 @@ namespace Oxide.Plugins
                 {
                     var dir = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(Mathf.Max(15, z.minDist), Mathf.Max(z.minDist + 5, z.maxDist));
                     Vector3 pos;
-                    if (!OnNavMesh(p.transform.position + new Vector3(dir.x, 0, dir.y), 8f, out pos)) { _zFails++; continue; }
+                    var at = p.transform.position + new Vector3(dir.x, 0, dir.y);
+                    if (!OnNavMesh(at, 8f, out pos) && !OnGround(at, out pos)) { _zFails++; continue; }
                     var e = GameManager.server.CreateEntity(PrefabScarecrow, pos) as BaseCombatEntity;
                     if (e == null) return;
                     e.Spawn();
