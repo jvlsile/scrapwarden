@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.19.0")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.19.1")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -825,7 +825,7 @@ namespace Oxide.Plugins
             AdmState st;
             if (player == null || note == null || !_adm.TryGetValue(player.userID, out st) || !st.marker || !CanAdmin(player)) return;
             var pos = note.worldPosition;
-            pos.y = Mathf.Max(TerrainMeta.HeightMap != null ? TerrainMeta.HeightMap.GetHeight(pos) : pos.y, TerrainMeta.WaterMap != null ? TerrainMeta.WaterMap.GetHeight(pos) : 0f) + 1.5f;
+            pos.y = Mathf.Max(TerrainMeta.HeightMap != null ? TerrainMeta.HeightMap.GetHeight(pos) : pos.y, 0f) + 1.5f;   // suelo, o la superficie si es mar
             player.Teleport(pos);
         }
 
@@ -1999,7 +1999,12 @@ namespace Oxide.Plugins
             point = around;
             return false;
         }
-        private static bool Dry(Vector3 p) { return p.y > TerrainMeta.WaterMap.GetHeight(p) - 0.5f; }
+        // Seco: ni mar ni ríos ni lagos (la comprobación de agua del propio Rust) y por encima del nivel del mar
+        private static bool Dry(Vector3 p)
+        {
+            try { if (WaterLevel.Test(p + Vector3.up * 0.6f, false, false, null)) return false; } catch { }
+            return p.y > 0.5f;
+        }
         private static bool OnGround(Vector3 around, out Vector3 point)
         {
             RaycastHit rh;
