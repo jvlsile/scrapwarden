@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Zombies: new "Also during the day" and "Also near bases" options, a "Spawn zombies now (5 min)" button for testing, and the events panel now says why there are no zombies (daytime, everyone at base or in a safe zone, no walkable ground, nobody online). Bridge 1.18.1.
 - In-game admin menu (`/admin`, bridge 1.18.0) for staff admins and Rust admins: fly (noclip), invisible (hidden from other players, ignored by NPCs, turrets and the Bradley), god mode, teleport to map marker, heal and day/night.
 - In-game staff: new "Also Rust admin" option. Staff admins become Rust owners and moderators become Rust moderators (ownerid / moderatorid, saved with server.writecfg), so the F1 item menu, inventory.give and noclip work for them. It can be turned on or off per member and is removed when they leave the staff.
 - PvE → Recommended pack → Backpacks: set the backpack size for everyone and for VIP groups, the on-screen button, gather mode, keep on death and no food spoiling from the panel; it grants and revokes the Backpacks permissions itself whenever the server connects.

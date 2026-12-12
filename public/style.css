@@ -1495,3 +1495,4 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .bp .switch > span:last-child { display: grid; }
 .bp-missing { margin: 0; }
 .stf-rust { display: grid; }
+.tag--warn-soft { background: var(--amber-wash); color: var(--amber); white-space: normal; }

@@ -168,6 +168,7 @@ const ACL = [
   ['POST', /^\/api\/skills\/player$/, 'server.config', 'skills_player'],
   ['POST', /^\/api\/friends\/upnp$/, 'server.config', 'friends_upnp'],
   ['POST', /^\/api\/pve\/events\/boss\/(start|stop)$/, 'server.control', 'pve_boss'],
+  ['POST', /^\/api\/pve\/events\/zombies\/(start|stop)$/, 'server.control', 'pve_zombies'],
   ['POST', /^\/api\/world\/(time|weather|event)$/, 'server.control', 'world_$1'],
   ['PUT', /^\/api\/wipes$/, 'wipe', 'wipe_plan'],
   ['PUT', /^\/api\/perf$/, 'server.config', 'perf'],
@@ -336,6 +337,7 @@ app.put('/api/friends/enabled', h((req) => friends.setEnabled(req.body?.on === t
 app.post('/api/friends/check', h(() => friends.check()));
 app.post('/api/friends/upnp', h(() => friends.openPorts()));
 app.post('/api/pve/events/boss/:action', h((req) => pve.bossAction(req.params.action)));
+app.post('/api/pve/events/zombies/:action', h((req) => pve.zombiesAction(req.params.action)));
 app.get('/api/world', h(() => world.view()));
 
 // ---------- Estadísticas y planificador de wipes ----------

@@ -1419,6 +1419,8 @@
                 <fieldset class="pvx-box">
                   <legend data-i18n="pev.zombies"></legend>
                   <label class="switch"><input type="checkbox" name="z_enabled"><span class="switch-ui"></span><span><span data-i18n="pev.zombiesOn"></span><small class="field-hint" data-i18n="pev.zombiesHint"></small></span></label>
+                  <label class="switch"><input type="checkbox" name="z_day"><span class="switch-ui"></span><span><span data-i18n="pev.zDay"></span><small class="field-hint" data-i18n="pev.zDayHint"></small></span></label>
+                  <label class="switch"><input type="checkbox" name="z_nearBase"><span class="switch-ui"></span><span><span data-i18n="pev.zBase"></span><small class="field-hint" data-i18n="pev.zBaseHint"></small></span></label>
                   <label class="field field--inline"><span data-i18n="pev.perPlayer"></span><input type="number" name="z_perPlayer" min="1" max="10"></label>
                   <label class="field field--inline"><span data-i18n="pev.max"></span><input type="number" name="z_max" min="1" max="200"></label>
                   <label class="field field--inline"><span data-i18n="pev.health"></span><input type="number" name="z_health" min="10" max="5000"></label>
@@ -1429,6 +1431,7 @@
               </div>
               <div class="savebar savebar--inline">
                 <button type="button" class="btn" id="pevStart" data-perm="server.control"><svg class="i"><use href="#i-play"/></svg><span data-i18n="pev.startNow"></span></button>
+                <button type="button" class="btn" id="pevZombies" data-perm="server.control"><svg class="i"><use href="#i-play"/></svg><span data-i18n="pev.zNow"></span></button>
                 <button type="button" class="btn" id="pevStop" data-perm="server.control"><svg class="i"><use href="#i-stop"/></svg><span data-i18n="pev.stopNow"></span></button>
                 <button class="btn btn-primary"><svg class="i"><use href="#i-save"/></svg><span data-i18n="common.save"></span></button>
               </div>

@@ -3127,7 +3127,7 @@ function renderEvents() {
   f.s_enabled.checked = !!sc.enabled;
   f.s_perPlayer.value = Math.round(sc.perPlayer * 100); f.s_perArmor.value = Math.round(sc.perArmor * 100); f.s_damageShare.value = Math.round(sc.damageShare * 100);
   f.s_max.value = sc.max; f.s_range.value = sc.range;
-  f.z_enabled.checked = z.enabled;
+  f.z_enabled.checked = z.enabled; f.z_day.checked = !!z.day; f.z_nearBase.checked = !!z.nearBase;
   for (const k of ['perPlayer', 'max', 'health', 'minDist', 'maxDist']) f['z_' + k].value = z[k];
   f.z_damage.value = String(z.damage);
   renderEvStatus(pv.data.events);
@@ -3155,11 +3155,20 @@ function renderEvStatus(st) {
     }
     else if (st.nextBossIn != null) tags.push(`<span class="tag">${esc(t('pev.next', { t: fmtDur(st.nextBossIn) }))}</span>`);
     tags.push(`<span class="tag">${esc(t('pev.zombiesNow', { n: fmtNum(st.zombies || 0) }))}</span>`);
+    if (st.zForcedIn > 0) tags.push(`<span class="tag tag--busy">${esc(t('pev.zForced', { t: fmtDur(st.zForcedIn) }))}</span>`);
+    // Por qué no hay zombis ahora mismo
+    const z = pv.data?.settings?.events?.zombies || {};
+    if (!st.zombies) {
+      const why = !z.enabled && !st.zForcedIn ? '' : !st.players ? 'pev.zWhy.noPlayers' : !st.night && !z.day && !st.zForcedIn ? 'pev.zWhy.day'
+        : st.zEligible === 0 ? 'pev.zWhy.blocked' : st.zFails > 0 ? 'pev.zWhy.ground' : '';
+      if (why) tags.push(`<span class="tag tag--warn-soft">${esc(t(why))}</span>`);
+    }
   }
   $('#pevStatus').innerHTML = tags.join('');
   $('#pevStart').disabled = !st?.ok || !!st?.boss;
   $('#pevStop').disabled = !st?.ok || !st?.boss;
 }
+$('#pevZombies').onclick = async () => { const r = await act(() => api('/pve/events/zombies/start', { body: {} }), t('pev.zStarted')); if (r) renderEvStatus(r); };
 $('#pevStart').onclick = async () => { const r = await act(() => api('/pve/events/boss/start', { body: {} }), t('pev.started')); if (r) renderEvStatus(r); };
 $('#pevStop').onclick = async () => {
   if (!await confirmDialog({ title: t('pev.stopTitle'), body: t('pev.stopBody'), confirm: t('pev.stopNow'), danger: true })) return;
@@ -3175,7 +3184,7 @@ $('#pveEvents').onsubmit = async (e) => {
       abilities: { rage: f.a_rage.checked, summon: f.a_summon.checked, heal: f.a_heal.checked, shield: f.a_shield.checked, grenades: f.a_grenades.checked, bleed: f.a_bleed.checked,
         rageBelow: n('a_rageBelow'), rageDamage: n('a_rageDamage'), summonCount: n('a_summonCount'), healBelow: n('a_healBelow'), healPct: n('a_healPct'), shieldPct: n('a_shieldPct'), grenadeEvery: n('a_grenadeEvery'), bleedAmount: n('a_bleedAmount') },
       scale: { enabled: f.s_enabled.checked, perPlayer: n('s_perPlayer') / 100, perArmor: n('s_perArmor') / 100, damageShare: n('s_damageShare') / 100, max: n('s_max'), range: n('s_range') } },
-    zombies: { enabled: f.z_enabled.checked, perPlayer: n('z_perPlayer'), max: n('z_max'), health: n('z_health'), damage: n('z_damage'), minDist: n('z_minDist'), maxDist: n('z_maxDist') },
+    zombies: { enabled: f.z_enabled.checked, day: f.z_day.checked, nearBase: f.z_nearBase.checked, perPlayer: n('z_perPlayer'), max: n('z_max'), health: n('z_health'), damage: n('z_damage'), minDist: n('z_minDist'), maxDist: n('z_maxDist') },
   };
   const r = await act(() => api('/pve', { method: 'PUT', body: { events } }));
   if (!r) return;

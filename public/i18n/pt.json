@@ -3454,7 +3454,21 @@
     "ig.adm.vanishOn": "Agora és invisível: os outros jogadores não te veem e os NPC e torretas não te atacam.",
     "ig.adm.vanishOff": "Voltas a estar visível.",
     "ig.adm.badge": "INVISÍVEL",
-    "ig.adm.markerHint": "Põe um marcador no mapa (tecla G, clique direito) e serás levado para lá."
+    "ig.adm.markerHint": "Põe um marcador no mapa (tecla G, clique direito) e serás levado para lá.",
+    "pev.zDay": "Também de dia",
+    "pev.zDayHint": "Normalmente só saem de noite (segundo a hora do jogo).",
+    "pev.zBase": "Também perto das bases",
+    "pev.zBaseHint": "Normalmente não aparecem a quem está dentro do raio do seu armário (TC).",
+    "pev.zNow": "Fazer sair zumbis agora (5 min)",
+    "pev.zStarted": "Zumbis a caminho durante 5 minutos (também de dia e perto de bases).",
+    "pev.zForced": "Vaga manual: {t}",
+    "pev.zWhy.noPlayers": "Não há ninguém ligado",
+    "pev.zWhy.day": "É de dia no jogo: saem de noite (ou ativa «Também de dia»)",
+    "pev.zWhy.blocked": "Estão todos na base, em zona segura ou num veículo (ou ativa «Também perto das bases»)",
+    "pev.zWhy.ground": "Não encontram chão por onde andar perto dos jogadores (água, rochas, edifícios)",
+    "log.ev_zombies_manual": "Vaga de zumbis lançada a partir do painel (5 min)",
+    "log.ev_zombies_stopped": "Zumbis retirados a partir do painel",
+    "audit.a.pve_zombies": "Lançar ou retirar zumbis"
   },
   "wiki": [
     {

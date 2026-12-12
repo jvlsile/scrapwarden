@@ -3454,7 +3454,21 @@
     "ig.adm.vanishOn": "You're invisible now: other players can't see you and NPCs and turrets won't attack you.",
     "ig.adm.vanishOff": "You're visible again.",
     "ig.adm.badge": "INVISIBLE",
-    "ig.adm.markerHint": "Place a marker on the map (G key, right-click) and you'll be taken there."
+    "ig.adm.markerHint": "Place a marker on the map (G key, right-click) and you'll be taken there.",
+    "pev.zDay": "Also during the day",
+    "pev.zDayHint": "Normally they only come out at night (in-game time).",
+    "pev.zBase": "Also near bases",
+    "pev.zBaseHint": "Normally they don't spawn for players inside their tool cupboard range.",
+    "pev.zNow": "Spawn zombies now (5 min)",
+    "pev.zStarted": "Zombies coming for 5 minutes (also by day and near bases).",
+    "pev.zForced": "Manual wave: {t}",
+    "pev.zWhy.noPlayers": "Nobody is online",
+    "pev.zWhy.day": "It's daytime in game: they come out at night (or turn on \"Also during the day\")",
+    "pev.zWhy.blocked": "Everyone is in their base, a safe zone or a vehicle (or turn on \"Also near bases\")",
+    "pev.zWhy.ground": "No walkable ground near the players (water, rocks, buildings)",
+    "log.ev_zombies_manual": "Zombie wave started from the panel (5 min)",
+    "log.ev_zombies_stopped": "Zombies removed from the panel",
+    "audit.a.pve_zombies": "Start or remove zombies"
   },
   "wiki": [
     {

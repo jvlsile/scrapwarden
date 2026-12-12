@@ -3454,7 +3454,21 @@
     "ig.adm.vanishOn": "Ahora eres invisible: los demás jugadores no te ven y los NPC y torretas no te atacan.",
     "ig.adm.vanishOff": "Vuelves a ser visible.",
     "ig.adm.badge": "INVISIBLE",
-    "ig.adm.markerHint": "Pon un marcador en el mapa (tecla G, clic derecho) y te llevará allí."
+    "ig.adm.markerHint": "Pon un marcador en el mapa (tecla G, clic derecho) y te llevará allí.",
+    "pev.zDay": "También de día",
+    "pev.zDayHint": "Normalmente solo salen de noche (según la hora del juego).",
+    "pev.zBase": "También cerca de las bases",
+    "pev.zBaseHint": "Normalmente no salen a quien está dentro del radio de su armario (TC).",
+    "pev.zNow": "Sacar zombis ahora (5 min)",
+    "pev.zStarted": "Zombis en camino durante 5 minutos (también de día y cerca de bases).",
+    "pev.zForced": "Oleada manual: {t}",
+    "pev.zWhy.noPlayers": "No hay nadie conectado",
+    "pev.zWhy.day": "Es de día en el juego: salen de noche (o activa «También de día»)",
+    "pev.zWhy.blocked": "Todos están en su base, en zona segura o en un vehículo (o activa «También cerca de las bases»)",
+    "pev.zWhy.ground": "No encuentran suelo por donde andar cerca de los jugadores (agua, rocas, edificios)",
+    "log.ev_zombies_manual": "Oleada de zombis lanzada desde el panel (5 min)",
+    "log.ev_zombies_stopped": "Zombis retirados desde el panel",
+    "audit.a.pve_zombies": "Lanzar o quitar zombis"
   },
   "wiki": [
     {

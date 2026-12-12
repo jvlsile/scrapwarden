@@ -3454,7 +3454,21 @@
     "ig.adm.vanishOn": "Vous êtes invisible : les autres joueurs ne vous voient pas et les PNJ et tourelles ne vous attaquent pas.",
     "ig.adm.vanishOff": "Vous êtes de nouveau visible.",
     "ig.adm.badge": "INVISIBLE",
-    "ig.adm.markerHint": "Placez un marqueur sur la carte (touche G, clic droit) et vous y serez téléporté."
+    "ig.adm.markerHint": "Placez un marqueur sur la carte (touche G, clic droit) et vous y serez téléporté.",
+    "pev.zDay": "Aussi le jour",
+    "pev.zDayHint": "Normalement, ils ne sortent que la nuit (heure du jeu).",
+    "pev.zBase": "Aussi près des bases",
+    "pev.zBaseHint": "Normalement, ils n'apparaissent pas pour les joueurs dans le rayon de leur armoire (TC).",
+    "pev.zNow": "Faire venir des zombies (5 min)",
+    "pev.zStarted": "Zombies en route pendant 5 minutes (même le jour et près des bases).",
+    "pev.zForced": "Vague manuelle : {t}",
+    "pev.zWhy.noPlayers": "Personne n'est connecté",
+    "pev.zWhy.day": "Il fait jour en jeu : ils sortent la nuit (ou activez « Aussi le jour »)",
+    "pev.zWhy.blocked": "Tout le monde est dans sa base, en zone sûre ou en véhicule (ou activez « Aussi près des bases »)",
+    "pev.zWhy.ground": "Pas de sol praticable près des joueurs (eau, rochers, bâtiments)",
+    "log.ev_zombies_manual": "Vague de zombies lancée depuis le panneau (5 min)",
+    "log.ev_zombies_stopped": "Zombies retirés depuis le panneau",
+    "audit.a.pve_zombies": "Lancer ou retirer des zombies"
   },
   "wiki": [
     {

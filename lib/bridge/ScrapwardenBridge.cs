@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.18.0")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.18.1")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -1897,6 +1897,8 @@ namespace Oxide.Plugins
             public float damage = 1f;
             public int minDist = 35;
             public int maxDist = 70;
+            public bool day = false;        // también de día
+            public bool nearBase = false;   // también cerca de las bases de los jugadores
         }
         private class EventsConfig
         {
@@ -1928,6 +1930,8 @@ namespace Oxide.Plugins
         private EventsConfig _ev = new EventsConfig();
         private BossState _boss;
         private double _nextBoss;
+        private double _zForceUntil;                 // «Sacar zombis ahora» desde el panel
+        private int _zEligible = -1, _zFails;         // para explicar en el panel por qué no aparecen
         private readonly HashSet<BaseCombatEntity> _zombies = new HashSet<BaseCombatEntity>();
         private readonly Dictionary<ulong, Reserved> _reserved = new Dictionary<ulong, Reserved>();
         private readonly HashSet<ulong> _bossExplosives = new HashSet<ulong>();
@@ -2262,24 +2266,28 @@ namespace Oxide.Plugins
             var z = _ev.zombies;
             _zombies.RemoveWhere(e => e == null || e.IsDestroyed);
             var night = TOD_Sky.Instance != null && TOD_Sky.Instance.IsNight;
-            if (!z.enabled || !night)
+            var forced = Now() < _zForceUntil;
+            if (!forced && (!z.enabled || !(night || z.day)))
             {
+                _zEligible = -1;
                 if (_zombies.Count > 0) { foreach (var e in _zombies.ToList()) if (e != null && !e.IsDestroyed) e.Kill(); _zombies.Clear(); }
                 return;
             }
             // Los que no tienen a nadie cerca desaparecen
             foreach (var e in _zombies.ToList())
                 if (!BasePlayer.activePlayerList.Any(p => Vector3.Distance(p.transform.position, e.transform.position) < 150f)) { e.Kill(); _zombies.Remove(e); }
+            _zEligible = 0; _zFails = 0;
             foreach (var p in BasePlayer.activePlayerList.ToList())
             {
                 if (_zombies.Count >= Mathf.Clamp(z.max, 1, 200)) break;
-                if (!IsRealPlayer(p) || p.IsDead() || p.IsSleeping() || p.InSafeZone() || p.IsBuildingAuthed() || p.isMounted) continue;
+                if (!IsRealPlayer(p) || p.IsDead() || p.IsSleeping() || p.InSafeZone() || (!z.nearBase && !forced && p.IsBuildingAuthed()) || p.isMounted) continue;
+                _zEligible++;
                 var near = _zombies.Count(e => Vector3.Distance(p.transform.position, e.transform.position) < z.maxDist + 30);
                 for (var i = near; i < Mathf.Clamp(z.perPlayer, 1, 10) && _zombies.Count < z.max; i++)
                 {
                     var dir = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(Mathf.Max(15, z.minDist), Mathf.Max(z.minDist + 5, z.maxDist));
                     Vector3 pos;
-                    if (!OnNavMesh(p.transform.position + new Vector3(dir.x, 0, dir.y), 8f, out pos)) continue;
+                    if (!OnNavMesh(p.transform.position + new Vector3(dir.x, 0, dir.y), 8f, out pos)) { _zFails++; continue; }
                     var e = GameManager.server.CreateEntity(PrefabScarecrow, pos) as BaseCombatEntity;
                     if (e == null) return;
                     e.Spawn();
@@ -2328,6 +2336,8 @@ namespace Oxide.Plugins
                 var a = arg.GetString(0);
                 if (a == "boss.start") error = StartBoss();
                 else if (a == "boss.stop") { if (_boss == null) error = "boss_none"; else EndBoss(true); }
+                else if (a == "zombies.now") { _zForceUntil = Now() + 300; ZombiesTick(); }
+                else if (a == "zombies.stop") { _zForceUntil = 0; foreach (var e in _zombies.ToList()) if (e != null && !e.IsDestroyed) e.Kill(); _zombies.Clear(); }
                 else
                 {
                     EventsConfig c;
@@ -2350,6 +2360,8 @@ namespace Oxide.Plugins
                 ok = true, boss, nextBossIn = _boss == null && _ev.boss.enabled ? Math.Max(0, Math.Round(_nextBoss - Now())) : (double?)null,
                 zombies = _zombies.Count(e => e != null && !e.IsDestroyed),
                 night = TOD_Sky.Instance != null && TOD_Sky.Instance.IsNight,
+                zForcedIn = Now() < _zForceUntil ? Math.Round(_zForceUntil - Now()) : 0,
+                zEligible = _zEligible, zFails = _zFails, players = BasePlayer.activePlayerList.Count,
                 unknown,
             }));
         }
