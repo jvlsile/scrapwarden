@@ -248,7 +248,7 @@ $('#logoutBtn').onclick = async () => { await api('/logout', { body: {} }).catch
 // ======================================================================
 // Navegación
 // ======================================================================
-const VIEWS = ['dashboard', 'wizard', 'servers', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'friends', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
+const VIEWS = ['dashboard', 'wizard', 'servers', 'minigames', 'stats', 'perf', 'console', 'chat', 'map', 'players', 'watch', 'tickets', 'bans', 'vip', 'store', 'staff', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'friends', 'schedule', 'wipes', 'maps', 'public', 'discord', 'backups', 'install', 'admins', 'wiki', 'settings'];
 function go(view) {
   if (!VIEWS.includes(view) || (view === 'admins' && !can('users') && !can('audit'))) view = 'dashboard';
   if (state.view === 'map' && view !== 'map') mapStop();
@@ -258,7 +258,7 @@ function go(view) {
   document.title = `${t('nav.' + view)} | Scrapwarden`;
   history.replaceState(null, '', '#' + view);
   $('#rail').classList.remove('open');
-  const loaders = { servers: loadServers, wizard: loadWizard, dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, quests: loadQuests, skills: loadSkills, friends: loadFriends, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
+  const loaders = { minigames: loadGunGame, servers: loadServers, wizard: loadWizard, dashboard: renderMini, console: renderConsole, players: loadPlayers, watch: loadWatch, plugins: loadPlugins, config: loadConfig, schedule: loadConfig, rates: loadRates, pve: loadPve, quests: loadQuests, skills: loadSkills, friends: loadFriends, stats: loadStats, wipes: loadWipes, maps: loadMaps, perf: loadPerf, public: loadPublic, discord: loadDiscord, tickets: loadTickets, bans: loadBans, vip: loadVip, store: loadStore, staff: loadStaff, backups: loadBackups, install: loadInstall, wiki: renderWiki, settings: loadAccount, map: mapStart, admins: loadAdmins, chat: loadChat };
   loaders[view]?.();
 }
 $$('.rail a[data-view]').forEach(a => { a.href = '#' + a.dataset.view; a.onclick = (e) => { e.preventDefault(); go(a.dataset.view); }; });
@@ -1759,10 +1759,11 @@ const TA_VALUE = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 
 function enhanceItemFields(root = document) {
   $$('textarea[data-itempick]', root).forEach(ta => {
     if (ta._ipk) return;
-    const mode = ta.dataset.itempick;   // items: objeto cantidad [skin] · price: objeto cantidad precio · stack: objeto pila
+    const mode = ta.dataset.itempick;   // items: objeto cantidad [skin] · price: objeto cantidad precio · stack: objeto pila · ladder: lista ordenada sin cantidad
     const box = document.createElement('div');
     box.className = 'ipk';
-    box.innerHTML = `<div class="ipk-list"></div><div class="ipk-bar"><button type="button" class="btn btn-sm" data-ipk-add>${ic('plus')}<span>${esc(t('ipk.add'))}</span></button><button type="button" class="btn btn-sm btn-quiet" data-ipk-text>${esc(t('ipk.asText'))}</button></div>`;
+    // data-i18n: los cuadros que ya están en la página se crean antes de cargar los idiomas
+    box.innerHTML = `<div class="ipk-list"></div><div class="ipk-bar"><button type="button" class="btn btn-sm" data-ipk-add>${ic('plus')}<span data-i18n="ipk.add">${esc(t('ipk.add'))}</span></button><button type="button" class="btn btn-sm btn-quiet" data-ipk-text><span data-i18n="ipk.asText">${esc(t('ipk.asText'))}</span></button></div>`;
     ta.after(box); ta.classList.add('ipk-ta'); ta.hidden = true;
     const list = box.querySelector('.ipk-list');
     const rows = () => parseLines(TA_VALUE.get.call(ta));
@@ -1770,16 +1771,18 @@ function enhanceItemFields(root = document) {
     const render = () => {
       const r = rows();
       list.innerHTML = r.length ? r.map(([sn, a, extra], i) => `<div class="ipk-row" data-i="${i}">
-          <img src="${esc(iconUrl(sn))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+          ${mode === 'ladder' ? `<span class="ipk-pos">${i + 1}</span>` : ''}<img src="${esc(iconUrl(sn))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
           <div class="ipk-name"><b>${esc(ipkName(sn))}</b><small>${esc(sn)}${ipk.items && ipk.items.length && !ipk.by.has(sn) ? ' · ' + esc(t('ipk.unknown')) : ''}</small></div>
-          <label class="ipk-num"><span>${esc(t(mode === 'stack' ? 'ipk.stack' : 'ipk.amount'))}</span><input type="number" min="1" data-k="a" value="${esc(a || 1)}"></label>
+          ${mode === 'ladder' ? `<button type="button" class="btn btn-quiet btn-icon btn-sm" data-ipk-up ${i ? '' : 'disabled'} aria-label="${esc(t('ipk.up'))}">▲</button><button type="button" class="btn btn-quiet btn-icon btn-sm" data-ipk-down ${i < r.length - 1 ? '' : 'disabled'} aria-label="${esc(t('ipk.down'))}">▼</button>`
+            : `<label class="ipk-num"><span>${esc(t(mode === 'stack' ? 'ipk.stack' : 'ipk.amount'))}</span><input type="number" min="1" data-k="a" value="${esc(a || 1)}"></label>`}
           ${mode === 'price' ? `<label class="ipk-num"><span>${esc(t('ipk.price'))}</span><input type="number" min="0" data-k="p" value="${esc(extra || 0)}"></label>` : ''}
           <button type="button" class="btn btn-quiet btn-icon btn-sm" data-ipk-del aria-label="${esc(t('common.delete'))}">${ic('trash')}</button></div>`).join('')
         : `<p class="muted ipk-empty">${esc(t('ipk.empty'))}</p>`;
     };
     ta._ipk = { render, rows, write, mode, add(sn) {
       const r = rows(), have = r.findIndex(x => x[0] === sn);
-      if (have >= 0) { r[have][1] = String((+r[have][1] || 1) + (mode === 'stack' ? 0 : 1)); }
+      if (mode === 'ladder') r.push([sn]);
+      else if (have >= 0) { r[have][1] = String((+r[have][1] || 1) + (mode === 'stack' ? 0 : 1)); }
       else { const st = ipk.by.get(sn)?.st || 1; r.push(mode === 'stack' ? [sn, String(Math.max(st * 2, 100))] : mode === 'price' ? [sn, '1', '100'] : [sn, String(st > 1 ? Math.min(st, 100) : 1)]); }
       write(r); render();
     } };
@@ -1794,10 +1797,15 @@ function enhanceItemFields(root = document) {
     });
     box.addEventListener('click', (e) => {
       if (e.target.closest('[data-ipk-del]')) { const r = rows(); r.splice(+e.target.closest('.ipk-row').dataset.i, 1); write(r); render(); }
+      else if (e.target.closest('[data-ipk-up], [data-ipk-down]')) {
+        const r = rows(), i = +e.target.closest('.ipk-row').dataset.i, j = i + (e.target.closest('[data-ipk-up]') ? -1 : 1);
+        if (j < 0 || j >= r.length) return;
+        [r[i], r[j]] = [r[j], r[i]]; write(r); render();
+      }
       else if (e.target.closest('[data-ipk-add]')) ipkOpen(ta);
       else if (e.target.closest('[data-ipk-text]')) {
         ta.hidden = !ta.hidden; list.hidden = !ta.hidden;
-        e.target.closest('[data-ipk-text]').textContent = t(ta.hidden ? 'ipk.asText' : 'ipk.asList');
+        const lbl = e.target.closest('[data-ipk-text]').querySelector('span'); lbl.dataset.i18n = ta.hidden ? 'ipk.asText' : 'ipk.asList'; lbl.textContent = t(lbl.dataset.i18n);
         if (ta.hidden) render(); else ta.focus();
       }
     });
@@ -1836,6 +1844,58 @@ $('#ipkDone').onclick = ipkClose; $('#ipkClose').onclick = ipkClose;
 $('#ipkModal').addEventListener('click', (e) => { if (e.target.id === 'ipkModal') ipkClose(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#ipkModal').hidden) ipkClose(); });
 setTimeout(() => enhanceItemFields(document), 0);   // cuando ya está cargado todo el script (parseLines va más abajo)
+
+// ---------- Minijuegos: Gun Game ----------
+const gg = { data: null };
+async function loadGunGame() {
+  try { gg.data = await api('/gungame'); } catch (e) { toast(e.message, true); return; }
+  renderGunGame();
+}
+function renderGunGame() {
+  const d = gg.data, s = d.settings, f = $('#ggForm').elements, st = d.status;
+  enhanceItemFields($('#ggForm'));
+  f.enabled.checked = !!s.enabled; f.meleeDemote.checked = !!s.meleeDemote;
+  f.radius.value = s.radius; f.mags.value = s.mags;
+  f.arena.value = s.arena;
+  const mons = d.monuments.length ? d.monuments : (s.monument ? [s.monument] : []);
+  f.monument.innerHTML = `<option value="">${esc(t('gg.pickMonument'))}</option>` + mons.map(m => `<option ${m === s.monument ? 'selected' : ''}>${esc(m)}</option>`).join('');
+  f.weapons.value = (s.weapons || []).join('\n');
+  f.attire.value = (s.attire || []).map(it => `${it.s} ${it.a}`).join('\n');
+  f.reward.value = (s.reward || []).map(it => `${it.s} ${it.a}`).join('\n');
+  ggArena();
+  $('#ggPveWarn').hidden = !(d.pve && s.enabled);
+  $('#ggState').textContent = t(st?.on ? 'gg.st.on' : s.enabled ? (st && !st.hasCenter ? 'gg.st.noArena' : 'gg.st.waiting') : 'gg.st.off');
+  $('#ggState').className = 'tag ' + (st?.on ? 'tag--ok' : s.enabled ? 'tag--busy' : '');
+  // En directo: jugadores por nivel y campeones
+  if (!st) { $('#ggLive').innerHTML = `<p class="muted">${esc(t(d.bridge ? 'gg.noStatus' : 'pve.needBridge'))}</p>`; return; }
+  const players = [...(st.players || [])].sort((a, b) => b.level - a.level || b.kills - a.kills);
+  $('#ggLive').innerHTML = `<p class="field-hint">${esc(st.where ? t('gg.where', { w: st.where }) : t('gg.st.noArena'))} · ${esc(t('gg.rounds', { n: st.rounds || 0 }))}</p>`
+    + `<h4 class="pve-sub">${esc(t('gg.players'))}</h4>` + (players.length ? `<ol class="gg-list">${players.map(p => `<li><span>${esc(p.name)}</span><b>${esc(t('gg.lvl', { n: p.level, max: st.weapons }))}</b><small>${esc(t('gg.kills', { n: p.kills }))}</small></li>`).join('')}</ol>` : `<p class="muted">${esc(t('gg.nobody'))}</p>`)
+    + `<h4 class="pve-sub">${esc(t('gg.top'))}</h4>` + ((st.top || []).length ? `<ol class="gg-list">${st.top.map(p => `<li><span>${esc(p.name)}</span><b>${esc(t('gg.wins', { n: p.wins }))}</b></li>`).join('')}</ol>` : `<p class="muted">${esc(t('gg.noWins'))}</p>`)
+    + ((st.unknown || []).length ? `<p class="callout callout--warn">${esc(t('gg.unknownItems', { list: st.unknown.join(', ') }))}</p>` : '');
+}
+function ggArena() {
+  const f = $('#ggForm').elements, s = gg.data?.settings || {};
+  const point = f.arena.value === 'point';
+  $('#ggMonWrap').hidden = point;
+  $('#ggPoint').hidden = !point;
+  $('#ggPoint').textContent = point ? (s.x || s.z ? t('gg.pointSet', { x: Math.round(s.x), z: Math.round(s.z) }) : t('gg.pointNone')) : '';
+}
+$('#ggForm').addEventListener('change', (e) => { if (e.target.name === 'arena') ggArena(); });
+$('#ggForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget.elements;
+  const lines = (v) => parseLines(v).map(([s, a]) => ({ s, a: +a || 1 }));
+  const body = { enabled: f.enabled.checked, arena: f.arena.value, monument: f.monument.value, radius: +f.radius.value, mags: +f.mags.value, meleeDemote: f.meleeDemote.checked,
+    weapons: parseLines(f.weapons.value).map(([s]) => s), attire: lines(f.attire.value), reward: lines(f.reward.value) };
+  const r = await act(() => api('/gungame', { method: 'PUT', body }), t('gg.saved'));
+  if (r) { gg.data = r; renderGunGame(); }
+});
+$('#ggReset').onclick = async () => { const r = await act(() => api('/gungame/reset', { body: {} }), t('gg.resetDone')); if (r) { gg.data = r; renderGunGame(); } };
+$('#ggResetWins').onclick = async () => {
+  if (!await confirmDialog({ title: t('gg.resetWins'), body: t('gg.resetWinsBody'), confirm: t('gg.resetWins'), danger: true })) return;
+  const r = await act(() => api('/gungame/resetwins', { body: {} }), t('gg.resetWinsDone')); if (r) { gg.data = r; renderGunGame(); }
+};
 
 // ---------- Servidores guardados (uno encendido cada vez) ----------
 const srv = { data: null };
@@ -4791,7 +4851,7 @@ $('#msRefresh').onclick = () => structLoad();
 // ======================================================================
 const LEVELS = {
   basic: ['dashboard', 'wizard', 'servers', 'friends', 'chat', 'map', 'players', 'config', 'rates', 'pve', 'quests', 'skills', 'maps', 'backups', 'install', 'wiki', 'settings'],
-  medium: ['dashboard', 'wizard', 'servers', 'friends', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
+  medium: ['dashboard', 'wizard', 'servers', 'minigames', 'friends', 'console', 'chat', 'map', 'stats', 'perf', 'players', 'bans', 'plugins', 'perms', 'config', 'rates', 'pve', 'quests', 'skills', 'schedule', 'discord', 'public', 'wipes', 'maps', 'backups', 'install', 'admins', 'wiki', 'settings'],
 };
 const levelKey = () => 'sw_level_' + (state.me?.username || '');
 const getLevel = () => { const v = store.get(levelKey()); return LEVELS[v] || v === 'pro' ? v : 'pro'; };

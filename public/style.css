@@ -1515,3 +1515,9 @@ td.empty { color: var(--muted); text-align: center; padding: 20px; }
 .srv-running { margin: 4px 0 0; }
 .srv-form { display: grid; gap: 10px; max-width: 640px; }
 body.is-switching main { opacity: .45; pointer-events: none; }
+.ipk-pos { width: 22px; text-align: right; font: 600 13px var(--font-mono); color: var(--muted); flex: none; }
+.gg-form { display: grid; gap: 10px; }
+.gg-list { margin: 6px 0 12px; padding-left: 20px; display: grid; gap: 4px; font-size: 13.5px; }
+.gg-list li > * { margin-right: 8px; }
+.gg-list small { color: var(--muted); }
+.gg-form .switch > span:last-child { display: grid; }

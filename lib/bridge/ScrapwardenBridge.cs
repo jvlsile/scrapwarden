@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("ScrapwardenBridge", "Scrapwarden", "1.20.0")]
+    [Info("ScrapwardenBridge", "Scrapwarden", "1.21.0")]
     [Description("Puente entre Scrapwarden y el servidor: inventarios, equipos, mapa en vivo, vigilancia, rates, eventos y herramientas de staff")]
     public class ScrapwardenBridge : RustPlugin
     {
@@ -76,6 +76,7 @@ namespace Oxide.Plugins
         private void OnPlayerConnected(BasePlayer player)
         {
             if (!IsRealPlayer(player)) return;
+            GgConnected(player);
             Emit("connect", new Dictionary<string, object>
             {
                 ["steamid"] = player.UserIDString,
@@ -122,6 +123,7 @@ namespace Oxide.Plugins
         // Muertes de jugadores causadas por otro jugador
         private void OnPlayerDeath(BasePlayer player, HitInfo info)
         {
+            GgOnDeath(player, info);
             var killer = info?.InitiatorPlayer;
             if (!IsRealPlayer(player) || !IsRealPlayer(killer) || killer == player) return;
             Emit("kill", new Dictionary<string, object>
@@ -509,11 +511,13 @@ namespace Oxide.Plugins
             LoadFriends();
             LoadQuests();
             LoadSkills();
+            LoadGunGame();
         }
 
         private void Unload()
         {
             UnloadAdmin();
+            foreach (var p in BasePlayer.activePlayerList) CuiHelper.DestroyUi(p, GgHud);
             foreach (var p in BasePlayer.activePlayerList) CuiHelper.DestroyUi(p, UiRoot);
             RestoreStacks();
             UnloadEvents();
@@ -1360,7 +1364,7 @@ namespace Oxide.Plugins
 
         private object PveTakeDamage(BaseCombatEntity entity, HitInfo info)
         {
-            if (!_pve.enabled || entity == null || info == null) return null;
+            if (!_pve.enabled || entity == null || info == null || GgOn()) return null;   // el Gun Game es PvP
             var init = info.Initiator;
 
             // El helicóptero contra bases
@@ -1775,6 +1779,7 @@ namespace Oxide.Plugins
         private void OnPlayerRespawned(BasePlayer player)
         {
             if (player == null || !IsRealPlayer(player)) return;
+            if (GgOn()) { GgRespawned(player); return; }   // en Gun Game no hay kits de reaparición
             foreach (var k in _ex.kits.Where(k => k.respawn))
                 if (KitState(player, k) == null) GiveKit(player, k);
         }
@@ -3513,6 +3518,243 @@ namespace Oxide.Plugins
             arg.ReplyWith(Reply(new { ok = true, players = _skd.players.Count, top }));
         }
 
+        #endregion
+
+
+        #region Gun Game
+        // Minijuego de servidor entero: todos empiezan con la primera arma de la lista y cada baja sube a la
+        // siguiente; gana quien mata con la última. Arena alrededor de un monumento o de un punto fijado con /gungame aqui.
+        private class GgWeapon { public string s; }
+        private class GgConfig
+        {
+            public bool enabled = false;
+            public string arena = "monument";      // monument | point
+            public string monument = "";
+            public float x, z;
+            public float radius = 80f;
+            public List<GgWeapon> weapons = new List<GgWeapon>();
+            public List<KitItem> attire = new List<KitItem>();
+            public List<KitItem> reward = new List<KitItem>();
+            public bool meleeDemote = true;        // morir a cuchillo/melee te baja un nivel
+            public int mags = 3;                   // cargadores de munición extra
+            public Dictionary<string, string> msg = new Dictionary<string, string>();
+        }
+        private class GgData { public Dictionary<ulong, int> wins = new Dictionary<ulong, int>(); public int rounds; }
+        private const string GgFile = "ScrapwardenBridge_gungame", GgDataFile = "ScrapwardenBridge_gungame_data", GgHud = "swgg.hud";
+        private GgConfig _gg = new GgConfig();
+        private GgData _ggd = new GgData();
+        private readonly Dictionary<ulong, int> _ggLevel = new Dictionary<ulong, int>();
+        private readonly Dictionary<ulong, int> _ggKills = new Dictionary<ulong, int>();
+        private Vector3 _ggCenter; private bool _ggHasCenter; private string _ggWhere = "";
+        private static readonly string[] GgDefault = { "bow.hunting", "crossbow", "pistol.nailgun", "pistol.revolver", "pistol.semiauto", "pistol.python", "pistol.m92",
+            "shotgun.waterpipe", "shotgun.double", "shotgun.pump", "smg.2", "smg.thompson", "smg.mp5", "rifle.semiauto", "rifle.m39", "rifle.lr300", "rifle.ak", "rifle.bolt", "lmg.m249", "knife.combat" };
+        private string GM(string key, params object[] args)
+        {
+            string t;
+            if (_gg.msg == null || !_gg.msg.TryGetValue(key, out t) || string.IsNullOrEmpty(t)) t = key;
+            try { return args.Length > 0 ? string.Format(t, args) : t; } catch { return t; }
+        }
+        private bool GgOn() { return _gg.enabled && _gg.weapons.Count > 0 && _ggHasCenter; }
+
+        private void LoadGunGame()
+        {
+            try { _gg = Interface.Oxide.DataFileSystem.ReadObject<GgConfig>(GgFile) ?? new GgConfig(); } catch { _gg = new GgConfig(); }
+            try { _ggd = Interface.Oxide.DataFileSystem.ReadObject<GgData>(GgDataFile) ?? new GgData(); } catch { _ggd = new GgData(); }
+            FixGg(_gg);
+            if (_ggd.wins == null) _ggd.wins = new Dictionary<ulong, int>();
+            GgResolveCenter();
+            timer.Every(2f, GgTick);
+            if (GgOn()) foreach (var p in BasePlayer.activePlayerList) GgEquip(p, true);
+        }
+        private static void FixGg(GgConfig c)
+        {
+            if (c.weapons == null || c.weapons.Count == 0) c.weapons = GgDefault.Select(w => new GgWeapon { s = w }).ToList();
+            c.weapons = c.weapons.Where(w => w != null && ItemManager.FindItemDefinition(w.s ?? "") != null).ToList();
+            if (c.attire == null) c.attire = new List<KitItem>();
+            if (c.reward == null) c.reward = new List<KitItem>();
+            if (c.msg == null) c.msg = new Dictionary<string, string>();
+            c.radius = Mathf.Clamp(c.radius, 30f, 400f);
+            c.mags = Mathf.Clamp(c.mags, 1, 10);
+        }
+        private void GgResolveCenter()
+        {
+            _ggHasCenter = false; _ggWhere = "";
+            if (_gg.arena == "point") { if (_gg.x != 0 || _gg.z != 0) { _ggCenter = new Vector3(_gg.x, 0, _gg.z); _ggHasCenter = true; _ggWhere = Grid(_ggCenter); } return; }
+            if (TerrainMeta.Path == null) return;
+            var m = TerrainMeta.Path.Monuments.FirstOrDefault(x => x != null && x.displayPhrase != null && string.Equals(x.displayPhrase.english, _gg.monument, StringComparison.OrdinalIgnoreCase));
+            if (m == null) return;
+            _ggCenter = m.transform.position; _ggHasCenter = true; _ggWhere = m.displayPhrase.english + " (" + Grid(_ggCenter) + ")";
+        }
+        private void SaveGgData() { Interface.Oxide.DataFileSystem.WriteObject(GgDataFile, _ggd); }
+
+        // Punto libre dentro de la arena, lejos de los demás si se puede
+        private Vector3 GgSpawnPoint()
+        {
+            Vector3 best = _ggCenter; float bestScore = -1f;
+            for (var i = 0; i < 14; i++)
+            {
+                var off = UnityEngine.Random.insideUnitCircle * (_gg.radius * 0.85f);
+                var at = _ggCenter + new Vector3(off.x, 0, off.y); Vector3 p;
+                if (!OnNavMesh(at, 10f, out p) && !OnGround(at, out p)) continue;
+                var near = BasePlayer.activePlayerList.Where(o => o != null && !o.IsDead()).Select(o => Vector3.Distance(o.transform.position, p)).DefaultIfEmpty(999f).Min();
+                if (near > bestScore) { bestScore = near; best = p; }
+                if (near > 25f) break;
+            }
+            if (bestScore < 0) { Vector3 g; if (OnGround(_ggCenter, out g)) best = g; else best = new Vector3(_ggCenter.x, Mathf.Max(TerrainMeta.HeightMap.GetHeight(_ggCenter), 0f) + 1f, _ggCenter.z); }
+            return best;
+        }
+
+        // Quita todo y da ropa + el arma de su nivel (con munición); opcionalmente lo lleva a la arena
+        private void GgEquip(BasePlayer p, bool teleport)
+        {
+            if (!GgOn() || p == null || !IsRealPlayer(p) || p.IsDead()) return;
+            int lv; if (!_ggLevel.TryGetValue(p.userID, out lv)) { lv = 0; _ggLevel[p.userID] = 0; }
+            lv = Mathf.Clamp(lv, 0, _gg.weapons.Count - 1);
+            p.inventory.Strip();
+            foreach (var a in _gg.attire) { var it = ItemManager.CreateByName(a.s, Math.Max(1, a.a), a.skin); if (it != null && !it.MoveToContainer(p.inventory.containerWear)) it.MoveToContainer(p.inventory.containerMain); }
+            var w = ItemManager.CreateByName(_gg.weapons[lv].s, 1);
+            if (w != null)
+            {
+                var proj = w.GetHeldEntity() as BaseProjectile;
+                if (proj != null && proj.primaryMagazine != null) proj.primaryMagazine.contents = proj.primaryMagazine.capacity;
+                w.MoveToContainer(p.inventory.containerBelt, 0);
+                if (proj != null && proj.primaryMagazine != null && proj.primaryMagazine.ammoType != null)
+                {
+                    var ammo = ItemManager.Create(proj.primaryMagazine.ammoType, Math.Max(10, proj.primaryMagazine.capacity) * _gg.mags);
+                    if (ammo != null) ammo.MoveToContainer(p.inventory.containerMain);
+                }
+            }
+            var med = ItemManager.CreateByName("bandage", 3); if (med != null) med.MoveToContainer(p.inventory.containerBelt, 1);
+            p.metabolism.calories.value = p.metabolism.calories.max; p.metabolism.hydration.value = p.metabolism.hydration.max; p.metabolism.isDirty = true;
+            if (teleport) { p.Teleport(GgSpawnPoint()); p.Heal(p.MaxHealth()); }
+            GgHudDraw(p);
+        }
+
+        private void GgHudDraw(BasePlayer p)
+        {
+            CuiHelper.DestroyUi(p, GgHud);
+            if (!GgOn() || p == null) return;
+            int lv; _ggLevel.TryGetValue(p.userID, out lv);
+            var def = ItemManager.FindItemDefinition(_gg.weapons[Mathf.Clamp(lv, 0, _gg.weapons.Count - 1)].s);
+            var c = new CuiElementContainer();
+            c.Add(new CuiPanel { Image = { Color = "0.07 0.09 0.11 0.82" }, RectTransform = { AnchorMin = "0.79 0.80", AnchorMax = "0.995 0.905" } }, "Hud", GgHud);
+            UiBox(c, GgHud, GgHud + ".ic", CPanel, 0.03f, 0.1f, 0.27f, 0.9f);
+            if (def != null) UiIcon(c, GgHud + ".ic", def.shortname, 0.08f, 0.08f, 0.92f, 0.92f);
+            UiText(c, GgHud, "<b>" + GM("hud_level", lv + 1, _gg.weapons.Count) + "</b>", 13, CText, TextAnchor.UpperLeft, 0.31f, 0.52f, 0.98f, 0.92f);
+            UiText(c, GgHud, def != null ? def.displayName.english : "", 11, CMuted, TextAnchor.MiddleLeft, 0.31f, 0.3f, 0.98f, 0.55f);
+            var leader = _ggLevel.Where(kv => BasePlayer.FindByID(kv.Key) != null).OrderByDescending(kv => kv.Value).FirstOrDefault();
+            var ln = leader.Key != 0 ? BasePlayer.FindByID(leader.Key)?.displayName : null;
+            if (ln != null) UiText(c, GgHud, GM("hud_leader", ln, leader.Value + 1), 10, CAmber, TextAnchor.LowerLeft, 0.31f, 0.06f, 0.98f, 0.32f);
+            CuiHelper.AddUi(p, c);
+        }
+        private void GgHudAll() { foreach (var p in BasePlayer.activePlayerList) GgHudDraw(p); }
+
+        // Baja: el que mata sube; con la última arma gana la ronda. Morir a melee baja un nivel.
+        private void GgOnDeath(BasePlayer victim, HitInfo info)
+        {
+            if (!GgOn() || victim == null || !IsRealPlayer(victim)) return;
+            victim.inventory.Strip();   // no deja nada en el suelo
+            var killer = info?.InitiatorPlayer;
+            if (killer != null && killer != victim && IsRealPlayer(killer))
+            {
+                int lv; _ggLevel.TryGetValue(killer.userID, out lv);
+                int k; _ggKills.TryGetValue(killer.userID, out k); _ggKills[killer.userID] = k + 1;
+                if (lv >= _gg.weapons.Count - 1) { GgWin(killer); return; }
+                _ggLevel[killer.userID] = lv + 1;
+                var melee = info.Weapon is BaseMelee;
+                if (melee && _gg.meleeDemote) { int vl; _ggLevel.TryGetValue(victim.userID, out vl); if (vl > 0) { _ggLevel[victim.userID] = vl - 1; victim.ChatMessage(GM("demoted")); } }
+                NextTick(() => { if (killer != null && !killer.IsDead()) { GgEquip(killer, false); killer.Heal(25f); } });
+                if (lv + 1 == _gg.weapons.Count - 1) PrintToChat(GM("last_weapon", killer.displayName));
+                GgHudAll();
+            }
+            // Reaparición rápida
+            timer.Once(3f, () => { if (victim != null && victim.IsConnected && victim.IsDead()) victim.Respawn(); });
+        }
+        private void GgWin(BasePlayer w)
+        {
+            int n; _ggd.wins.TryGetValue(w.userID, out n); _ggd.wins[w.userID] = n + 1; _ggd.rounds++; SaveGgData();
+            PrintToChat(GM("winner", w.displayName, n + 1));
+            Emit("pve_event", new Dictionary<string, object> { { "kind", "gungame_win" }, { "name", w.displayName }, { "steamid", w.UserIDString }, { "wins", n + 1 } });
+            _ggLevel.Clear(); _ggKills.Clear();
+            NextTick(() =>
+            {
+                foreach (var p in BasePlayer.activePlayerList) if (!p.IsDead()) GgEquip(p, true);
+                if (w != null && _gg.reward.Count > 0) foreach (var r in _gg.reward) { var it = ItemManager.CreateByName(r.s, Math.Max(1, r.a), r.skin); if (it != null) w.GiveItem(it); }
+            });
+        }
+
+        // Cada 2 s: quien sale de la arena vuelve dentro
+        private void GgTick()
+        {
+            if (!GgOn()) return;
+            foreach (var p in BasePlayer.activePlayerList.ToList())
+            {
+                if (p == null || p.IsDead() || p.IsSleeping() || !IsRealPlayer(p) || p.IsAdmin && p.IsFlying) continue;
+                var d = p.transform.position; d.y = 0; var c = _ggCenter; c.y = 0;
+                if (Vector3.Distance(d, c) > _gg.radius) { p.Teleport(GgSpawnPoint()); p.ChatMessage(GM("out")); }
+            }
+        }
+        private void GgRespawned(BasePlayer p) { if (GgOn()) NextTick(() => GgEquip(p, true)); }
+        private void GgConnected(BasePlayer p)
+        {
+            if (!GgOn()) return;
+            if (!_ggLevel.ContainsKey(p.userID)) _ggLevel[p.userID] = 0;
+            timer.Once(2f, () => { if (p != null && p.IsConnected) { if (p.IsSleeping()) p.EndSleeping(); GgEquip(p, true); p.ChatMessage(GM("welcome", _gg.weapons.Count)); } });
+        }
+        // Nada de construir, tirar objetos ni saquear cuerpos
+        private object CanBuild(Planner planner, Construction prefab, Construction.Target target) { return GgOn() && planner?.GetOwnerPlayer() != null && !planner.GetOwnerPlayer().IsAdmin ? (object)false : null; }
+        private object CanDropActiveItem(BasePlayer p) { return GgOn() ? (object)false : null; }
+        private void OnEntitySpawned(BaseNetworkable e)
+        {
+            if (!GgOn() || e == null || !(e is PlayerCorpse || e is DroppedItemContainer)) return;
+            var be = e as BaseEntity;
+            NextTick(() => { if (be != null && !be.IsDestroyed) be.Kill(); });
+        }
+
+        [ChatCommand("gungame")]
+        private void ChatGunGame(BasePlayer p, string command, string[] args)
+        {
+            if (args.Length > 0 && (args[0] == "aqui" || args[0] == "here"))
+            {
+                if (!CanAdmin(p)) { p.ChatMessage(T("noperm")); return; }
+                _gg.arena = "point"; _gg.x = p.transform.position.x; _gg.z = p.transform.position.z;
+                Interface.Oxide.DataFileSystem.WriteObject(GgFile, _gg); GgResolveCenter();
+                p.ChatMessage(GM("center_set", Grid(p.transform.position), (int)_gg.radius));
+                Emit("pve_event", new Dictionary<string, object> { { "kind", "gungame_center" }, { "x", Math.Round(_gg.x) }, { "z", Math.Round(_gg.z) } });
+                return;
+            }
+            if (!GgOn()) { p.ChatMessage(GM("off")); return; }
+            var lines = _gg.weapons.Select((w, i) => { var d = ItemManager.FindItemDefinition(w.s); return (i + 1) + ". " + (d != null ? d.displayName.english : w.s); });
+            p.ChatMessage(GM("ladder") + "\n" + string.Join("\n", lines.ToArray()));
+        }
+
+        [ConsoleCommand("scrapwarden.gungame")]
+        private void CmdGunGame(ConsoleSystem.Arg arg)
+        {
+            if (arg.Connection != null) return;
+            if (arg.HasArgs(1))
+            {
+                var a = arg.GetString(0);
+                if (a == "reset") { _ggLevel.Clear(); _ggKills.Clear(); foreach (var p in BasePlayer.activePlayerList) GgEquip(p, true); }
+                else if (a == "resetwins") { _ggd = new GgData(); SaveGgData(); }
+                else if (a != "status")
+                {
+                    GgConfig c;
+                    try { c = JsonConvert.DeserializeObject<GgConfig>(FromB64(a)); } catch { c = null; }
+                    if (c == null) { arg.ReplyWith(Reply(new { error = "bad_gungame" })); return; }
+                    var was = GgOn();
+                    FixGg(c); _gg = c;
+                    Interface.Oxide.DataFileSystem.WriteObject(GgFile, _gg);
+                    GgResolveCenter();
+                    if (GgOn()) foreach (var p in BasePlayer.activePlayerList) GgEquip(p, !was);
+                    else if (was) foreach (var p in BasePlayer.activePlayerList) CuiHelper.DestroyUi(p, GgHud);
+                }
+            }
+            var players = BasePlayer.activePlayerList.Where(IsRealPlayer).Select(p => { int lv; _ggLevel.TryGetValue(p.userID, out lv); int k; _ggKills.TryGetValue(p.userID, out k); return (object)new { steamid = p.UserIDString, name = p.displayName, level = lv + 1, kills = k }; }).ToList();
+            var top = _ggd.wins.OrderByDescending(kv => kv.Value).Take(10).Select(kv => (object)new { steamid = kv.Key.ToString(), name = covalence.Players.FindPlayerById(kv.Key.ToString())?.Name ?? kv.Key.ToString(), wins = kv.Value }).ToList();
+            arg.ReplyWith(Reply(new { ok = true, on = GgOn(), enabled = _gg.enabled, hasCenter = _ggHasCenter, where = _ggWhere, weapons = _gg.weapons.Count, players, top, rounds = _ggd.rounds,
+                unknown = _gg.attire.Concat(_gg.reward).Where(it => ItemManager.FindItemDefinition(it.s) == null).Select(it => it.s).ToList() }));
+        }
         #endregion
 
     }

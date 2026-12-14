@@ -29,6 +29,7 @@ const quests = require('./lib/quests');
 const skills = require('./lib/skills');
 const lowspec = require('./lib/lowspec');
 const wizard = require('./lib/wizard');
+const gungame = require('./lib/gungame');
 const items = require('./lib/items');
 const world = require('./lib/world');
 const stats = require('./lib/stats');
@@ -176,6 +177,8 @@ const ACL = [
   ['PUT', /^\/api\/perf$/, 'server.config', 'perf'],
   ['POST', /^\/api\/lowspec$/, 'server.config', 'lowspec'],
   ['POST', /^\/api\/wizard$/, 'server.config', 'wizard'],
+  ['PUT', /^\/api\/gungame$/, 'server.config', 'gungame'],
+  ['POST', /^\/api\/gungame\/(reset|resetwins)$/, 'server.control', 'gungame_action'],
   ['POST', /^\/api\/servers$/, 'server.config', 'servers_create'],
   ['PUT', /^\/api\/servers\/[\w-]+$/, 'server.config', 'servers_rename'],
   ['POST', /^\/api\/servers\/[\w-]+\/use$/, 'server.control', 'servers_switch'],
@@ -350,6 +353,9 @@ app.get('/api/world', h(() => world.view()));
 app.get('/api/stats', h((req) => stats.query(String(req.query.range || '7d'))));
 app.get('/api/wipes', h(() => wipes.view()));
 app.get('/api/perf', h(() => perf.view()));
+app.get('/api/gungame', h(() => gungame.view()));
+app.put('/api/gungame', h((req) => gungame.update(req.body || {})));
+app.post('/api/gungame/:action', h((req) => gungame.action(req.params.action)));
 app.get('/api/servers', h(() => servers.view()));
 app.post('/api/servers', h((req) => servers.create(req.body || {})));
 app.put('/api/servers/:id', h((req) => servers.rename(req.params.id, req.body?.name)));
@@ -864,6 +870,7 @@ httpServer.listen(port, () => {
   friends.start();
   quests.start();
   skills.start();
+  gungame.start();
   stats.start();
   wipes.start();
   perf.start();
